@@ -31,6 +31,8 @@ Scholi-Research-Assistant/
 
 ## Environment variables
 
+- Optional limits: `RATE_PER_MIN` (300), `RATE_PER_HOUR` (6000), `DAILY_LIMIT` (5000), `ACADEMIC_RATE_PER_MIN` (150), `IMAGE_RATE_PER_MIN` (12), `METADATA_RATE_PER_MIN` (100).
+
 - `OPENCHEAP_API_KEY` — your OpenCheap key. Add it in Vercel only; never commit it.
 - `OPENCHEAP_MODEL` — optional; default `opencheap/claude-sonnet-5`.
 - `OPENCHEAP_BASE_URL` — optional; default `https://api.opencheap.si/v1`.

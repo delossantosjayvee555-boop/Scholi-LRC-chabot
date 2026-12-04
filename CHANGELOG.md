@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0
+- Homepage grouped into Library catalog (search box), Library services, and Learning and research tools.
+- Live Philippine time in the header.
+- Librarian panel: download and restore a backup of the shared database (`api/backup.mjs`).
+- Higher request limits because school devices usually share one internet address.
+- Admin health now reports Upstash storage correctly.
+
 ## 2.9.0
 - Follow-up conversation with suggested questions under Subject help, RRL, Indexing and Visual learning (`action: followup`), grounded in learner-safe library records (`lib/library-records.mjs`).
 - Main chat: understands follow-ups, ends with a follow-up offer, and may give short answers labelled "General knowledge:" for school topics.
