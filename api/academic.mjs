@@ -8,7 +8,7 @@ import { buildFollowup, splitFollowups } from '../lib/followup.mjs';
 export const config = { maxDuration: 60 };
 const MAX_BODY = 24_000;
 const requestBuckets = new Map();
-function rateLimited(req) { const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim(); const now=Date.now(); const old=requestBuckets.get(ip)||[]; const fresh=old.filter(t=>now-t<60_000); if(fresh.length>=20)return true; fresh.push(now); requestBuckets.set(ip,fresh); if(requestBuckets.size>2000)for(const [k,v] of requestBuckets)if(!v.length||now-v[v.length-1]>120_000)requestBuckets.delete(k); return false; }
+function rateLimited(req) { const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim(); const now=Date.now(); const old=requestBuckets.get(ip)||[]; const fresh=old.filter(t=>now-t<60_000); if(fresh.length>=(Number(process.env.ACADEMIC_RATE_PER_MIN)||150))return true; fresh.push(now); requestBuckets.set(ip,fresh); if(requestBuckets.size>2000)for(const [k,v] of requestBuckets)if(!v.length||now-v[v.length-1]>120_000)requestBuckets.delete(k); return false; }
 const ALLOWED_HOSTS = new Set([
   'doi.org', 'crossref.org', 'api.crossref.org', 'openalex.org', 'api.openalex.org',
   'eric.ed.gov', 'ies.ed.gov', 'doaj.org', 'pubmed.ncbi.nlm.nih.gov',
