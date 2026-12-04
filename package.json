@@ -1,6 +1,6 @@
 {
   "name": "scholi-research-assistant",
-  "version": "2.6.1",
+  "version": "3.3.0",
   "private": true,
   "type": "module",
   "description": "Scholi SSAM Grade School Library Assistant - Vercel deployment bundle",

@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.0
+- Professional reading list page (`public/reading-list.html`, `public/reading-list.json`): 127 titles grouped by subject area, with search, sorting, download and print.
+- Reading list added to the homepage and the "For teachers" menu.
+
+## 3.2.0
+- Catalog browsing by title, author and call number (`public/catalog.html`, `api/browse.mjs`), with letter and Dewey class filters.
+- "Check live status in Destiny" link appears when the librarian panel has a catalog search link containing {q}.
+
 ## 3.1.0
 - Fixed catalog search, book details, live chat and librarian panel addresses on Vercel (`api/gateway.mjs`, rewrite in `vercel.json`).
 - Added the faculty reservation page and QR card, linked from the homepage and the "For teachers" menu.
