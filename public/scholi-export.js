@@ -48,6 +48,7 @@
           if (/^H[1-6]$/.test(tag)) { const r = []; inline(ch, { b: false, i: false }, r); blocks.push({ type: 'h' + Math.min(4, +tag[1]), runs: r, depth: 0 }); }
           else if (tag === 'LI') { const r = []; for (const c of ch.childNodes) if (!(c.nodeType === 1 && /^(UL|OL)$/.test(c.tagName))) inline(c, { b: false, i: false }, r); blocks.push({ type: 'li', runs: r, depth: listDepth }); for (const c of ch.childNodes) if (c.nodeType === 1 && /^(UL|OL)$/.test(c.tagName)) walk(c, listDepth + 1); }
           else if (tag === 'UL' || tag === 'OL') walk(ch, listDepth + 1);
+          else if (tag === 'TR') { const r = []; for (const c of ch.children) { const part = []; inline(c, { b: c.tagName === 'TH', i: false }, part); if (!part.map((x) => x.t).join('').trim()) continue; if (r.length) r.push({ t: ' | ', b: false, i: false }); r.push(...part); } if (r.length) blocks.push({ type: 'p', runs: r, depth: 0 }); }
           else if (tag === 'PRE') { const r = [{ t: ch.textContent, b: false, i: false }]; blocks.push({ type: 'p', runs: r, depth: 0 }); }
           else walk(ch, listDepth);
         } else inline(ch, { b: false, i: false }, runs);
