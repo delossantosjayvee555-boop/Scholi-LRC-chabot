@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.0
+- Follow-up conversation with suggested questions under Subject help, RRL, Indexing and Visual learning (`action: followup`), grounded in learner-safe library records (`lib/library-records.mjs`).
+- Main chat: understands follow-ups, ends with a follow-up offer, and may give short answers labelled "General knowledge:" for school topics.
+
+## 2.8.0
+- Answers are shown as colour-coded sections with bullets and tables (`public/scholi-render.js`).
+- RRL adds a sources-by-year chart and source table; indexing adds keyword chips and a Dewey class map.
+- Prompts ask for structured, shorter answers; diagrams use an infographic layout.
+
 ## 2.7.0
 - Restored `api/[...path].mjs` (main chatbot and embedded library knowledge), emptied by a rename on 2026-12-03.
 - OpenCheap support (`lib/ai.mjs`) for chat, subject help, RRL, DDC tutor and indexing/abstracting.
