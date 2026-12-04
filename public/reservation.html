@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library Reservation - Faculty</title>
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--ink:#16302f;--mute:#5f7573;--line:#dbe5e3;--brand:#0f4c5c;--accent:#e09f3e;--ok:#1f7a4d;--okb:#e4f4ea;--pen:#8a5a00;--penb:#fdf1d3;--bk:#a4303f;--bkb:#fae6e9;--off:#eef2f1}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a1b;--card:#15262a;--ink:#e8f1ef;--mute:#9db3b0;--line:#27403f;--brand:#0b3a46;--ok:#7ddba5;--okb:#12392a;--pen:#f2c660;--penb:#40320d;--bk:#f4a3ae;--bkb:#46181f;--off:#1b2f31}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+header{background:var(--brand);color:#fff;padding:20px clamp(14px,4vw,40px);border-bottom:5px solid var(--accent)}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+header h1{font-size:clamp(26px,4.5vw,38px)}header p{margin:2px 0 0;opacity:.85}
+.clock{text-align:right}.clock b{display:block;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}.clock span{font-size:16px;opacity:.9}
+main{max-width:1100px;margin:auto;padding:18px clamp(14px,4vw,40px) 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0;box-shadow:0 1px 2px rgba(15,76,92,.06)}
+.card h2{font-size:22px}.sub{color:var(--mute);font-size:15px;margin:2px 0 14px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end}
+label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:3px;font-weight:600}
+select,input,button{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}.go{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
+.go:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#avail,#done{grid-column:1/-1;padding:10px 14px;border-radius:10px;font-weight:600}
+.free{background:var(--okb);color:var(--ok)}.req{background:var(--penb);color:var(--pen)}.bkd{background:var(--bkb);color:var(--bk)}.neu{background:var(--off);color:var(--mute)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tab{display:flex;align-items:center;gap:8px;border-radius:999px;padding:7px 15px;font-size:15px;font-weight:600}
+.tab i,.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.dot{margin-right:9px}
+.tab[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}.tab[aria-pressed=true] i{background:#fff}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.nav{display:flex;align-items:center;gap:8px}.nav b{font-size:20px;min-width:160px;text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}.legend span{padding:3px 11px;border-radius:999px;font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{text-align:center;font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;padding:2px 0 4px}
+.d{min-height:76px;border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;border:0;font:inherit}
+.d b{font-size:18px}.d small{font-size:12px;font-weight:700;line-height:1.2}
+button.d{cursor:pointer}button.d:hover{filter:brightness(.96)}
+.d.blank{background:none}
+.d.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.d.sel{outline:3px solid var(--brand);outline-offset:1px}
+.sum{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.sum h3{font-size:18px;margin-bottom:10px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 14px;margin-bottom:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:left}
+button.srow:hover{border-color:var(--brand)}
+.badge{padding:2px 11px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap}
+@media(max-width:560px){.d{min-height:54px;padding:5px 6px}.d b{font-size:15px}.d .t{display:none}.cal{gap:4px}.nav b{min-width:130px}}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.links a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:5px 14px}.links a:hover{background:var(--accent);color:#0b2e38}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Library Reservation</h1><p>GS Library - Learning Resource Center &middot; Faculty reservation page</p><nav class="links"><a href="/">&larr; Back to Scholi</a><a href="/reservation-card.html">QR card</a></nav></div>
+    <div class="clock"><b id="clkT"></b><span id="clkD"></span></div>
+  </div>
+</header>
+<main>
+  <div id="setup" class="card bkd" hidden>This page is not connected yet. Library staff: paste the Web app URL on the line <code>const WEB_APP_URL</code> near the top of this file's script.</div>
+
+  <section class="card">
+    <h2>Reserve a library section</h2>
+    <p class="sub">Fill in your details. The page checks right away whether the section is free on your date.</p>
+    <form id="form">
+      <label>Faculty member<input id="fac" required maxlength="100" placeholder="e.g. Ms. Reyes" autocomplete="name"></label>
+      <label>Your email (for receipt and approval notices)<input id="em" type="email" required maxlength="120" placeholder="name@ssam.edu.ph" autocomplete="email"></label>
+      <label>Grade level<select id="lvl"></select></label>
+      <label>Library section<select id="sec"></select></label>
+      <label>Date reserved<input type="date" id="dt" required></label>
+      <label style="grid-column:1/-1">Purpose / activity (add your class section and period)<input id="pur" required maxlength="140" placeholder="e.g. Grade 3 - Faith, reading hour, 9:00-9:45"></label>
+      <div id="avail" class="neu" role="status">Choose a section and date.</div>
+      <button class="go" id="go" type="submit" disabled>Send reservation</button>
+      <div id="done" class="free" role="status" hidden></div>
+    </form>
+  </section>
+
+  <section class="card" id="avSec">
+    <h2>Availability by date</h2>
+    <p class="sub" id="status">Loading availability...</p>
+    <div class="tabs" id="tabs" role="group" aria-label="Library section"></div>
+    <div class="bar">
+      <div class="nav"><button id="prev" type="button" aria-label="Previous month">&#9664;</button><b id="mon"></b><button id="next" type="button" aria-label="Next month">&#9654;</button></div>
+      <div class="legend"><span class="free">&#10003; Free</span><span class="req">&#9680; Requested</span><span class="bkd">&#10005; Booked</span><span class="neu">Closed / past</span></div>
+    </div>
+    <div id="grid"></div>
+    <div class="sum" id="daySum"></div>
+    <p class="sub" style="margin:12px 0 0">Pick a section, then tap a free date to fill in the form. Questions: gslibrary@ssam.edu.ph</p>
+  </section>
+</main>
+<script>
+// ---- Library staff: paste your Google Apps Script Web app URL between the quotes (once) ----
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx4YSQ4ap-Dtc-XoWJ442peOXSs-gnDzAPYhKP19ZXwkW56eUMoNYZjE-JdxqyGdIE-/exec";
+// Days the library is closed (0 = Sunday, 6 = Saturday). Edit if needed.
+const CLOSED_DAYS = [0, 6];
+// ---------------------------------------------------------------------------------------------
+const SECS={"Teacher\u2019s Area":"#7c3aed","Teachers\u2019 Reference":"#2563eb","Easy Section":"#16a34a","Fiction Area":"#db2777","Filipiniana Area":"#ea580c","Internet Section":"#0891b2"};
+const LVL=["Pre-K / Kinder","Grade 1","Grade 2","Grade 3","Grade 4","Grade 5","Grade 6","Faculty / Staff"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ld=d=>{d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const opts=(el,a)=>el.innerHTML=a.map(x=>`<option>${esc(x)}</option>`).join("");
+opts($("sec"),Object.keys(SECS));opts($("lvl"),LVL);
+let B={},ready=false,ym=new Date();ym.setDate(1);
+try{$("fac").value=localStorage.getItem("libFac")||"";$("em").value=localStorage.getItem("libEm")||""}catch(e){}
+
+function state(s,d){
+  if(d<ld())return "past";
+  if(CLOSED_DAYS.includes(new Date(d+"T00:00:00").getDay()))return "closed";
+  return B[s+"|"+d]||"free"}
+
+async function load(){
+  if(!WEB_APP_URL){$("setup").hidden=false;$("status").textContent="Not connected.";draw();return}
+  try{const j=await(await fetch(WEB_APP_URL+"?mode=avail")).json();if(!j.ok)throw 0;
+    B={};j.data.forEach(r=>{const k=r.sec+"|"+r.dt;if(B[k]!=="Booked")B[k]=r.sta==="Pending"?"Requested":"Booked"});
+    ready=true;$("status").textContent="Updated "+new Date().toLocaleTimeString("en-PH")+". Refreshes every minute."}
+  catch(e){ready=false;$("status").textContent="Cannot load availability. Check your internet connection and refresh the page."}
+  draw();check()}
+
+function draw(){
+  $("mon").textContent=ym.toLocaleDateString("en-PH",{month:"long",year:"numeric"});
+  $("prev").disabled=ld(ym).slice(0,7)<=ld().slice(0,7);
+  const cur=$("sec").value,secs=Object.keys(SECS);
+  $("tabs").innerHTML=secs.map(x=>`<button type="button" class="tab" style="--c:${SECS[x]}" data-s="${esc(x)}" aria-pressed="${x===cur}"><i></i>${esc(x)}</button>`).join("");
+  if(!ready){$("grid").innerHTML='<p class="sub">Availability is not available right now.</p>';$("daySum").innerHTML="";return}
+  const T=ld(),S=$("dt").value,y=ym.getFullYear(),m=ym.getMonth(),n=new Date(y,m+1,0).getDate(),off=new Date(y,m,1).getDay();
+  const cl=st=>st==="free"?"free":st==="Requested"?"req":st==="Booked"?"bkd":"neu";
+  const lab={free:"\u2713 Free",req:"\u25D0 Requested",bkd:"\u2715 Booked"};
+  let h=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="dow">${d}</div>`).join("")+'<div class="d blank"></div>'.repeat(off);
+  for(let i=1;i<=n;i++){const d=ld(new Date(y,m,i)),st=state(cur,d),c=cl(st),
+    t=c==="neu"?(st==="closed"?'<span class="t">Closed</span>':""):lab[c].replace(" ",' <span class="t">')+"</span>",
+    k=`d ${c}${d===T?" today":""}${d===S?" sel":""}`;
+    h+=c==="free"?`<button type="button" class="${k}" data-s="${esc(cur)}" data-d="${d}"><b>${i}</b><small>${t}</small></button>`:`<div class="${k}"><b>${i}</b><small>${t}</small></div>`}
+  $("grid").innerHTML='<div class="cal">'+h+"</div>";
+  if(!S){$("daySum").innerHTML="";return}
+  const nice=new Date(S+"T00:00:00").toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric"});
+  const bl={free:"\u2713 Available",Requested:"\u25D0 Requested",Booked:"\u2715 Booked",closed:"Closed",past:"Past"};
+  $("daySum").innerHTML=`<h3>All sections on ${nice}</h3>`+secs.map(x=>{const st=state(x,S),b=`<span class="badge ${cl(st)}">${bl[st]}</span>`,nm=`<span><i class="dot" style="--c:${SECS[x]}"></i>${esc(x)}</span>`;
+    return st==="free"?`<button type="button" class="srow" data-s="${esc(x)}" data-d="${S}">${nm}${b}</button>`:`<div class="srow">${nm}${b}</div>`}).join("")}
+
+function check(){
+  const s=$("sec").value,d=$("dt").value,a=$("avail");let cls="neu",m="Choose a section and date.",ok=false;
+  if(d&&!ready){m="Availability could not be loaded. Please refresh the page."}
+  else if(d){const st=state(s,d),nice=new Date(d+"T00:00:00").toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+    if(st==="past"){m="That date has already passed. Choose today or a later date."}
+    else if(st==="closed"){m="The library is closed on "+nice+". Choose another date."}
+    else if(st==="Booked"){cls="bkd";m="\u2715 "+s+" is already booked on "+nice+". Choose another date or section."}
+    else if(st==="Requested"){cls="req";m="\u25D0 "+s+" already has a request for "+nice+" awaiting confirmation. Choose another date or section."}
+    else{cls="free";ok=true;m="\u2713 "+s+" is available on "+nice+"."}}
+  a.className=cls;a.textContent=m;$("go").disabled=!ok}
+
+$("avSec").onclick=e=>{const b=e.target.closest("button[data-s]");if(!b)return;
+  $("sec").value=b.dataset.s;$("done").hidden=true;
+  if(b.dataset.d){$("dt").value=b.dataset.d;draw();check();$("fac").focus();$("form").scrollIntoView({behavior:"smooth",block:"start"})}else{draw();check()}};
+["sec","dt"].forEach(i=>$(i).onchange=()=>{$("done").hidden=true;draw();check()});
+$("prev").onclick=()=>{ym.setMonth(ym.getMonth()-1);draw()};
+$("next").onclick=()=>{ym.setMonth(ym.getMonth()+1);draw()};
+
+$("form").onsubmit=async e=>{e.preventDefault();const go=$("go");go.disabled=true;go.textContent="Sending...";
+  const row={dt:$("dt").value,sec:$("sec").value,fac:$("fac").value.trim(),lvl:$("lvl").value,pur:($("pur").value.trim()+" [email: "+$("em").value.trim()+"]"),em:$("em").value.trim()};
+  try{try{localStorage.setItem("libFac",row.fac);localStorage.setItem("libEm",row.em)}catch(x){}
+    const j=await(await fetch(WEB_APP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"request",row})})).json();
+    const d=$("done");d.hidden=false;
+    if(j.ok){d.className="free";d.textContent="\u2713 Request sent: "+row.sec+" on "+row.dt+" for "+row.fac+". The library will review it, and an email will be sent to "+row.em+" once it is approved.";$("pur").value=""}
+    else if(j.error==="booked"){d.className="bkd";d.textContent="Sorry, someone just reserved "+row.sec+" on that date. Please choose another date or section."}
+    else{d.className="bkd";d.textContent="Your request could not be saved ("+(j.error||"unknown error")+"). Please check the details and try again."}
+  }catch(x){const d=$("done");d.hidden=false;d.className="bkd";d.textContent="Could not reach the library system. Check your internet connection and try again."}
+  go.textContent="Send reservation";await load()};
+
+const tick=()=>{const n=new Date();$("clkT").textContent=n.toLocaleTimeString("en-PH",{hour:"numeric",minute:"2-digit",second:"2-digit"});$("clkD").textContent=n.toLocaleDateString("en-PH",{weekday:"long",year:"numeric",month:"long",day:"numeric"})};
+let _d="";const roll=()=>{const d=ld();if(d!==_d){_d=d;if(!$("dt").value||$("dt").value<d)$("dt").value=d;$("dt").min=d;draw();check()}};
+tick();roll();setInterval(()=>{tick();roll()},1000);
+setInterval(load,60000);
+load();
+</script>
+</body>
+</html>
