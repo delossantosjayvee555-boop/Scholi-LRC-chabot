@@ -1,4 +1,4 @@
-# Scholi — Vercel deployment package (v2.6.0)
+# Scholi — Vercel deployment package (v2.6.1)
 
 This is the deployment-ready bundle, not the full editable development source. It preserves the existing Scholi website, knowledge base, catalog/retrieval features, librarian panel, and the prebuilt catch-all API.
 

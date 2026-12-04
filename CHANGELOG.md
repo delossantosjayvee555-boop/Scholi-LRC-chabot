@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.1
+- APA tab: now accepts plain-text citations (one per blank-line-separated entry) as well as JSON. Detects authors ("A and B", "Smith, J., & Cruz, M."), year, title, journal, volume, issue, pages and DOI/URL, shows what it detected, and flags fields it could not find. Works without any AI key or credits.
+- APA output: journal name and volume are italicised (*Journal, 15*(2)) and page ranges use an en dash, per APA 7. The reference is copied as rich text where the browser allows.
+- Clear message when pasted text starts with [ or { but is not valid JSON, instead of "Unexpected token".
+- Tests: added tests/citation.test.mjs (29 tests total).
+
 ## 2.6.0
 - Integrated Scholi 2.0/2.1.1 extensions: Study & Research, Library Studio, metadata, images, export toolkit, Supabase migration, tests.
 - Homepage: added "Study & Research" and "Visual Learning & Library Studio" cards.
