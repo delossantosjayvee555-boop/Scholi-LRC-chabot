@@ -5,7 +5,7 @@
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ScholiExport = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : globalThis, function () {
   'use strict';
   const enc = new TextEncoder();
   const escXml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
