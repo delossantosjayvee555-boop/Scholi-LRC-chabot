@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.0
+- Fixed catalog search, book details, live chat and librarian panel addresses on Vercel (`api/gateway.mjs`, rewrite in `vercel.json`).
+- Added the faculty reservation page and QR card, linked from the homepage and the "For teachers" menu.
+- Removed the misplaced `api/backup.test.mjs`.
+
 ## 3.0.0
 - Homepage grouped into Library catalog (search box), Library services, and Learning and research tools.
 - Live Philippine time in the header.
