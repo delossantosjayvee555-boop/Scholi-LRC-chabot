@@ -1,24 +1,17 @@
-# Scholi — Vercel deployment package (v2.6.1)
+# Scholi — Vercel deployment package (v3.4.0)
 
 This is the deployment-ready bundle, not the full editable development source. It preserves the existing Scholi website, knowledge base, catalog/retrieval features, librarian panel, and the prebuilt catch-all API.
 
 ## Repository layout
 
 ```text
-Scholi-Research-Assistant/
-├── api/
-│   └── [...path].mjs
-├── public/
-│   ├── index.html
-│   ├── knowledge_base.json
-│   ├── manifest.webmanifest
-│   ├── favicon.svg
-│   └── 404.html
-├── .gitignore
-├── .vercelignore
-├── package.json
-├── vercel.json
-└── README.md
+api/            gateway.mjs, [...path].mjs (prebuilt main API), browse, academic, images, metadata, backup
+lib/            ai.mjs, followup.mjs, library-records.mjs
+public/         index.html, catalog.html, academic.html, library-studio.html, reading-list.html,
+                reservation.html, reservation-card.html, knowledge_base.json, scholi-*.js, 404.html
+tests/          npm test (56 offline tests)
+docs/           implementation notes and gap report
+vercel.json, package.json, .env.example
 ```
 
 ## Deploy to GitHub and Vercel
@@ -71,3 +64,9 @@ New pages and routes (all additive; the catch-all `api/[...path].mjs`, `index.ht
 Extra environment variables (all optional): `OPENAI_IMAGE_MODEL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SCHOLI_METADATA_ADMIN_TOKEN`. Keep them server-side only.
 
 Chatbot routing fix: availability and copy-count questions ("copies of El Filibusterismo", "is X available") now reach the catalog search instead of generic statistics cards. See `CHANGELOG.md`.
+
+## Catalog (Follett Destiny) and prices
+
+- The library catalog link is `config.catalog_url` (currently `http://121.58.237.99:8080/`). It is set in `public/knowledge_base.json` and in the embedded config of `api/[...path].mjs`. The librarian panel (Info tab, "Library catalog (OPAC) search link") can override it. If you use a Destiny search address, put `{q}` where the title should go and Scholi will open a search for that book.
+- Destiny runs over plain `http`. Scholi only links to it (opens in a new tab), so the Vercel site can stay on `https`. The Destiny server must be reachable from wherever pupils and teachers use Scholi (a school-network-only address will not open from home).
+- **Prices are not stored or returned.** Copy records hold barcode, copy, status, date added and note only. `tests/no-prices.test.mjs` fails if a price field reappears in the data file or the embedded API data. When you regenerate the knowledge base from the Accession Record, leave the price column out.

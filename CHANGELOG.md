@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.0
+- Removed book prices from `public/knowledge_base.json` (49,623 copy records) and from the data embedded in `api/[...path].mjs`. Added `tests/no-prices.test.mjs`.
+- Set the Follett Destiny catalog link (`config.catalog_url`) to `http://121.58.237.99:8080/`; the "Check live status in Destiny" chip now appears on book results.
+- Added `.env.example`; refreshed README; removed leftover files (`docs/docs`, `public/placeholder.txt`).
+
 ## 3.3.0
 - Professional reading list page (`public/reading-list.html`, `public/reading-list.json`): 127 titles grouped by subject area, with search, sorting, download and print.
 - Reading list added to the homepage and the "For teachers" menu.
