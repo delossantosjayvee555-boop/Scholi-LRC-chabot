@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0
+- Restored `api/[...path].mjs` (main chatbot and embedded library knowledge), emptied by a rename on 2026-12-03.
+- OpenCheap support (`lib/ai.mjs`) for chat, subject help, RRL, DDC tutor and indexing/abstracting.
+- Visual learning draws SVG diagrams through OpenCheap when no OpenAI image key is set.
+- Fixed `scholi-export.js` under ES modules.
+- Tests: added tests/opencheap.test.mjs.
+
 ## 2.6.1
 - APA tab: now accepts plain-text citations (one per blank-line-separated entry) as well as JSON. Detects authors ("A and B", "Smith, J., & Cruz, M."), year, title, journal, volume, issue, pages and DOI/URL, shows what it detected, and flags fields it could not find. Works without any AI key or credits.
 - APA output: journal name and volume are italicised (*Journal, 15*(2)) and page ranges use an en dash, per APA 7. The reference is copied as rich text where the browser allows.

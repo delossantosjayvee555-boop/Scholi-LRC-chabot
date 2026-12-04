@@ -31,6 +31,10 @@ Scholi-Research-Assistant/
 
 ## Environment variables
 
+- `OPENCHEAP_API_KEY` — your OpenCheap key. Add it in Vercel only; never commit it.
+- `OPENCHEAP_MODEL` — optional; default `opencheap/claude-sonnet-5`.
+- `OPENCHEAP_BASE_URL` — optional; default `https://api.opencheap.si/v1`.
+
 - `ADMIN_PIN` — set a strong librarian/admin PIN (required to unlock the librarian panel).
 - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` — configure Upstash Redis for persistence of settings, notices, suggestions, feedback, logs, and live-chat data across serverless invocations. Without Redis, in-memory data may be lost when Vercel instances restart.
 - `OPENAI_API_KEY` — required to enable OpenAI-powered responses.
