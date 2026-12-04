@@ -22,7 +22,7 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function rateLimited(req, max = 20) {
+function rateLimited(req, max = Number(process.env.METADATA_RATE_PER_MIN) || 100) {
   const ip = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
   const now = Date.now();
   const recent = (buckets.get(ip) || []).filter((t) => now - t < 60000);
