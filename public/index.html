@@ -358,6 +358,7 @@ body.chatting #hero{max-height:0}
   </div>
 </div>
 
+<script src="/scholi-answer.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -371,6 +372,7 @@ let AUD = "";            // learner | teacher | parent (chosen by the visitor, k
 
 /* ---------- text rendering (safe) ---------- */
 function fmt(t) {
+  if (window.ScholiAnswer && ScholiAnswer.wants(t)) return ScholiAnswer.render(t);
   let h = esc(t);
   h = h.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
   h = h.replace(/(https?:\/\/[^\s<)]+[^\s<).,;!?])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
