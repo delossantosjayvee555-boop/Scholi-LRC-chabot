@@ -60,15 +60,32 @@
     return '';
   };
 
+  /* Answer labels the bot starts structured replies with (English and Filipino). type picks the colour theme. */
+  const LABELS = [
+    ['General knowledge', 'general', /General knowledge|Pangkalahatang kaalaman/i],
+    ['Library guide', 'guide', /Library guide|Gabay sa aklatan|Gabay sa library/i],
+    ['Policy', 'policy', /Policy|Patakaran/i],
+    ['Reading list', 'list', /Reading list|Listahan ng babasahin/i],
+    ['Book picks', 'picks', /Book picks|Mga mungkahing aklat|Mga aklat para sa iyo/i]
+  ];
+  const LABEL_RE = new RegExp('^\\s*(?:\\*\\*)?(' + LABELS.map((l) => l[2].source).join('|') + ')(?:\\*\\*\\s*:|\\s*:\\s*\\*\\*|\\s*:)[ \\t]*', 'i');
+  function labelOf(text) {
+    const m = String(text || '').match(LABEL_RE);
+    if (!m) return null;
+    const hit = LABELS.find((l) => new RegExp('^(?:' + l[2].source + ')$', 'i').test(m[1].trim()));
+    return { text: m[1].trim().replace(/^./, (c) => c.toUpperCase()), type: hit ? hit[1] : 'general', len: m[0].length };
+  }
+
   /** True when a reply should use this layout (general-knowledge answers or any reply with headings/tables). */
   function wants(text) {
     const t = String(text || '');
-    return /^\s*(\*\*)?General knowledge\s*:/i.test(t) || /^\s*#{1,3}\s+\S/m.test(t) || /^\s*>\s*\*\*/m.test(t);
+    return !!labelOf(t) || /^\s*#{1,3}\s+\S/m.test(t) || /^\s*>\s*\*\*/m.test(t);
   }
 
   function render(src) {
-    let text = String(src || '').replace(/\r/g, ''), badge = false;
-    text = text.replace(/^\s*(?:\*\*)?General knowledge\s*:?(?:\*\*)?\s*:?[ \t]*/i, () => { badge = true; return ''; });
+    let text = String(src || '').replace(/\r/g, '');
+    const lab = labelOf(text);
+    if (lab) text = text.slice(lab.len);
     const blocks = parse(text);
     const intro = [], sections = [], follow = []; let take = '', cur = null, after = false;
     for (const b of blocks) {
@@ -77,28 +94,39 @@
       if (b.t === 'h') { cur = { title: b.x, body: [] }; sections.push(cur); continue; }
       (cur ? cur.body : intro).push(b);
     }
+    /* A closing question or note after the last list or table belongs below the cards, not inside the last card. */
+    const lastSec = sections[sections.length - 1];
+    if (lastSec && !take) {
+      const moved = [];
+      while (lastSec.body.length > 1 && (lastSec.body[lastSec.body.length - 1].t === 'p' || lastSec.body[lastSec.body.length - 1].t === 'src') && lastSec.body.slice(0, -1).some((b) => b.t !== 'p' && b.t !== 'src')) moved.unshift(lastSec.body.pop());
+      follow.unshift(...moved);
+    }
     let out = '';
-    if (badge) out += '<div class="gk-badge"><i></i>General knowledge</div>';
+    if (lab) out += '<div class="gk-badge"><i></i>' + esc(lab.text) + '</div>';
     const first = intro[0] && intro[0].t === 'p' ? intro.shift() : null;
     if (first) out += '<div class="gk-summary">' + first.x + '</div>';
     if (intro.length) out += '<div class="gk-body">' + intro.map(html).join('') + '</div>';
     out += sections.map((s) => '<section class="gk-card"><h3 class="gk-title">' + s.title + '</h3>' + s.body.map(html).join('') + '</section>').join('');
     if (take) out += '<div class="gk-take"><span>Key takeaway</span><p>' + take.replace(/^\s*<strong>\s*Key takeaway\s*:?\s*<\/strong>\s*:?\s*/i, '').replace(/^\s*Key takeaway\s*:\s*/i, '') + '</p></div>';
     if (follow.length) out += '<div class="gk-follow">' + follow.map(html).join('') + '</div>';
-    return '<div class="gk">' + out + '</div>';
+    return '<div class="gk' + (lab ? ' gk-' + lab.type : '') + '">' + out + '</div>';
   }
 
   const css = `
 .bub .gk{--g1:#0b2a5b;--g2:#1a49a8;--g3:#0e9aa7;--grad:linear-gradient(135deg,#0b2a5b 0%,#1a49a8 55%,#0e9aa7 100%);display:grid;gap:11px;grid-template-columns:minmax(0,1fr);font-size:.96em;line-height:1.6;color:#10213f}
 .bub .gk-badge{justify-self:start;display:inline-flex;align-items:center;gap:7px;padding:4px 13px 4px 10px;border-radius:999px;background:var(--grad);color:#fff;font-size:.66em;font-weight:800;letter-spacing:.09em;text-transform:uppercase;box-shadow:0 5px 12px -6px rgba(11,42,91,.6)}
 .bub .gk-badge i{width:8px;height:8px;border-radius:50%;background:#f2b705;box-shadow:0 0 0 3px rgba(242,183,5,.28)}
-.bub .gk-summary{position:relative;padding:13px 16px 13px 20px;border-radius:16px;background:linear-gradient(135deg,rgba(11,42,91,.08),rgba(26,73,168,.07) 55%,rgba(14,154,167,.10));border:1px solid #d3dcf1;font-weight:700;color:#0b2a5b}
-.bub .gk-summary::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:5px;border-radius:5px;background:linear-gradient(180deg,#0b2a5b,#0e9aa7)}
+.bub .gk-summary{position:relative;padding:13px 16px 13px 20px;border-radius:16px;background:linear-gradient(135deg,rgba(11,42,91,.08),rgba(26,73,168,.07) 55%,rgba(14,154,167,.10));border:1px solid #d3dcf1;font-weight:700;color:var(--g1)}
+.bub .gk-summary::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:5px;border-radius:5px;background:linear-gradient(180deg,var(--g1),var(--g3))}
+.bub .gk-guide{--g1:#1a49a8;--g2:#2f7de1;--g3:#0e9aa7;--grad:linear-gradient(135deg,#1a49a8 0%,#2f7de1 55%,#0e9aa7 100%)}
+.bub .gk-policy{--g1:#0b2a5b;--g2:#3b3fa8;--g3:#6d4aa8;--grad:linear-gradient(135deg,#0b2a5b 0%,#3b3fa8 55%,#6d4aa8 100%)}
+.bub .gk-list{--g1:#0b5d73;--g2:#0e9aa7;--g3:#2bb673;--grad:linear-gradient(135deg,#0b5d73 0%,#0e9aa7 55%,#1fa766 100%)}
+.bub .gk-picks{--g1:#5b2a86;--g2:#8a3fa0;--g3:#d6336c;--grad:linear-gradient(135deg,#5b2a86 0%,#8a3fa0 55%,#d6336c 100%)}
 .bub .gk-body p,.bub .gk-follow p{margin:0 0 .5em}
 .bub .gk-card{position:relative;padding:15px 17px 12px;border-radius:16px;background:#fff;border:1px solid #dde3f0;box-shadow:0 8px 20px -16px rgba(11,42,91,.55);overflow:hidden;counter-increment:gk}
 .bub .gk{counter-reset:gk}
 .bub .gk-card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--grad)}
-.bub .gk-title{display:flex;align-items:center;gap:10px;margin:2px 0 8px;font-size:1.02em;font-weight:800;color:#0b2a5b;line-height:1.25}
+.bub .gk-title{display:flex;align-items:center;gap:10px;margin:2px 0 8px;font-size:1.02em;font-weight:800;color:var(--g1);line-height:1.25}
 .bub .gk-title::before{content:counter(gk);flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--grad);color:#fff;font-size:.78em;font-weight:800;box-shadow:0 4px 10px -4px rgba(11,42,91,.7)}
 .bub .gk h4{margin:10px 0 4px;color:#1a49a8;font-size:.95em}
 .bub .gk-card p{margin:0 0 .5em}.bub .gk-card p:last-child{margin-bottom:0}
@@ -107,7 +135,8 @@
 .bub .gk ul>li::before{content:"";position:absolute;left:3px;top:.62em;width:8px;height:8px;border-radius:3px;background:linear-gradient(135deg,#1a49a8,#0e9aa7);transform:rotate(45deg)}
 .bub .gk ol{counter-reset:gko}.bub .gk ol>li{counter-increment:gko;padding-left:30px}
 .bub .gk ol>li::before{content:counter(gko);position:absolute;left:0;top:.12em;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:#f2b705;color:#0b2a5b;font-size:.72em;font-weight:800}
-.bub .gk strong{color:#0b2a5b;font-weight:800}
+.bub .gk strong{color:var(--g1);font-weight:800}
+.bub .gk li>strong:first-child{font-weight:800}
 .bub .gk code{padding:1px 6px;border-radius:6px;background:#e6edfa;color:#0b2a5b;font-size:.9em}
 .bub .gk-take{position:relative;padding:13px 17px 13px 20px;border-radius:16px;background:var(--grad);color:#fff;box-shadow:0 10px 22px -14px rgba(11,42,91,.85)}
 .bub .gk-take span{display:block;margin-bottom:3px;color:#ffd966;font-size:.66em;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
