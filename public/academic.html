@@ -1,43 +1,426 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2a5b">
+<meta name="description" content="Scholi Study & Research: Dewey tutor, subject help, open-access discovery, scholarly search, RRL assistant, APA 7 formatter and a research basket for building a bibliography.">
 <title>Scholi | Study & Research</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-:root{color-scheme:light;--ink:#243044;--muted:#68758a;--line:#dce3ec;--paper:#fff;--bg:#f4f7fb;--blue:#234b77;--gold:#d7a83d;--pale:#eaf1f8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:980px;margin:auto;padding:22px}.hero{background:linear-gradient(120deg,#173957,#315e83);color:white;padding:26px;border-radius:18px}.hero h1{margin:0 0 5px;font-size:clamp(25px,4vw,36px)}.hero p{margin:0;color:#e6eef6}.nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.nav button,.primary,.secondary{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:white;color:var(--ink);font:inherit;cursor:pointer}.nav button.active,.primary{background:var(--blue);color:white;border-color:var(--blue)}.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 5px 20px #1c36500b}.panel h2{margin-top:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{margin:12px 0}.field label{display:block;font-weight:650;margin-bottom:5px}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}.field textarea{min-height:110px;resize:vertical}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.result{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}.muted,.hint{color:var(--muted);font-size:.92rem}.item{border:1px solid var(--line);border-radius:11px;padding:13px;margin:10px 0}.item h3{font-size:1rem;margin:0 0 5px}.item p{margin:5px 0}.item a{color:#175b91;overflow-wrap:anywhere}.pill{display:inline-block;background:var(--pale);border-radius:999px;padding:2px 9px;font-size:.8rem;margin:2px}.error{color:#a4262c}.success{color:#23633d}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fb;padding:12px;border-radius:9px}.hidden{display:none}.exportbar{display:flex;gap:7px;flex-wrap:wrap;padding:10px 0;margin:8px 0;border-bottom:1px solid var(--line)}.exportbar button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;font:inherit;font-size:.88rem;cursor:pointer}.exportbar button:hover{background:var(--pale)}.result-body{min-width:0}.section-label{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:750;margin:12px 0 4px}.classes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.class{background:#f5f8fb;border:1px solid var(--line);border-radius:9px;padding:10px}.class b{display:block;color:var(--blue)}footer{padding:20px 4px;color:var(--muted);font-size:.85rem}@media(max-width:650px){.wrap{padding:12px}.grid,.classes{grid-template-columns:1fr}.panel{padding:16px}}
+:root{color-scheme:light;--navy:#0b2a5b;--navy2:#1a49a8;--navy3:#081d42;--gold:#f2b705;--gold2:#ffd966;--cream:#f5f7fc;--ink:#10213f;--mute:#5a6788;--line:#dde3f0;--card:#fff;--ok:#116a3a;--bad:#9b1c2e;--pale:#e8eefb;--r:16px;--shadow:0 1px 2px rgba(11,42,91,.06),0 12px 32px -14px rgba(11,42,91,.22);--serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--navy2)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--gold);color:var(--navy3);padding:8px 14px;border-radius:8px;font-weight:700;z-index:100;text-decoration:none}
+.skip:focus{top:10px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;border-bottom:3px solid var(--gold)}
+.topbar-in{max-width:1180px;margin:auto;padding:10px 22px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none;min-width:0}
+.mark{width:38px;height:38px;border-radius:11px;background:var(--gold);color:var(--navy3);display:grid;place-items:center;flex:none}
+.mark .ico{width:22px;height:22px;stroke-width:2}
+.brand b{display:block;font:700 1.12rem/1.1 var(--serif);letter-spacing:.2px}
+.brand small{display:block;color:#c9d6ee;font-size:.76rem;letter-spacing:.04em}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.toplink{display:inline-flex;align-items:center;gap:7px;color:#fff;text-decoration:none;padding:8px 12px;border-radius:10px;font-weight:600;font-size:.92rem;border:1px solid rgba(255,255,255,.22);background:transparent;cursor:pointer;font-family:inherit}
+.toplink:hover{background:rgba(255,255,255,.1)}
+.count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--gold);color:var(--navy3);font:800 .75rem/20px system-ui;text-align:center}
+.count[hidden]{display:none}
+
+/* hero */
+.hero{background:linear-gradient(115deg,var(--navy3),var(--navy) 55%,#16407f);color:#fff}
+.hero-in{max-width:1180px;margin:auto;padding:30px 22px 34px}
+.eyebrow{display:inline-block;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);margin-bottom:6px}
+.hero h1{margin:0 0 8px;font:700 clamp(1.7rem,3.6vw,2.4rem)/1.15 var(--serif)}
+.hero p{margin:0;max-width:720px;color:#d8e3f6}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.step{display:flex;gap:12px;align-items:flex-start;text-align:left;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:14px;padding:13px 14px;cursor:pointer;font:inherit;transition:background .15s,transform .15s}
+.step:hover{background:rgba(255,255,255,.15);transform:translateY(-1px)}
+.step i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--navy3);font:800 .9rem/28px system-ui;text-align:center;font-style:normal}
+.step b{display:block;font-size:.98rem}
+.step span{display:block;font-size:.84rem;color:#c9d6ee;line-height:1.4}
+
+/* layout */
+.layout{max-width:1180px;margin:auto;padding:24px 22px 8px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
+.side{position:sticky;top:78px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;box-shadow:var(--shadow)}
+.side h2{margin:10px 10px 4px;font:700 .72rem/1 system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.side h2:first-child{margin-top:4px}
+.tabbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:9px 10px;margin:1px 0;color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
+.tabbtn .ico{color:var(--navy2)}
+.tabbtn:hover{background:var(--pale)}
+.tabbtn[aria-selected="true"]{background:var(--navy);color:#fff;font-weight:650}
+.tabbtn[aria-selected="true"] .ico{color:var(--gold)}
+.tabbtn .count{margin-left:auto}
+
+/* panels */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:var(--shadow);min-width:0}
+.panel.hidden{display:none}
+.panel-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:6px}
+.badge{flex:none;width:46px;height:46px;border-radius:13px;background:var(--pale);color:var(--navy);display:grid;place-items:center;border:1px solid var(--line)}
+.badge .ico{width:24px;height:24px}
+.panel h2{margin:0;font:700 1.45rem/1.2 var(--serif);color:var(--navy)}
+.hint,.muted{color:var(--mute);font-size:.93rem}
+.hint{margin:4px 0 0}
+.panel-head+.hint,.lead{margin:6px 0 4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{margin:16px 0 0}
+.field label{display:block;font-weight:650;font-size:.92rem;margin-bottom:6px;color:var(--navy)}
+.field input,.field textarea,.field select,.note{width:100%;padding:11px 13px;border:1px solid #c5d0e4;border-radius:11px;font:inherit;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.field input:focus,.field textarea:focus,.field select:focus,.note:focus{outline:none;border-color:var(--navy2);box-shadow:0 0 0 3px rgba(26,73,168,.18)}
+.field textarea{min-height:120px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center}
+.chips small{color:var(--mute);font-size:.8rem;margin-right:2px}
+.chip{background:#fff;border:1px solid var(--line);color:var(--navy);border-radius:999px;padding:4px 11px;font:inherit;font-size:.82rem;cursor:pointer}
+.chip:hover{background:var(--pale);border-color:#b9c8e6}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.primary,.secondary,.ghost{display:inline-flex;align-items:center;gap:7px;border-radius:11px;padding:10px 16px;font:inherit;font-weight:650;font-size:.94rem;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--navy);transition:background .15s,box-shadow .15s,transform .1s}
+.primary{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 6px 16px -8px rgba(11,42,91,.7)}
+.primary:hover{background:var(--navy2)}
+.primary:active{transform:translateY(1px)}
+.secondary:hover{background:var(--pale)}
+.secondary{padding:7px 12px;font-size:.86rem}
+.secondary.saved{background:var(--gold2);border-color:var(--gold);color:var(--navy3)}
+.ghost{border-color:transparent;background:transparent;color:var(--bad);padding:6px 10px;font-size:.85rem}
+.ghost:hover{background:#fbeaed}
+button:disabled{opacity:.55;cursor:not-allowed}
+
+/* results */
+.result{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+.result:empty{display:none}
+.result h3{font:700 1.1rem/1.3 var(--serif);color:var(--navy);margin:18px 0 8px}
+.result>h3:first-child{margin-top:4px}
+.item{border:1px solid var(--line);border-left:4px solid var(--navy2);border-radius:12px;padding:14px 16px;margin:11px 0;background:#fff}
+.item h3{font:700 1rem/1.35 system-ui;color:var(--ink);margin:0 0 4px}
+.item p{margin:5px 0;overflow-wrap:anywhere}
+.item a{overflow-wrap:anywhere}
+.item-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pill{display:inline-block;background:var(--pale);color:var(--navy);border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:650;margin:2px 4px 2px 0;text-decoration:none}
+a.pill:hover{background:#d5e1f8}
+.error{color:var(--bad);background:#fbeaed;border:1px solid #efc3ca;border-radius:10px;padding:10px 12px}
+.success{color:var(--ok)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6fb;border:1px solid var(--line);padding:14px;border-radius:10px;font-size:.88rem;max-height:480px;overflow:auto}
+.loading{display:flex;align-items:center;gap:12px;color:var(--mute)}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--navy2);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.bar .muted{margin-left:auto}
+.exportbar{display:flex;gap:7px;flex-wrap:wrap;padding:10px 0;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.exportbar button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 11px;font:inherit;font-size:.84rem;cursor:pointer;color:var(--navy)}
+.exportbar button:hover{background:var(--pale)}
+.section-label{font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mute);font-weight:750;margin:16px 0 4px}
+.classes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.class{background:#f7f9fe;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.class b{display:block;color:var(--navy)}
+.class b.num{font:700 1.25rem/1.1 var(--serif);color:var(--navy2)}
+.class p{margin:3px 0 0}
+.note-box{margin-top:18px;background:#fff9e6;border:1px solid #f0dc9a;border-radius:12px;padding:12px 14px;color:#5b4710;font-size:.9rem}
+
+/* basket */
+.basket-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;background:#f7f9fe;border:1px solid var(--line);border-radius:12px;margin-top:16px}
+.basket-bar .grow{flex:1 1 140px;font-weight:650;color:var(--navy)}
+.toggle{display:inline-flex;align-items:center;gap:7px;font-size:.9rem;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--navy2)}
+.basket-list{list-style:none;margin:14px 0 0;padding:0;counter-reset:b}
+.bitem{counter-increment:b;border:1px solid var(--line);border-radius:12px;padding:14px 16px 12px 52px;margin:11px 0;background:#fff;position:relative}
+.bitem::before{content:counter(b);position:absolute;left:14px;top:14px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:700 .82rem/26px system-ui;text-align:center}
+.bref{padding-left:1.4em;text-indent:-1.4em;overflow-wrap:anywhere}
+.bmeta{margin-top:5px}
+.note{margin-top:10px;min-height:68px;font-size:.92rem;resize:vertical}
+.bfoot{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:4px}
+.empty{text-align:center;padding:34px 12px 18px;color:var(--mute)}
+.empty .badge{margin:0 auto 12px;width:60px;height:60px;border-radius:18px}
+.empty h3{font:700 1.2rem var(--serif);color:var(--navy);margin:0 0 6px}
+.empty p{max-width:460px;margin:6px auto 16px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--navy3);color:#fff;border-radius:12px;padding:10px 16px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:90vw;box-shadow:var(--shadow)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+.eval{margin-top:10px;border:1px dashed #c5d0e4;border-radius:10px;background:#fbfcff}
+.eval summary{cursor:pointer;padding:8px 12px;font-weight:650;color:var(--navy);display:flex;gap:8px;align-items:center}
+.eval .score{margin-left:auto;font-size:.8rem;background:var(--pale);border-radius:999px;padding:1px 9px}
+.eval ul{list-style:none;margin:0;padding:2px 12px 10px}
+.eval li label{display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-size:.92rem;padding:3px 0}
+.eval li input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy2);flex:none}
+.eval li b{color:var(--navy)}
+.levels{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.levels span{font-size:.85rem;color:var(--mute)}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:.92rem;cursor:pointer}.check input{width:18px;height:18px;margin-top:3px;accent-color:var(--navy2);flex:none}.check input:disabled+span{color:var(--mute)}
+.success-box{background:#e9f7ef;border:1px solid #bfe3cc;color:#0f5a32;border-radius:12px;padding:14px 16px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+footer{max-width:1180px;margin:0 auto;padding:22px 22px 40px;color:var(--mute);font-size:.84rem}
+footer strong{color:var(--navy)}
+
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr;padding:14px 14px 4px;gap:14px}
+  .side{position:sticky;top:64px;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:8px;scrollbar-width:thin}
+  .side h2{display:none}
+  .tabbtn{width:auto;white-space:nowrap;border:1px solid var(--line);padding:8px 12px;margin:0}
+  .tabbtn .ico{display:none}
+  .steps{grid-template-columns:1fr}
+  .hero-in{padding:22px 16px 24px}
+  .topbar-in{padding:9px 14px}
+  .toplink .lbl{display:none}
+}
+@media(max-width:650px){.grid,.classes{grid-template-columns:1fr}.panel{padding:18px}.panel h2{font-size:1.25rem}.badge{width:40px;height:40px}.brand small{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{
+  body{background:#fff}.topbar,.hero,.side,.toast,.actions,.exportbar,.basket-bar,.levels,.ghost,.item-actions,.sf,.copysec,footer .no-print,.skip{display:none!important}
+  .layout{display:block;padding:0}.panel{border:0;box-shadow:none;padding:0}.item,.bitem{break-inside:avoid}
+  .note{border:0;padding:0;min-height:0;font-style:italic}.note:placeholder-shown{display:none}
+}
 </style>
 </head>
-<body><main class="wrap">
-<header class="hero"><h1>📚 Scholi Study & Research</h1><p>Learn concepts, explore Dewey Decimal Classification, discover scholarly literature, and prepare APA 7 references.</p></header>
-<nav class="nav" aria-label="Academic tools"><button class="active" data-tab="ddc">DDC Tutor</button><button data-tab="curriculum">Subject Help</button><button data-tab="resources">Open Access & Catalogs</button><button data-tab="search">Research Search</button><button data-tab="rrl">RRL Assistant</button><button data-tab="apa">APA 7 Formatter</button><button data-tab="fetch">Read a Source</button></nav>
-<section class="panel tab" id="ddc"><h2>Dewey Decimal Classification tutor</h2><p class="hint">Explore the ten main classes and get a preliminary subject-number suggestion. Always verify final classification using the authorized DDC schedules and tables.</p><div class="field"><label for="ddcTopic">Book subject or topic</label><input id="ddcTopic" placeholder="e.g., Philippine history, robotics, climate change"></div><button class="primary" id="ddcGo">Explain and suggest DDC area</button><div class="result" id="ddcOut"><h3>Ten main classes</h3><div class="classes" id="classList"></div></div></section>
-<section class="panel tab hidden" id="curriculum"><h2>Curriculum subject assistant</h2><p class="hint">Ask for an explanation, worked example, or study guidance. Scholi adapts the response to the grade level.</p><div class="grid"><div class="field"><label for="grade">Grade level</label><select id="grade"><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Junior High School</option><option selected>Senior High School</option><option>College</option></select></div><div class="field"><label for="subject">Subject</label><select id="subject"><option>English</option><option>Filipino</option><option>Mathematics</option><option>Science</option><option>Araling Panlipunan</option><option>Christian Living Education</option><option>Computer Science</option><option>EPP / TLE</option><option>Research</option><option>Robotics</option><option>General</option></select></div></div><div class="field"><label for="question">Your question</label><textarea id="question" placeholder="Explain photosynthesis in simple terms, with an example..."></textarea></div><button class="primary" id="currGo">Ask Scholi</button><div class="result" id="currOut"></div></section>
-<section class="panel tab hidden" id="resources"><h2>Open-access e-resources & library discovery</h2><p class="hint">Search for works indexed as open access and digitized Library of Congress materials. Use the directory links for education, journals, books, biomedical research, and global library discovery.</p><div class="field"><label for="resourceQuery">Research topic or keywords</label><input id="resourceQuery" placeholder="Philippine education, climate change, reading literacy"></div><button class="primary" id="resourcesGo">Find open-access resources</button><div class="result" id="resourcesOut"></div><h3>Research and e-resource directory</h3><div class="classes"><div class="class"><b>DOAJ</b>Open-access journals and articles · <a href="https://doaj.org/" target="_blank" rel="noopener">Visit DOAJ</a></div><div class="class"><b>ERIC</b>Education research and reports · <a href="https://eric.ed.gov/" target="_blank" rel="noopener">Visit ERIC</a></div><div class="class"><b>DOAB</b>Peer-reviewed open-access books · <a href="https://www.doabooks.org/" target="_blank" rel="noopener">Visit DOAB</a></div><div class="class"><b>PubMed Central</b>Free full-text biomedical and life-sciences literature · <a href="https://pmc.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">Visit PMC</a></div><div class="class"><b>OpenAlex</b>Scholarly works and open-access locations · <a href="https://openalex.org/" target="_blank" rel="noopener">Visit OpenAlex</a></div><div class="class"><b>Library of Congress</b>Digitized collections and catalog discovery · <a href="https://www.loc.gov/" target="_blank" rel="noopener">Visit LOC</a></div><div class="class"><b>WorldCat / OCLC</b>Global library catalog discovery · <a href="https://search.worldcat.org/" target="_blank" rel="noopener">Search WorldCat</a></div></div><p class="muted">OCLC/WorldCat links support discovery. Direct OCLC API integration is subscription- and credential-dependent; Scholi will not pretend that a public search page is an API connection. Library of Congress digitized-collection search and its catalog/SRU services are separate services.</p></section>
-<section class="panel tab hidden" id="search"><h2>Scholarly literature discovery</h2><p class="hint">Search Crossref and OpenAlex publication metadata. Results may include journal articles, books, conference papers, and other scholarly records; verify the publication type and full text before citing.</p><div class="field"><label for="researchQuery">Research topic or keywords</label><input id="researchQuery" placeholder="parental involvement and academic performance"></div><button class="primary" id="searchGo">Search scholarly sources</button><div class="result" id="searchOut"></div></section>
-<section class="panel tab hidden" id="rrl"><h2>Preliminary RRL assistant</h2><p class="hint">Finds source records and drafts a literature map. It will not invent findings when only publication metadata is available.</p><div class="field"><label for="rrlTopic">Research topic</label><input id="rrlTopic" placeholder="relationship between reading habits and academic achievement"></div><div class="grid"><div class="field"><label for="fromYear">From year</label><input id="fromYear" type="number" value="2020" min="1900" max="2100"></div><div class="field"><label for="toYear">To year</label><input id="toYear" type="number" value="2026" min="1900" max="2100"></div></div><div class="field"><label for="rrlGrade">Target academic level</label><select id="rrlGrade"><option>Grade 6</option><option>Junior High School</option><option selected>Senior High School</option><option>College</option><option>Graduate research</option></select></div><button class="primary" id="rrlGo">Find sources and draft literature map</button><div class="result" id="rrlOut"></div></section>
-<section class="panel tab hidden" id="apa"><h2>APA 7 reference formatter</h2><p class="hint">Paste a plain-text citation (for example: <em>John Smith and Maria Cruz. 2022. Title of the article. Journal Name, Volume 15, Issue 2, pages 45-60. https://doi.org/10.1234/example</em>). Separate several citations with a blank line. A JSON array of metadata also works. Scholi reads the fields it can find, formats them in APA 7 and lists anything it could not detect. It cannot verify the source, so always check the result against the original.</p><div class="field"><label for="apaInput">Citation(s): plain text or JSON</label><textarea id="apaInput" style="min-height:190px" placeholder="John Smith and Maria Cruz. 2022. The effects of parental involvement on student academic performance. Journal of Educational Research, Volume 15, Issue 2, pages 45-60. https://doi.org/10.1234/example"></textarea></div><button class="primary" id="apaGo">Format APA 7 references</button><div class="result" id="apaOut"></div></section>
-<section class="panel tab hidden" id="fetch"><h2>Retrieve an accessible research page</h2><p class="hint">Fetches one public HTTPS page from approved academic, education, DOI, or government domains. It does not bypass paywalls, logins, robots restrictions, or PDF protections, and does not recursively crawl linked pages.</p><div class="field"><label for="sourceUrl">Source URL</label><input id="sourceUrl" type="url" placeholder="https://eric.ed.gov/?id=..."></div><button class="primary" id="fetchGo">Retrieve page text</button><div class="result" id="fetchOut"></div></section>
-<footer>Scholi · St. Scholastica's Academy of Marikina · Learning Resource Center<br>Research discovery and AI explanations require the school's configured API credentials. Results can be copied, downloaded as TXT/Markdown/Word-compatible DOC/HTML, or printed and saved as PDF. Verify sources and follow academic-integrity rules.</footer>
-</main>
-<script src="/scholi-export.js"></script><script src="/scholi-render.js"></script><script src="/scholi-followup.js"></script>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M9 8h7M9 12h5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M7 7h4v5H8c0 2 1 3 3 3M15 7h4v5h-3c0 2 1 3 3 3"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></symbol>
+  </defs>
+</svg>
+<a class="skip" href="#main">Skip to main content</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/" aria-label="Scholi home"><span class="mark"><svg class="ico"><use href="#i-book"/></svg></span><span><b>Scholi</b><small>Study &amp; Research</small></span></a>
+    <div class="top-actions">
+      <a class="toplink" href="/"><svg class="ico"><use href="#i-home"/></svg><span class="lbl">Library home</span></a>
+      <button class="toplink" type="button" id="topBasket" aria-label="Open research basket"><svg class="ico"><use href="#i-bag"/></svg><span class="lbl">Basket</span><span class="count" data-count hidden>0</span></button>
+    </div>
+  </div>
+</header>
+
+<section class="hero" aria-labelledby="pageTitle">
+  <div class="hero-in">
+    <span class="eyebrow">Learning Resource Center</span>
+    <h1 id="pageTitle">Study &amp; Research Workspace</h1>
+    <p>Learn concepts, explore the Dewey Decimal Classification, discover scholarly literature and prepare APA 7 references, all in one place.</p>
+    <div class="steps" role="list">
+      <button class="step" type="button" role="listitem" data-go="search"><i>1</i><span><b>Find sources</b><span>Search Crossref, OpenAlex and open-access collections.</span></span></button>
+      <button class="step" type="button" role="listitem" data-go="basket"><i>2</i><span><b>Save to your basket</b><span>Keep what looks useful and add your own notes.</span></span></button>
+      <button class="step" type="button" role="listitem" data-go="apa"><i>3</i><span><b>Cite and export</b><span>Format APA 7 and download a bibliography.</span></span></button>
+    </div>
+  </div>
+</section>
+
+<div class="layout">
+  <nav class="side" aria-label="Research tools" role="tablist" aria-orientation="vertical">
+    <h2>Learn</h2>
+    <button class="tabbtn" role="tab" id="t-ddc" aria-controls="ddc" aria-selected="true" data-tab="ddc"><svg class="ico"><use href="#i-grid"/></svg>DDC Tutor</button>
+    <button class="tabbtn" role="tab" id="t-curriculum" aria-controls="curriculum" aria-selected="false" data-tab="curriculum" tabindex="-1"><svg class="ico"><use href="#i-cap"/></svg>Subject Help</button>
+    <h2>Discover</h2>
+    <button class="tabbtn" role="tab" id="t-resources" aria-controls="resources" aria-selected="false" data-tab="resources" tabindex="-1"><svg class="ico"><use href="#i-globe"/></svg>Open Access &amp; Catalogs</button>
+    <button class="tabbtn" role="tab" id="t-search" aria-controls="search" aria-selected="false" data-tab="search" tabindex="-1"><svg class="ico"><use href="#i-search"/></svg>Research Search</button>
+    <button class="tabbtn" role="tab" id="t-fetch" aria-controls="fetch" aria-selected="false" data-tab="fetch" tabindex="-1"><svg class="ico"><use href="#i-link"/></svg>Read a Source</button>
+    <h2>Write</h2>
+    <button class="tabbtn" role="tab" id="t-rrl" aria-controls="rrl" aria-selected="false" data-tab="rrl" tabindex="-1"><svg class="ico"><use href="#i-layers"/></svg>RRL Assistant</button>
+    <button class="tabbtn" role="tab" id="t-apa" aria-controls="apa" aria-selected="false" data-tab="apa" tabindex="-1"><svg class="ico"><use href="#i-quote"/></svg>APA 7 Formatter</button>
+    <h2>My work</h2>
+    <button class="tabbtn" role="tab" id="t-basket" aria-controls="basket" aria-selected="false" data-tab="basket" tabindex="-1"><svg class="ico"><use href="#i-bag"/></svg>Research Basket<span class="count" data-count hidden>0</span></button>
+    <button class="tabbtn" role="tab" id="t-request" aria-controls="request" aria-selected="false" data-tab="request" tabindex="-1"><svg class="ico"><use href="#i-mail"/></svg>Request Articles</button>
+  </nav>
+
+  <main id="main" tabindex="-1">
+
+<section class="panel tab" id="ddc" role="tabpanel" aria-labelledby="t-ddc">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-grid"/></svg></span><div><h2>Dewey Decimal Classification tutor</h2></div></div>
+  <p class="hint">Explore the ten main classes and get a preliminary subject-number suggestion. Always verify the final classification using the authorized DDC schedules and tables.</p>
+  <div class="field"><label for="ddcTopic">Book subject or topic</label><input id="ddcTopic" placeholder="e.g., Philippine history, robotics, climate change"></div>
+  <div class="chips" data-fill="ddcTopic"><small>Try:</small><button class="chip" type="button">Philippine history</button><button class="chip" type="button">Robotics</button><button class="chip" type="button">Climate change</button><button class="chip" type="button">Poetry</button></div>
+  <div class="actions"><button class="primary" id="ddcGo">Explain and suggest DDC area</button></div>
+  <div class="result" id="ddcOut"><h3>Ten main classes</h3><div class="classes" id="classList"></div></div>
+</section>
+
+<section class="panel tab hidden" id="curriculum" role="tabpanel" aria-labelledby="t-curriculum">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-cap"/></svg></span><div><h2>Curriculum subject assistant</h2></div></div>
+  <p class="hint">Ask for an explanation, worked example, or study guidance. Scholi adapts the response to the grade level.</p>
+  <div class="grid">
+    <div class="field"><label for="grade">Grade level</label><select id="grade"><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Junior High School</option><option selected>Senior High School</option><option>College</option></select></div>
+    <div class="field"><label for="subject">Subject</label><select id="subject"><option>English</option><option>Filipino</option><option>Mathematics</option><option>Science</option><option>Araling Panlipunan</option><option>Christian Living Education</option><option>Computer Science</option><option>EPP / TLE</option><option>Research</option><option>Robotics</option><option>General</option></select></div>
+  </div>
+  <div class="field"><label for="question">Your question</label><textarea id="question" placeholder="Explain photosynthesis in simple terms, with an example..."></textarea></div>
+  <div class="actions"><button class="primary" id="currGo">Ask Scholi</button></div>
+  <div class="result" id="currOut"></div>
+</section>
+
+<section class="panel tab hidden" id="resources" role="tabpanel" aria-labelledby="t-resources">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-globe"/></svg></span><div><h2>Open-access e-resources &amp; library discovery</h2></div></div>
+  <p class="hint">Search for works indexed as open access and digitized Library of Congress materials. Use the directory links for education, journals, books, biomedical research, and global library discovery.</p>
+  <div class="field"><label for="resourceQuery">Research topic or keywords</label><input id="resourceQuery" placeholder="Philippine education, climate change, reading literacy"></div>
+  <div class="chips" data-fill="resourceQuery"><small>Try:</small><button class="chip" type="button">reading literacy</button><button class="chip" type="button">Philippine education</button><button class="chip" type="button">climate change</button></div>
+  <div class="actions"><button class="primary" id="resourcesGo">Find open-access resources</button></div>
+  <div class="result" id="resourcesOut"></div>
+  <h3 class="section-label">Research and e-resource directory</h3>
+  <div class="classes">
+    <div class="class"><b>DOAJ</b><p class="muted">Open-access journals and articles</p><a href="https://doaj.org/" target="_blank" rel="noopener">Visit DOAJ</a></div>
+    <div class="class"><b>ERIC</b><p class="muted">Education research and reports</p><a href="https://eric.ed.gov/" target="_blank" rel="noopener">Visit ERIC</a></div>
+    <div class="class"><b>DOAB</b><p class="muted">Peer-reviewed open-access books</p><a href="https://www.doabooks.org/" target="_blank" rel="noopener">Visit DOAB</a></div>
+    <div class="class"><b>PubMed Central</b><p class="muted">Free full-text biomedical and life-sciences literature</p><a href="https://pmc.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">Visit PMC</a></div>
+    <div class="class"><b>OpenAlex</b><p class="muted">Scholarly works and open-access locations</p><a href="https://openalex.org/" target="_blank" rel="noopener">Visit OpenAlex</a></div>
+    <div class="class"><b>Library of Congress</b><p class="muted">Digitized collections and catalog discovery</p><a href="https://www.loc.gov/" target="_blank" rel="noopener">Visit LOC</a></div>
+    <div class="class"><b>WorldCat / OCLC</b><p class="muted">Global library catalog discovery</p><a href="https://search.worldcat.org/" target="_blank" rel="noopener">Search WorldCat</a></div>
+  </div>
+  <p class="note-box">OCLC/WorldCat links support discovery. Direct OCLC API integration is subscription- and credential-dependent; Scholi will not pretend that a public search page is an API connection. Library of Congress digitized-collection search and its catalog/SRU services are separate services.</p>
+</section>
+
+<section class="panel tab hidden" id="search" role="tabpanel" aria-labelledby="t-search">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-search"/></svg></span><div><h2>Scholarly literature discovery</h2></div></div>
+  <p class="hint">Search Crossref and OpenAlex publication metadata. Results may include journal articles, books, conference papers, and other scholarly records; verify the publication type and full text before citing.</p>
+  <div class="field"><label for="researchQuery">Research topic or keywords</label><input id="researchQuery" placeholder="parental involvement and academic performance"></div>
+  <div class="chips" data-fill="researchQuery"><small>Try:</small><button class="chip" type="button">parental involvement and academic performance</button><button class="chip" type="button">school library and reading habits</button><button class="chip" type="button">information literacy in basic education</button></div>
+  <div class="actions"><button class="primary" id="searchGo">Search scholarly sources</button></div>
+  <div class="result" id="searchOut"></div>
+</section>
+
+<section class="panel tab hidden" id="rrl" role="tabpanel" aria-labelledby="t-rrl">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-layers"/></svg></span><div><h2>Preliminary RRL assistant</h2></div></div>
+  <p class="hint">Finds source records and drafts a literature map. It will not invent findings when only publication metadata is available.</p>
+  <div class="field"><label for="rrlTopic">Research topic</label><input id="rrlTopic" placeholder="relationship between reading habits and academic achievement"></div>
+  <div class="grid">
+    <div class="field"><label for="fromYear">From year</label><input id="fromYear" type="number" value="2020" min="1900" max="2100"></div>
+    <div class="field"><label for="toYear">To year</label><input id="toYear" type="number" value="2026" min="1900" max="2100"></div>
+  </div>
+  <div class="field"><label for="rrlGrade">Target academic level</label><select id="rrlGrade"><option>Grade 6</option><option>Junior High School</option><option selected>Senior High School</option><option>College</option><option>Graduate research</option></select></div>
+  <div class="actions"><button class="primary" id="rrlGo">Find sources and draft literature map</button></div>
+  <div class="result" id="rrlOut"></div>
+</section>
+
+<section class="panel tab hidden" id="apa" role="tabpanel" aria-labelledby="t-apa">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-quote"/></svg></span><div><h2>APA 7 reference formatter</h2></div></div>
+  <p class="hint">Paste a plain-text citation (for example: <em>John Smith and Maria Cruz. 2022. Title of the article. Journal Name, Volume 15, Issue 2, pages 45-60. https://doi.org/10.1234/example</em>). Separate several citations with a blank line. A JSON array of metadata also works. Scholi reads the fields it can find, formats them in APA 7 and lists anything it could not detect. It cannot verify the source, so always check the result against the original.</p>
+  <div class="field"><label for="apaInput">Citation(s): plain text or JSON</label><textarea id="apaInput" style="min-height:190px" placeholder="John Smith and Maria Cruz. 2022. The effects of parental involvement on student academic performance. Journal of Educational Research, Volume 15, Issue 2, pages 45-60. https://doi.org/10.1234/example"></textarea></div>
+  <div class="actions"><button class="primary" id="apaGo">Format APA 7 references</button></div>
+  <div class="result" id="apaOut"></div>
+</section>
+
+<section class="panel tab hidden" id="fetch" role="tabpanel" aria-labelledby="t-fetch">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-link"/></svg></span><div><h2>Retrieve an accessible research page</h2></div></div>
+  <p class="hint">Fetches one public HTTPS page from approved academic, education, DOI, or government domains. It does not bypass paywalls, logins, robots restrictions, or PDF protections, and does not recursively crawl linked pages.</p>
+  <div class="field"><label for="sourceUrl">Source URL</label><input id="sourceUrl" type="url" placeholder="https://eric.ed.gov/?id=..."></div>
+  <div class="actions"><button class="primary" id="fetchGo">Retrieve page text</button></div>
+  <div class="result" id="fetchOut"></div>
+</section>
+
+<section class="panel tab hidden" id="basket" role="tabpanel" aria-labelledby="t-basket">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-bag"/></svg></span><div><h2>Research basket</h2></div></div>
+  <p class="hint">Sources you save while searching are kept here, in this browser only. Add your own annotations, then export an alphabetical APA bibliography. Write annotations in your own words; Scholi does not write them for you.</p>
+  <div id="basketBody"></div>
+</section>
+
+<section class="panel tab hidden" id="request" role="tabpanel" aria-labelledby="t-request">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-mail"/></svg></span><div><h2>Request articles by email</h2></div></div>
+  <p class="hint">Cannot find an article, or need the full text of something you saved? Send a request and the librarian will reply to your email with open-access links or items the library is allowed to share. Replies are not instant, and some paywalled articles cannot be shared.</p>
+  <div class="grid">
+    <div class="field"><label for="reqName">Your name</label><input id="reqName" autocomplete="name" maxlength="80"></div>
+    <div class="field"><label for="reqEmail">Your email</label><input id="reqEmail" type="email" autocomplete="email" maxlength="120" placeholder="name@school email"></div>
+    <div class="field"><label for="reqGrade">Grade and section</label><input id="reqGrade" maxlength="60" placeholder="e.g., Grade 6 - Hope"></div>
+    <div class="field"><label for="reqType">What kind of help?</label><select id="reqType"><option value="articles">Journal or research articles</option><option value="topic">Help finding research on a topic</option><option value="fulltext">Full text of sources I saved</option><option value="other">Other academic request</option></select></div>
+  </div>
+  <div class="field"><label for="reqDetails">What do you need?</label><textarea id="reqDetails" maxlength="1500" placeholder="Topic, subject area or journal you are looking for, and what it is for (for example: Grade 6 research project on reading habits)."></textarea></div>
+  <label class="check"><input type="checkbox" id="reqBasket"><span id="reqBasketLbl">Include my basket</span></label>
+  <label class="check"><input type="checkbox" id="reqConsent"><span>I agree that the library may email me about this request. My details are used only to answer it and are deleted automatically after 90 days.</span></label>
+  <div class="hp" aria-hidden="true"><label>Leave this empty<input id="reqWebsite" tabindex="-1" autocomplete="off"></label></div>
+  <div class="actions"><button class="primary" id="reqGo" type="button">Send request to the librarian</button></div>
+  <div id="reqOut" aria-live="polite" style="margin-top:16px"></div>
+</section>
+
+  </main>
+</div>
+
+<footer>
+  <strong>Scholi</strong> · St. Scholastica's Academy of Marikina · Learning Resource Center<br>
+  Research discovery and AI explanations require the school's configured API credentials. Results can be copied, downloaded as TXT, Markdown, Word, HTML, BibTeX, RIS or CSV, or printed and saved as PDF. Verify sources and follow academic-integrity rules.
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/scholi-export.js"></script><script src="/scholi-render.js"></script><script src="/scholi-followup.js"></script><script src="/scholi-basket.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const call=async(payload)=>{const r=await fetch('/api/academic',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const j=await r.json().catch(()=>({error:'The server returned an unreadable response.'}));if(!r.ok||j.ok===false)throw Error(j.error||'Request failed');return j};
-function busy(el,msg='Working...'){el.innerHTML=`<p class="muted">${esc(msg)}</p>`}function fail(el,e){el.innerHTML=`<p class="error">${esc(e.message||e)}</p>`}
+function busy(el,msg='Working...'){el.innerHTML=`<div class="loading" role="status"><span class="spin" aria-hidden="true"></span><span>${esc(msg)}</span></div>`}function fail(el,e){el.innerHTML=`<p class="error" role="alert">${esc(e.message||e)}</p>`}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 function attachExport(el){if(!el||el.querySelector(':scope > .exportbar')||!el.innerHTML.trim()||el.dataset.exporting)return;el.dataset.exporting='1';ScholiExport.attach(el,{name:'scholi-research-'+new Date().toISOString().slice(0,10),title:'Scholi Research Output',records:(el._records||[])});ScholiExport.addSectionCopy(el);delete el.dataset.exporting}
 const exportObserver=new MutationObserver(()=>document.querySelectorAll('.result').forEach(el=>{if(el.innerHTML.trim()&&!el.querySelector(':scope > .exportbar'))attachExport(el)}));exportObserver.observe(document.body,{childList:true,subtree:true});
 
 const safeHref=u=>/^https?:\/\//i.test(String(u||''))?String(u):'#';const doiHref=d=>'https://doi.org/'+String(d).split('/').map(encodeURIComponent).join('/');
-function renderRefs(items){return items.map(x=>`<article class="item"><h3>${esc(x.title)}</h3><p>${esc((x.authors||[]).map(a=>a.family?`${a.family}${a.given?', '+a.given:''}`:a.name||'').filter(Boolean).join('; ')||'Author metadata unavailable')} · ${esc(x.year||'Year unavailable')}</p><p>${esc(x.journal||x.publisher||x.type||'Publication details unavailable')}</p><p><span class="pill">${esc(x.source||'Metadata')}</span>${x.open_access?'<span class="pill">Open access flagged</span>':''}</p><p><b>APA 7:</b> ${esc(x.apa7||'Not available')}</p>${x.doi?`<p><a target="_blank" rel="noopener" href="${esc(doiHref(x.doi))}">https://doi.org/${esc(x.doi)}</a></p>`:''}${x.url?`<p><a target="_blank" rel="noopener" href="${esc(safeHref(x.url))}">Open source record</a></p>`:''}<button class="secondary" type="button" data-copy-apa="${encodeURIComponent(x.apa7||'')}">Copy APA 7 citation</button></article>`).join('')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-copy-apa]');if(b)ScholiExport.copy(decodeURIComponent(b.dataset.copyApa||''),b)});
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))}));
-const classes=[['000','Computer science, information & general works'],['100','Philosophy & psychology'],['200','Religion'],['300','Social sciences'],['400','Language'],['500','Science'],['600','Technology'],['700','Arts & recreation'],['800','Literature'],['900','History & geography']];$('classList').innerHTML=classes.map(x=>`<div class="class"><b>${x[0]}</b>${x[1]}</div>`).join('');
-$('ddcGo').onclick=async()=>{const el=$('ddcOut');busy(el);try{const x=await call({action:'ddc',topic:$('ddcTopic').value});el.innerHTML=`<div class="item"><h3>Preliminary classification</h3><p><b>${esc(x.classification.suggested_number||'No number suggested')} — ${esc(x.classification.topic)}</b></p><p class="muted">${esc(x.classification.note)}</p></div>${ScholiRender.markdown(x.explanation)}<h3>DDC main classes</h3><div class="classes">${x.main_classes.map(c=>`<div class="class"><b>${c.number}</b>${esc(c.name)}<p class="muted">${esc(c.examples)}</p></div>`).join('')}</div>`}catch(e){fail(el,e)}};
-$('currGo').onclick=async()=>{const el=$('currOut');busy(el);try{const x=await call({action:'curriculum',grade:$('grade').value,subject:$('subject').value,question:$('question').value});el.innerHTML=ScholiRender.markdown(x.answer);ScholiFollow.mount(el,{feature:'Subject help',context:'Grade: '+$('grade').value+'\nSubject: '+$('subject').value+'\nQuestion: '+$('question').value+'\nAnswer: '+x.answer,starters:['Explain it more simply','Give me another example','Quiz me on this']})}catch(e){fail(el,e)}};
-function renderOpenAccess(items){return items.map(x=>`<article class="item"><h3>${esc(x.title)}</h3><p>${esc((x.authors||[]).map(a=>a.name||[a.family,a.given].filter(Boolean).join(', ')).filter(Boolean).join('; ')||'Author metadata unavailable')} · ${esc(x.year||'Year unavailable')}</p><p>${esc(x.journal||x.type||'Publication details unavailable')} · <span class="pill">Open-access indexed</span></p><p><b>APA 7:</b> ${esc(x.apa7||'Not available')}</p>${x.full_text_url?`<p><a target="_blank" rel="noopener" href="${esc(safeHref(x.full_text_url))}">Open possible full text</a></p>`:''}${x.url?`<p><a target="_blank" rel="noopener" href="${esc(safeHref(x.url))}">Open publication record</a></p>`:''}<button class="secondary" type="button" data-copy-apa="${encodeURIComponent(x.apa7||'')}">Copy APA 7 citation</button></article>`).join('')}
-$('resourcesGo').onclick=async()=>{const el=$('resourcesOut');busy(el,'Searching open-access research and Library of Congress digitized collections...');try{const x=await call({action:'resources',query:$('resourceQuery').value,limit:8});el._records=x.open_access||[];const links=Object.entries(x.discovery_links||{}).map(([k,v])=>`<a class="pill" target="_blank" rel="noopener" href="${esc(v)}">${esc(k.replace('_',' '))}</a>`).join(' ');const loc=(x.library_of_congress||[]).map(a=>`<article class="item"><h3>${esc(a.title)}</h3><p>${esc(a.date||'Date unavailable')} · <span class="pill">Library of Congress</span></p><p>${esc(a.description||'')}</p><p><a target="_blank" rel="noopener" href="${esc(safeHref(a.url))}">Open LOC item</a></p></article>`).join('');el.innerHTML=`<p class="muted">${esc(x.notice)}</p><h3>Open-access scholarly records (${(x.open_access||[]).length})</h3>${renderOpenAccess(x.open_access||[])||'<p>No OA-indexed works found. Try alternate keywords or use the directory links.</p>'}<h3>Library of Congress digitized items (${(x.library_of_congress||[]).length})</h3>${loc||'<p>No matching digitized LOC items found.</p>'}<h3>Search this topic in other catalogs and repositories</h3><p>${links}</p>`}catch(e){fail(el,e)}};
-$('searchGo').onclick=async()=>{const el=$('searchOut');busy(el,'Searching Crossref and OpenAlex...');try{const x=await call({action:'search',query:$('researchQuery').value,limit:8});el._records=x.results||[];el.innerHTML=`<p class="muted">${esc(x.notice)}</p>${renderRefs(x.results||[])||'<p>No matching records found. Try broader keywords.</p>'}`}catch(e){fail(el,e)}};
-$('rrlGo').onclick=async()=>{const el=$('rrlOut');busy(el,'Finding literature and drafting a preliminary synthesis...');try{const x=await call({action:'rrl',topic:$('rrlTopic').value,from:$('fromYear').value,to:$('toYear').value,grade:$('rrlGrade').value});el._records=x.sources||[];const src=x.sources||[];el.innerHTML=`${ScholiRender.markdown(x.synthesis||x.message||'')}<div class="sc-answer" style="margin-top:12px">${src.length?ScholiRender.barChart('📊 Sources by publication year','Year',ScholiRender.countBy(src,s=>s.year||'n.d.'))+ScholiRender.sourceTable(src):''}</div><p class="muted">${esc(x.limitations||'')}</p><p class="section-label">Evidence and bibliography</p><h3>Retrieved source records (${(x.sources||[]).length})</h3>${renderRefs(x.sources||[])}`;ScholiFollow.mount(el,{feature:'Literature review',context:'Topic: '+$('rrlTopic').value+'\nSources:\n'+src.map(v=>'- '+v.title+' ('+(v.year||'n.d.')+')').join('\n')+'\nDraft:\n'+(x.synthesis||x.message||''),starters:['Which themes should I focus on?','Suggest better search keywords','What should I check in the full texts?']})}catch(e){fail(el,e)}};
+
+/* ---------- Research basket ---------- */
+let basket=ScholiBasket.load(),saveWarned=false;const registry=new Map();
+function persist(){if(!ScholiBasket.save(basket)&&!saveWarned){saveWarned=true;toast('Could not store the basket in this browser (private mode?). It will be lost when you close the page.')}}
+function syncCounts(){const n=basket.length;document.querySelectorAll('[data-count]').forEach(e=>{e.textContent=n;e.hidden=!n});document.querySelectorAll('[data-save]').forEach(b=>{const on=ScholiBasket.has(basket,b.dataset.save);b.classList.toggle('saved',on);b.setAttribute('aria-pressed',on);b.textContent=on?'★ Saved':'☆ Save to basket'})}
+function saveBtn(x){const k=ScholiBasket.keyOf(x);registry.set(k,x);const on=ScholiBasket.has(basket,k);return `<button class="secondary save${on?' saved':''}" type="button" data-save="${esc(k)}" aria-pressed="${on}">${on?'★ Saved':'☆ Save to basket'}</button>`}
+function saveAllBar(n){return n?`<div class="bar"><button class="secondary" type="button" data-saveall>☆ Save all ${n} to basket</button><span class="muted">Open the basket to add notes and export a bibliography.</span></div>`:''}
+function addToBasket(x){const r=ScholiBasket.add(basket,x);if(r.added){basket=r.list;return 'added'}return r.full?'full':'dup'}
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-save]');
+  if(s){const k=s.dataset.save;if(ScholiBasket.has(basket,k)){basket=ScholiBasket.remove(basket,k);toast('Removed from basket')}else{const st=addToBasket(registry.get(k));toast(st==='full'?'Basket is full (200 sources)':'Saved to basket')}persist();syncCounts();renderBasket();return}
+  const a=e.target.closest('[data-saveall]');
+  if(a){const rec=(a.closest('.result')||{})._records||[];let n=0,full=false;rec.forEach(x=>{const st=addToBasket(x);if(st==='added')n++;if(st==='full')full=true});persist();syncCounts();renderBasket();toast(full?'Basket is full (200 sources)':n?`${n} source${n>1?'s':''} saved to basket`:'Already in your basket');return}
+  const c=e.target.closest('[data-copy-apa]');if(c)ScholiExport.copy(decodeURIComponent(c.dataset.copyApa||''),c);
+});
+
+function apaHtml(s){return esc(s).replace(/\*([^*]+)\*/g,'<em>$1</em>')}
+let annotated=false,clearArmed=false;
+function renderBasket(){
+  const el=$('basketBody');
+  if(!basket.length){el.innerHTML=`<div class="empty"><span class="badge"><svg class="ico"><use href="#i-bag"/></svg></span><h3>Your basket is empty</h3><p>Search for sources, then choose <b>Save to basket</b> on any result. Everything you save stays in this browser.</p><button class="primary" type="button" data-go="search">Start with Research Search</button></div>`;return}
+  const items=ScholiBasket.sortApa(basket);
+  el.innerHTML=`<div class="basket-bar"><span class="grow">${items.length} source${items.length>1?'s':''} · alphabetical (APA)</span><label class="toggle"><input type="checkbox" id="annToggle"${annotated?' checked':''}> Include annotations</label>
+  <button class="secondary" type="button" data-act="copy">Copy bibliography</button><button class="secondary" type="button" data-act="docx">Word (.docx)</button><button class="secondary" type="button" data-act="txt">TXT</button><button class="secondary" type="button" data-act="md">Markdown</button><button class="secondary" type="button" data-act="bib">BibTeX</button><button class="secondary" type="button" data-act="ris">RIS</button><button class="secondary" type="button" data-act="csv">CSV</button><button class="secondary" type="button" data-act="print">Print / PDF</button><button class="primary" type="button" data-act="request">Request these by email</button></div>
+  <ol class="basket-list">${items.map(x=>`<li class="bitem" data-key="${esc(x.key)}"><div class="bref">${apaHtml(ScholiBasket.referenceOf(x))}</div><div class="bmeta">${x.doi?`<a class="pill" target="_blank" rel="noopener" href="${esc(doiHref(x.doi))}">DOI</a>`:''}${x.url?`<a class="pill" target="_blank" rel="noopener" href="${esc(safeHref(x.url))}">Open source</a>`:''}</div><details class="eval"><summary>Evaluate this source <span class="score" data-score>${ScholiBasket.evalScore(x)}/5</span></summary><ul>${ScholiBasket.CRITERIA.map((c,i)=>`<li><label><input type="checkbox" data-check="${esc(x.key)}" data-i="${i}"${x.checks.includes(i)?' checked':''}><span><b>${c[0]}:</b> ${c[1]}</span></label></li>`).join('')}</ul></details><label class="sr-only" for="n-${esc(x.key)}">Your annotation</label><textarea class="note" id="n-${esc(x.key)}" data-note="${esc(x.key)}" maxlength="1200" placeholder="Your annotation: what is this source about and why is it useful? (in your own words)">${esc(x.note)}</textarea><div class="bfoot"><span class="muted">Verify details against the original source.</span><button class="ghost" type="button" data-remove="${esc(x.key)}">Remove</button></div></li>`).join('')}</ol>
+  <div class="actions"><button class="ghost" type="button" data-act="clear" id="clearBtn">Clear basket</button></div>`;
+}
+const stampName=()=>'scholi-bibliography-'+new Date().toISOString().slice(0,10);
+function docxFromBasket(){const d=document.createElement('div');const items=ScholiBasket.sortApa(basket);d.innerHTML=`<h1>${annotated?'Annotated bibliography':'Bibliography'}</h1>`+items.map(x=>`<p>${apaHtml(ScholiBasket.referenceOf(x))}</p>${annotated&&x.checks.length?`<p><em>Evaluation:</em> ${esc(ScholiBasket.evalText(x))}</p>`:''}${annotated&&x.note?`<p><em>Annotation:</em> ${esc(x.note)}</p>`:''}`).join('');return ScholiExport.toDocxBytes(d,annotated?'Annotated bibliography':'Bibliography')}
+$('basketBody').addEventListener('change',e=>{if(e.target.id==='annToggle'){annotated=e.target.checked;return}const c=e.target.closest('[data-check]');if(c){basket=ScholiBasket.toggleCheck(basket,c.dataset.check,Number(c.dataset.i));persist();const x=basket.find(v=>v.key===c.dataset.check);const sc=c.closest('.bitem').querySelector('[data-score]');if(x&&sc)sc.textContent=ScholiBasket.evalScore(x)+'/5'}});
+let noteT;$('basketBody').addEventListener('input',e=>{const t=e.target.closest('[data-note]');if(!t)return;basket=ScholiBasket.setNote(basket,t.dataset.note,t.value);clearTimeout(noteT);noteT=setTimeout(persist,350)});
+$('basketBody').addEventListener('click',e=>{
+  const rm=e.target.closest('[data-remove]');if(rm){basket=ScholiBasket.remove(basket,rm.dataset.remove);persist();syncCounts();renderBasket();toast('Removed from basket');return}
+  const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,list=basket,n=stampName();
+  if(act==='copy')ScholiExport.copy(ScholiBasket.bibliography(list,{annotated}),b);
+  else if(act==='txt')ScholiExport.download(n+'.txt',ScholiBasket.bibliography(list,{annotated}),'text/plain;charset=utf-8');
+  else if(act==='md')ScholiExport.download(n+'.md','# '+(annotated?'Annotated bibliography':'Bibliography')+'\n\n'+ScholiBasket.bibliography(list,{annotated,markdown:true})+'\n','text/markdown;charset=utf-8');
+  else if(act==='docx')ScholiExport.download(n+'.docx',docxFromBasket(),'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  else if(act==='bib')ScholiExport.download(n+'.bib',ScholiExport.toBibtex(list),'application/x-bibtex');
+  else if(act==='ris')ScholiExport.download(n+'.ris',ScholiExport.toRis(list),'application/x-research-info-systems');
+  else if(act==='csv')ScholiExport.download(n+'.csv','\ufeff'+ScholiExport.toCsv(list),'text/csv;charset=utf-8');
+  else if(act==='print')window.print();
+  else if(act==='request'){showTab('request');$('reqType').value='fulltext';$('reqBasket').checked=true;document.querySelector('.layout').scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(act==='clear'){if(!clearArmed){clearArmed=true;b.textContent='Click again to clear everything';setTimeout(()=>{clearArmed=false;const c=$('clearBtn');if(c)c.textContent='Clear basket'},4000)}else{clearArmed=false;basket=[];persist();syncCounts();renderBasket();toast('Basket cleared')}}
+});
+
+/* ---------- Tabs (keyboard, hash links) ---------- */
+const tabs=[...document.querySelectorAll('.tabbtn')];
+function showTab(id,focus){const t=tabs.find(b=>b.dataset.tab===id)||tabs[0];tabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});document.querySelectorAll('.tab').forEach(p=>p.classList.toggle('hidden',p.id!==t.dataset.tab));if(focus)t.focus();if(location.hash!=='#'+t.dataset.tab)history.replaceState(null,'','#'+t.dataset.tab);if(t.dataset.tab==='basket')renderBasket();if(t.dataset.tab==='request')syncReq()}
+tabs.forEach((b,i)=>{b.addEventListener('click',()=>{showTab(b.dataset.tab);if(matchMedia('(max-width:860px)').matches)b.scrollIntoView({block:'nearest',inline:'center'})});b.addEventListener('keydown',e=>{const k=e.key;if(k!=='ArrowDown'&&k!=='ArrowUp'&&k!=='ArrowRight'&&k!=='ArrowLeft'&&k!=='Home'&&k!=='End')return;e.preventDefault();const n=k==='Home'?0:k==='End'?tabs.length-1:(i+(k==='ArrowDown'||k==='ArrowRight'?1:-1)+tabs.length)%tabs.length;showTab(tabs[n].dataset.tab,true)})});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){showTab(g.dataset.go);document.querySelector('.layout').scrollIntoView({behavior:'smooth',block:'start'})}});
+$('topBasket').onclick=()=>{showTab('basket');document.querySelector('.layout').scrollIntoView({behavior:'smooth',block:'start'})};
+addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+/* example chips and Enter-to-search */
+document.querySelectorAll('[data-fill]').forEach(box=>box.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const i=$(box.dataset.fill);i.value=c.textContent;i.focus()}));
+document.querySelectorAll('.panel input:not([type=number])').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=i.closest('.panel').querySelector('.primary');if(b)b.click()}}));
+
+/* ---------- Result renderers ---------- */
+function renderRefs(items){return items.map(x=>`<article class="item"><h3>${esc(x.title)}</h3><p>${esc((x.authors||[]).map(a=>a.family?`${a.family}${a.given?', '+a.given:''}`:a.name||'').filter(Boolean).join('; ')||'Author metadata unavailable')} · ${esc(x.year||'Year unavailable')}</p><p>${esc(x.journal||x.publisher||x.type||'Publication details unavailable')}</p><p><span class="pill">${esc(x.source||'Metadata')}</span>${x.open_access?'<span class="pill">Open access flagged</span>':''}</p><p><b>APA 7:</b> ${esc(x.apa7||'Not available')}</p>${x.doi?`<p><a target="_blank" rel="noopener" href="${esc(doiHref(x.doi))}">https://doi.org/${esc(x.doi)}</a></p>`:''}${x.url?`<p><a target="_blank" rel="noopener" href="${esc(safeHref(x.url))}">Open source record</a></p>`:''}<div class="item-actions"><button class="secondary" type="button" data-copy-apa="${encodeURIComponent(x.apa7||'')}">Copy APA 7 citation</button>${saveBtn(x)}</div></article>`).join('')}
+const classes=[['000','Computer science, information & general works'],['100','Philosophy & psychology'],['200','Religion'],['300','Social sciences'],['400','Language'],['500','Science'],['600','Technology'],['700','Arts & recreation'],['800','Literature'],['900','History & geography']];$('classList').innerHTML=classes.map(x=>`<div class="class"><b class="num">${x[0]}</b>${x[1]}</div>`).join('');
+$('ddcGo').onclick=async()=>{const el=$('ddcOut');busy(el);try{const x=await call({action:'ddc',topic:$('ddcTopic').value});el.innerHTML=`<div class="item"><h3>Preliminary classification</h3><p><b>${esc(x.classification.suggested_number||'No number suggested')} — ${esc(x.classification.topic)}</b></p><p class="muted">${esc(x.classification.note)}</p></div>${ScholiRender.markdown(x.explanation)}<h3>DDC main classes</h3><div class="classes">${x.main_classes.map(c=>`<div class="class"><b class="num">${c.number}</b>${esc(c.name)}<p class="muted">${esc(c.examples)}</p></div>`).join('')}</div>`}catch(e){fail(el,e)}};
+$('currGo').onclick=async()=>{const el=$('currOut');busy(el);try{const x=await call({action:'curriculum',grade:$('grade').value,subject:$('subject').value,question:$('question').value});el.innerHTML=ScholiRender.markdown(x.answer)+`<div class="levels"><span>Explain at another level:</span><button class="chip" type="button" data-level="Grade 4">Simpler (Grade 4)</button><button class="chip" type="button" data-level="Junior High School">Junior High</button><button class="chip" type="button" data-level="College">College</button></div>`;ScholiFollow.mount(el,{feature:'Subject help',context:'Grade: '+$('grade').value+'\nSubject: '+$('subject').value+'\nQuestion: '+$('question').value+'\nAnswer: '+x.answer,starters:['Explain it more simply','Give me another example','Quiz me on this']})}catch(e){fail(el,e)}};
+function renderOpenAccess(items){return items.map(x=>`<article class="item"><h3>${esc(x.title)}</h3><p>${esc((x.authors||[]).map(a=>a.name||[a.family,a.given].filter(Boolean).join(', ')).filter(Boolean).join('; ')||'Author metadata unavailable')} · ${esc(x.year||'Year unavailable')}</p><p>${esc(x.journal||x.type||'Publication details unavailable')} · <span class="pill">Open-access indexed</span></p><p><b>APA 7:</b> ${esc(x.apa7||'Not available')}</p>${x.full_text_url?`<p><a target="_blank" rel="noopener" href="${esc(safeHref(x.full_text_url))}">Open possible full text</a></p>`:''}${x.url?`<p><a target="_blank" rel="noopener" href="${esc(safeHref(x.url))}">Open publication record</a></p>`:''}<div class="item-actions"><button class="secondary" type="button" data-copy-apa="${encodeURIComponent(x.apa7||'')}">Copy APA 7 citation</button>${saveBtn(x)}</div></article>`).join('')}
+$('resourcesGo').onclick=async()=>{const el=$('resourcesOut');busy(el,'Searching open-access research and Library of Congress digitized collections...');try{const x=await call({action:'resources',query:$('resourceQuery').value,limit:8});el._records=x.open_access||[];const links=Object.entries(x.discovery_links||{}).map(([k,v])=>`<a class="pill" target="_blank" rel="noopener" href="${esc(v)}">${esc(k.replace('_',' '))}</a>`).join(' ');const loc=(x.library_of_congress||[]).map(a=>`<article class="item"><h3>${esc(a.title)}</h3><p>${esc(a.date||'Date unavailable')} · <span class="pill">Library of Congress</span></p><p>${esc(a.description||'')}</p><p><a target="_blank" rel="noopener" href="${esc(safeHref(a.url))}">Open LOC item</a></p></article>`).join('');el.innerHTML=`<p class="muted">${esc(x.notice)}</p><h3>Open-access scholarly records (${(x.open_access||[]).length})</h3>${saveAllBar((x.open_access||[]).length)}${renderOpenAccess(x.open_access||[])||'<p>No OA-indexed works found. Try alternate keywords or use the directory links.</p>'}<h3>Library of Congress digitized items (${(x.library_of_congress||[]).length})</h3>${loc||'<p>No matching digitized LOC items found.</p>'}<h3>Search this topic in other catalogs and repositories</h3><p>${links}</p>`}catch(e){fail(el,e)}};
+$('searchGo').onclick=async()=>{const el=$('searchOut');busy(el,'Searching Crossref and OpenAlex...');try{const x=await call({action:'search',query:$('researchQuery').value,limit:8});el._records=x.results||[];el.innerHTML=`<p class="muted">${esc(x.notice)}</p>${saveAllBar((x.results||[]).length)}${renderRefs(x.results||[])||'<p>No matching records found. Try broader keywords.</p>'}`}catch(e){fail(el,e)}};
+$('rrlGo').onclick=async()=>{const el=$('rrlOut');busy(el,'Finding literature and drafting a preliminary synthesis...');try{const x=await call({action:'rrl',topic:$('rrlTopic').value,from:$('fromYear').value,to:$('toYear').value,grade:$('rrlGrade').value});el._records=x.sources||[];const src=x.sources||[];el.innerHTML=`${ScholiRender.markdown(x.synthesis||x.message||'')}<div class="sc-answer" style="margin-top:12px">${src.length?ScholiRender.barChart('📊 Sources by publication year','Year',ScholiRender.countBy(src,s=>s.year||'n.d.'))+ScholiRender.sourceTable(src):''}</div><p class="muted">${esc(x.limitations||'')}</p><p class="section-label">Evidence and bibliography</p><h3>Retrieved source records (${(x.sources||[]).length})</h3>${saveAllBar(src.length)}${renderRefs(x.sources||[])}`;ScholiFollow.mount(el,{feature:'Literature review',context:'Topic: '+$('rrlTopic').value+'\nSources:\n'+src.map(v=>'- '+v.title+' ('+(v.year||'n.d.')+')').join('\n')+'\nDraft:\n'+(x.synthesis||x.message||''),starters:['Which themes should I focus on?','Suggest better search keywords','What should I check in the full texts?']})}catch(e){fail(el,e)}};
 /*CIT-START*/
 function parseCitationText(raw){
   let t=String(raw||'').replace(/\s+/g,' ').trim();
@@ -81,9 +464,17 @@ function parseCitationText(raw){
   return out;
 }
 /*CIT-END*/
-function apaHtml(s){return esc(s).replace(/\*([^*]+)\*/g,'<em>$1</em>')}
 async function copyApa(text,btn){const plain=String(text).replace(/\*/g,'');const rich=apaHtml(text);const done=m=>{btn.textContent=m;setTimeout(()=>btn.textContent='Copy reference',1500)};try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([rich],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})])}else{await navigator.clipboard.writeText(plain)}done('Copied')}catch(e){try{await navigator.clipboard.writeText(plain);done('Copied')}catch(e2){done('Copy failed')}}}
 function describeParsed(p){const a=(p.authors||[]).map(x=>x.family?(x.family+(x.given?', '+x.given:'')):x.name).filter(Boolean).join('; ');const rows=[['Authors',a],['Year',p.year],['Title',p.title],['Journal',p.journal],['Volume',p.volume],['Issue',p.issue],['Pages',p.pages],['DOI',p.doi||p.url]];const miss=rows.filter(r=>!r[1]&&['Issue','Volume','Pages','DOI'].indexOf(r[0])<0).map(r=>r[0]);return {detected:rows.filter(r=>r[1]).map(r=>r[0]+': '+r[1]).join(' | '),missing:miss}}
-$('apaGo').onclick=async()=>{const el=$('apaOut');busy(el);try{const raw=$('apaInput').value.trim();if(!raw)throw Error('Paste a citation first.');let refs,parsed=null;if(/^[\[{]/.test(raw)){let j;try{j=JSON.parse(raw)}catch(e){throw Error('That looks like JSON but could not be read. Check the brackets and quotes, or paste the citation as plain text instead.')}refs=Array.isArray(j)?j:[j]}else{const blocks=raw.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);parsed=blocks.map(parseCitationText);refs=parsed}const x=await call({action:'apa',references:refs});el.innerHTML=x.references.map((r,i)=>{const info=parsed?describeParsed(parsed[i]):null;const note=info?`<p class="muted">Detected: ${esc(info.detected||'nothing')}.${info.missing.length?` <strong>Could not detect: ${esc(info.missing.join(', '))}.</strong> Check and edit the citation, then try again.`:''}</p>`:`<p class="muted">${esc(Object.entries(r.verified_fields).filter(([k,v])=>!v).map(([k])=>k+' missing').join('; ')||'All supplied core fields present')}.</p>`;return `<div class="item">${apaHtml(r.apa7)}${note}<p class="muted">Verify every detail against the original source.</p><button class="secondary" type="button" data-copy-apa-ref="${encodeURIComponent(r.apa7)}">Copy reference</button></div>`}).join('');el.querySelectorAll('[data-copy-apa-ref]').forEach(b=>b.onclick=()=>copyApa(decodeURIComponent(b.dataset.copyApaRef),b))}catch(e){fail(el,e)}};
+$('apaGo').onclick=async()=>{const el=$('apaOut');busy(el);try{const raw=$('apaInput').value.trim();if(!raw)throw Error('Paste a citation first.');let refs,parsed=null;if(/^[\[{]/.test(raw)){let j;try{j=JSON.parse(raw)}catch(e){throw Error('That looks like JSON but could not be read. Check the brackets and quotes, or paste the citation as plain text instead.')}refs=Array.isArray(j)?j:[j]}else{const blocks=raw.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);parsed=blocks.map(parseCitationText);refs=parsed}const x=await call({action:'apa',references:refs});el._formatted=x.references.map((r,i)=>Object.assign({},refs[i],{apa7:r.apa7}));el.innerHTML=x.references.map((r,i)=>{const info=parsed?describeParsed(parsed[i]):null;const note=info?`<p class="muted">Detected: ${esc(info.detected||'nothing')}.${info.missing.length?` <strong>Could not detect: ${esc(info.missing.join(', '))}.</strong> Check and edit the citation, then try again.`:''}</p>`:`<p class="muted">${esc(Object.entries(r.verified_fields).filter(([k,v])=>!v).map(([k])=>k+' missing').join('; ')||'All supplied core fields present')}.</p>`;return `<div class="item">${apaHtml(r.apa7)}${note}<p class="muted">Verify every detail against the original source.</p><div class="item-actions"><button class="secondary" type="button" data-copy-apa-ref="${encodeURIComponent(r.apa7)}">Copy reference</button><button class="secondary" type="button" data-save-apa="${i}">☆ Save to basket</button></div></div>`}).join('');el.querySelectorAll('[data-copy-apa-ref]').forEach(b=>b.onclick=()=>copyApa(decodeURIComponent(b.dataset.copyApaRef),b));el.querySelectorAll('[data-save-apa]').forEach(b=>b.onclick=()=>{const st=addToBasket(el._formatted[+b.dataset.saveApa]);persist();syncCounts();renderBasket();b.textContent=st==='dup'?'Already in basket':'★ Saved';toast(st==='full'?'Basket is full (200 sources)':st==='dup'?'Already in your basket':'Saved to basket')})}catch(e){fail(el,e)}};
 $('fetchGo').onclick=async()=>{const el=$('fetchOut');busy(el,'Retrieving one approved public page...');try{const x=await call({action:'fetch',url:$('sourceUrl').value});el.innerHTML=`<div class="item"><h3>${esc(x.title)}</h3><p><a target="_blank" rel="noopener" href="${esc(safeHref(x.url))}">${esc(x.url)}</a></p><p class="muted">${esc(x.warning)}</p><pre>${esc(x.text)}</pre></div>`}catch(e){fail(el,e)}};
-</script></body></html>
+
+/* ---------- Article requests ---------- */
+function syncReq(){const n=basket.length,cb=$('reqBasket');cb.disabled=!n;if(!n)cb.checked=false;$('reqBasketLbl').textContent=n?`Include the ${n} source${n>1?'s':''} in my basket`:'Include my basket (it is empty)'}
+$('reqGo').onclick=async()=>{const out=$('reqOut'),btn=$('reqGo');btn.disabled=true;busy(out,'Sending your request...');try{const body={action:'submit',name:$('reqName').value,email:$('reqEmail').value,grade_section:$('reqGrade').value,type:$('reqType').value,details:$('reqDetails').value,consent:$('reqConsent').checked,website:$('reqWebsite').value,sources:$('reqBasket').checked?basket.slice(0,20).map(x=>({title:x.title,apa7:ScholiBasket.referenceOf(x),doi:x.doi,url:x.url})):[]};await call(body);out.innerHTML=`<div class="success-box" role="status"><b>Request sent.</b> The librarian will reply to ${esc(body.email)}. Please check your inbox (and spam folder) in the next few school days.</div>`;$('reqDetails').value='';$('reqConsent').checked=false;$('reqBasket').checked=false}catch(e){fail(out,e)}finally{btn.disabled=false}};
+document.addEventListener('click',e=>{const l=e.target.closest('[data-level]');if(!l)return;const g=$('grade');if([...g.options].some(o=>o.value===l.dataset.level)){g.value=l.dataset.level;$('currGo').click()}});
+
+syncCounts();showTab(location.hash.slice(1)||'ddc');
+</script>
+</body>
+</html>
