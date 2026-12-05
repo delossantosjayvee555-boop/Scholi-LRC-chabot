@@ -1,72 +1,51 @@
-# Scholi — Vercel deployment package (v3.4.0)
+# Scholi — Grade School Library Assistant (v3.6.0)
 
-This is the deployment-ready bundle, not the full editable development source. It preserves the existing Scholi website, knowledge base, catalog/retrieval features, librarian panel, and the prebuilt catch-all API.
+Library chatbot, catalog, research tools and article-request service for the St. Scholastica's Academy of Marikina Learning Resource Center. Deployed on Vercel.
 
 ## Repository layout
 
-```text
-api/            gateway.mjs, [...path].mjs (prebuilt main API), browse, academic, images, metadata, backup
-lib/            ai.mjs, followup.mjs, library-records.mjs
-public/         index.html, catalog.html, academic.html, library-studio.html, reading-list.html,
-                reservation.html, reservation-card.html, knowledge_base.json, scholi-*.js, 404.html
-tests/          npm test (56 offline tests)
-docs/           implementation notes and gap report
-vercel.json, package.json, .env.example
+```
+api/
+  [...path].mjs     main chatbot, catalog search, librarian panel (prebuilt bundle; do not rename)
+  gateway.mjs       restores two-part /api addresses (see vercel.json)
+  academic.mjs      Study & Research API (DDC, subject help, search, RRL, APA, follow-up)
+  requests.mjs      article requests (learner submit; librarian list/update/delete)
+  metadata.mjs, images.mjs, browse.mjs, backup.mjs
+lib/                AI provider, follow-up and library-record helpers
+public/
+  index.html        homepage and chatbot
+  academic.html     Study & Research workspace (research basket, request form)
+  scholi-basket.js  research basket logic
+  requests-admin.html   librarian request inbox (PIN protected, not linked)
+  library-studio.html, catalog.html, reading-list.html, reservation*.html
+  knowledge_base.json   catalog and library information (no prices)
+tests/              run with `npm test`
 ```
 
-## Deploy to GitHub and Vercel
+## Deploy
 
-1. Upload the **contents** of this folder to the root of your GitHub repository (do not put them inside another nested folder).
-2. In Vercel, import that repository. Set Root Directory to `./` and Framework Preset to `Other`.
-3. Keep the output directory as `public` (already configured in `vercel.json`).
-4. Add the environment variables below in Vercel Project Settings → Environment Variables.
-5. Deploy, then test `https://YOUR-DOMAIN/api/health`.
+1. Upload the contents of this folder to the root of the GitHub repository.
+2. In Vercel, import the repository (Root Directory `./`, Framework Preset `Other`, output directory `public`).
+3. Add the environment variables from `.env.example` in Vercel → Project Settings → Environment Variables.
+4. Deploy, then test `https://YOUR-DOMAIN/api/health`.
 
 ## Environment variables
 
-- Optional limits: `RATE_PER_MIN` (300), `RATE_PER_HOUR` (6000), `DAILY_LIMIT` (5000), `ACADEMIC_RATE_PER_MIN` (150), `IMAGE_RATE_PER_MIN` (12), `METADATA_RATE_PER_MIN` (100).
+See `.env.example`. Never put keys in `public/`, frontend code or GitHub.
 
-- `OPENCHEAP_API_KEY` — your OpenCheap key. Add it in Vercel only; never commit it.
-- `OPENCHEAP_MODEL` — optional; default `opencheap/claude-sonnet-5`.
-- `OPENCHEAP_BASE_URL` — optional; default `https://api.opencheap.si/v1`.
+| Variable | Purpose |
+|---|---|
+| `ADMIN_PIN` | Librarian panel, backups and the request inbox |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared storage (settings, logs, article requests) |
+| `OPENCHEAP_API_KEY`, `OPENCHEAP_MODEL` or `OPENAI_API_KEY`, `OPENAI_MODEL` | AI answers |
+| `RESEND_API_KEY`, `LIBRARIAN_EMAIL` | Optional email alert for new article requests |
+| `REQUEST_EMAIL_DOMAINS` | Optional: only accept these learner email domains |
 
-- `ADMIN_PIN` — set a strong librarian/admin PIN (required to unlock the librarian panel).
-- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` — configure Upstash Redis for persistence of settings, notices, suggestions, feedback, logs, and live-chat data across serverless invocations. Without Redis, in-memory data may be lost when Vercel instances restart.
-- `OPENAI_API_KEY` — required to enable OpenAI-powered responses.
-- `OPENAI_MODEL` — set the OpenAI model you intend to use.
-- `AI_PROVIDER` — optional; use `openai`, `anthropic`, or `free`.
-- `ANTHROPIC_API_KEY` — optional alternative provider key.
-- `BOTPRESS_CHAT_URL` — optional Botpress bridge endpoint.
-- `LIVE_CHAT` — optional; set to `on` to enable built-in live chat. Redis is strongly recommended.
+## Article requests
 
-Never put API keys in `public/`, frontend JavaScript, or GitHub. Add secrets only through Vercel Environment Variables.
+Learners use **Study & Research → Request Articles**. Requests are kept for 90 days. The librarian opens `/requests-admin.html`, enters the PIN, and uses **Reply by email**. Share open-access links or items your licences allow; do not forward paywalled full text unless your subscription terms permit it.
 
-## Important architecture notes
+## Notes
 
-- The API file is deliberately named `api/[...path].mjs`; it handles the application's `/api/*` routes. Do not rename it.
-- `vercel.json` deliberately has no `functions` glob. This avoids the previous Vercel `unused_function` pattern error. Vercel should detect the catch-all function from its file location.
-- `public/knowledge_base.json` is required; the frontend fetches it from `/knowledge_base.json`.
-- This deployment bundle does **not** connect Supabase. The existing Vercel build uses its current storage adapter and Upstash Redis configuration. Supabase Auth, database tables, and document/vector storage would require a separate integration.
-- Keep your original full source ZIP as a backup. This compact bundle contains the prebuilt API, not the original backend source modules, tests, or build scripts.
-
-
-## v2.6.0 additions
-
-New pages and routes (all additive; the catch-all `api/[...path].mjs`, `index.html` and `knowledge_base.json` keep working):
-
-- `/academic.html` + `POST /api/academic` — Study & Research: DDC help, curriculum Q&A, open-access resource search, RRL drafts, APA 7, page fetch (allow-listed domains).
-- `/library-studio.html` + `POST /api/images`, `POST /api/metadata` — Visual Learning Studio, metadata harvesting (Crossref/OpenAlex), indexing/abstracting assistant, librarian skills quiz.
-- `public/scholi-export.js` — shared Copy / TXT / Markdown / .docx / HTML / PDF / BibTeX / RIS / CSV exporter.
-- `supabase/migrations/202612020001_library_resources.sql` — optional curated metadata repository.
-- `tests/` — run `npm test` (25 offline tests).
-- `docs/` — original pack README and implementation notes.
-
-Extra environment variables (all optional): `OPENAI_IMAGE_MODEL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SCHOLI_METADATA_ADMIN_TOKEN`. Keep them server-side only.
-
-Chatbot routing fix: availability and copy-count questions ("copies of El Filibusterismo", "is X available") now reach the catalog search instead of generic statistics cards. See `CHANGELOG.md`.
-
-## Catalog (Follett Destiny) and prices
-
-- The library catalog link is `config.catalog_url` (currently `http://121.58.237.99:8080/`). It is set in `public/knowledge_base.json` and in the embedded config of `api/[...path].mjs`. The librarian panel (Info tab, "Library catalog (OPAC) search link") can override it. If you use a Destiny search address, put `{q}` where the title should go and Scholi will open a search for that book.
-- Destiny runs over plain `http`. Scholi only links to it (opens in a new tab), so the Vercel site can stay on `https`. The Destiny server must be reachable from wherever pupils and teachers use Scholi (a school-network-only address will not open from home).
-- **Prices are not stored or returned.** Copy records hold barcode, copy, status, date added and note only. `tests/no-prices.test.mjs` fails if a price field reappears in the data file or the embedded API data. When you regenerate the knowledge base from the Accession Record, leave the price column out.
+- `api/[...path].mjs` is a prebuilt bundle. Keep the original source safe; it is not in this repository.
+- This bundle does not connect Supabase.

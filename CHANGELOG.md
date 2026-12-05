@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.6.0
+- **Article requests.** New "Request Articles" tab in `public/academic.html`: a learner sends their name, school email, grade/section, what they need and (optionally) their basket sources. `api/requests.mjs` validates it (consent box, email format, optional school-domain limit, hidden-field spam trap, 5 requests per hour per network), stores it in Upstash Redis for 90 days and can email the librarian through Resend. Nothing is sent to learners automatically; the librarian replies by hand.
+- New librarian inbox `public/requests-admin.html` (PIN protected, not linked from the site): filter, notes, status, "Reply by email" with the sources prefilled, delete.
+- **Source evaluation checklist** in the basket (Currency, Relevance, Authority, Accuracy, Purpose), shown as a score and included in annotated exports.
+- **Reading-level buttons** under Subject Help answers (Grade 4, Junior High, College).
+- Fixed the knowledge base to match 3.4.0: removed the price from all 49,623 copy records in `public/knowledge_base.json` and set the Destiny catalog link. (These were in the changelog but missing from the repository, so `tests/no-prices.test.mjs` failed.)
+- Tests: added `tests/requests.test.mjs`; extended `tests/basket.test.mjs`.
+
+## 3.5.0
+- Redesigned `public/academic.html` (Study & Research): sticky header, grouped sidebar navigation (Learn / Discover / Write / My work), research-process steps, loading spinners, example-search chips, Enter-to-search, toast messages, print styles, and accessible tabs (arrow keys, `#tab` links such as `/academic.html#rrl`).
+- New **Research Basket**: "Save to basket" on every search, open-access and RRL result (plus "Save all"), and on formatted APA references. In the basket: alphabetical APA bibliography, your own annotations, and export to Word (.docx), TXT, Markdown, BibTeX, RIS, CSV or print/PDF. Stored only in the visitor's browser (`public/scholi-basket.js`).
+- Tests: added `tests/basket.test.mjs`.
+
 ## 3.4.0
 - Removed book prices from `public/knowledge_base.json` (49,623 copy records) and from the data embedded in `api/[...path].mjs`. Added `tests/no-prices.test.mjs`.
 - Set the Follett Destiny catalog link (`config.catalog_url`) to `http://121.58.237.99:8080/`; the "Check live status in Destiny" chip now appears on book results.
