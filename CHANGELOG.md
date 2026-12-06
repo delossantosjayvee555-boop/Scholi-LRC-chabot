@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.0 — classroom visual and citation quality
+- Original labelled introductory diagrams for photosynthesis, water cycle, solar system, plant cells and Dewey; filter advanced imagery for learners.
+- Source-based classroom notes and direct source links; stronger evidence relevance and claim checks, with encyclopedia/abstract evidence labels.
+- AI illustration readiness checks, shared-quota enforcement, static SVG validation and bounded request time.
+- Regression tests for classroom diagrams, citations and generation safeguards.
+
 ## 4.1.2 — conversation context correction
 - Keep explicitly named curriculum topics independent of earlier institutional questions, including when asking for a diagram.
 

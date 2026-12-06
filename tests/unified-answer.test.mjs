@@ -28,7 +28,7 @@ test('campus answers use scoped callbacks only',async()=>{
 });
 test('unknown or invented citations are dropped; real retrieved phrase linked',async()=>{
  const src={id:'S1',type:'wikipedia',provider:'Wikipedia',title:'Photosynthesis',url:'https://en.wikipedia.org/wiki/Photosynthesis',text:'Plants use sunlight and carbon dioxide to produce sugar.',date:{year:2025,month:1,day:1}};
- const a=await answerQuestion({text:'What is photosynthesis?'},{retrieveFn:async()=>({sources:[src]}),ai:async()=>JSON.stringify({claims:[{text:'Plants use sunlight to produce sugar.',source:'S1',quote:'Plants use sunlight and carbon dioxide to produce sugar.'},{text:'Invented claim',source:'S2',quote:'fictitious claim'}]})});
+ const a=await answerQuestion({text:'What is photosynthesis?'},{useClassroom:false,retrieveFn:async()=>({sources:[src]}),ai:async()=>JSON.stringify({claims:[{text:'Plants use sunlight to produce sugar.',source:'S1',quote:'Plants use sunlight and carbon dioxide to produce sugar.'},{text:'Invented claim',source:'S2',quote:'fictitious claim'}]})});
  assert.equal(a.references.length,1);assert.match(a.reply,/Unverified/);assert.equal(a.claims[1].source,null);
  assert.equal(checkClaims([{text:'unsupported',source:'S1',quote:'invented words do not appear here'}],[src])[0].source,null);
 });
@@ -59,7 +59,7 @@ test('live regression: all ten Dewey classes are answered with AI configured',as
  assert.match(a.references[0].text,/OCLC/);
 });
 test('live regression: visual-answer text does not negate the visual pipeline',async()=>{
- const a=await answerQuestion({text:'Explain photosynthesis and show me a labeled diagram.'},{retrieveFn:async()=>({sources:[]}),ai:async()=>JSON.stringify({claims:[{text:'Plants use light energy to make sugars.'},{text:"I'm just a chatbot, so I can't draw or show pictures."}]})});
+ const a=await answerQuestion({text:'Explain photosynthesis and show me a labeled diagram.'},{useClassroom:false,retrieveFn:async()=>({sources:[]}),ai:async()=>JSON.stringify({claims:[{text:'Plants use light energy to make sugars.'},{text:"I'm just a chatbot, so I can't draw or show pictures."}]})});
  assert.match(a.reply,/Plants use light/);assert.doesNotMatch(a.reply,/can't draw/);
 });
 
@@ -72,4 +72,19 @@ test('live regression: named science topic switches away from previous library q
  assert.match(a.reply,/chloroplast/);
  const next=prepare({text:'Can you show me a diagram?',history:[{role:'user',content:text},{role:'assistant',content:'Plants make sugars.'}]});
  assert.equal(next.resolved.resolved,true);assert.equal(next.visual.topicId,'photosynthesis');
+});
+
+test('source-based classroom answers cite authoritative educational readings',async()=>{
+ for(const [question,domain] of [['What is photosynthesis?','openstax.org'],['Explain the water cycle','usgs.gov'],['Describe the solar system','nasa.gov'],['Explain a plant cell','openstax.org']]){
+  const a=await answerQuestion({text:question},{ai:()=>{throw Error('Should use reviewed source notes')}});
+  assert.match(a.references[0].url,new RegExp(domain));assert.equal(a.references[0].kind,'educational');
+ }
+});
+test('citation evidence rejects unrelated academic paper and conflicting claims',()=>{
+ const src={id:'S1',title:'Photosynthesis',text:'Plants use sunlight to produce sugar. Plants release oxygen.',url:'https://example.org/photo',type:'wikipedia'};
+ const other={id:'S2',title:'Quantum gravity',text:'Black holes and gravitational waves',url:'https://example.org/paper',doi:'10.1234/test',type:'article'};
+ assert.deepEqual(selectEvidence([other,src],'Explain photosynthesis and show me a diagram').map(s=>s.id),['S1']);
+ for(const text of ['Plants use sunlight to produce 100 sugar.','Plants do not use sunlight to produce sugar.','Dinosaurs lived in ancient oceans.']){
+  assert.equal(checkClaims([{text,source:'S1',quote:'Plants use sunlight to produce sugar.'}],[src])[0].source,null);
+ }
 });

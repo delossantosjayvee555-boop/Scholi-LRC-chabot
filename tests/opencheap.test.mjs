@@ -33,6 +33,10 @@ test('unsafe SVG is rejected', () => {
   assert.equal(safeSvg('<svg><script>x()</script></svg>'), null);
   assert.equal(safeSvg('<svg onload="x()"></svg>'), null);
   assert.equal(safeSvg('<svg><image href="https://x.test/a.png"/></svg>'), null);
+  assert.equal(safeSvg('<svg><animate attributeName="href"/></svg>'),null);
+  assert.equal(safeSvg('<svg><rect fill="url(https://evil.test/a)"/></svg>'),null);
+  assert.equal(safeSvg('<svg><g style="background:red"/></svg>'),null);
+  assert.equal(safeSvg('<svg><rect x="1" y="2" width="8" height="8" fill="#abc"/></svg>').includes('xmlns'),true);
 });
 test('main chatbot reports library knowledge', async () => {
   const j = await (await chat.GET(new Request('http://x/api/health'))).json();

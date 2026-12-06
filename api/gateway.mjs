@@ -5,6 +5,7 @@
 import * as main from './[...path].mjs';
 import visuals from '../lib/pilot/visuals.mjs';
 import visualAdmin from '../lib/pilot/visual-admin.mjs';
+import images from './images.mjs';
 import {ask} from '../lib/pilot/ask.mjs';
 export const config = { maxDuration: 60 };
 
@@ -26,6 +27,7 @@ const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
  if(p==='/api/ask')return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});
  if(p==='/api/visuals')return adapt(r,visuals);
+ if(p==='/api/images')return adapt(r,images);
  if(p==='/api/visual-admin')return adapt(r,visualAdmin);
  return main[method](r);
 };

@@ -1,24 +1,51 @@
 /** Scholi educational image generation. Requires OPENAI_API_KEY. */
 import { hasOpenCheap, openCheapChat } from '../lib/ai.mjs';
+import {generationStatus} from '../lib/images/capability.mjs';
 import { getSettings, reserveGeneration } from '../lib/images/store.mjs';
 export const config = { maxDuration: 60 };
 const MAX=4000;
-export function safeSvg(raw){const m=String(raw).match(/<svg\b[\s\S]*<\/svg>/i);if(!m)return null;let s=m[0];if(/<!ENTITY|<!DOCTYPE|<script\b|<foreignObject\b|<iframe\b|\son[a-z]+\s*=|javascript:|@import|(?:href|src)\s*=\s*["'](?!#)|url\(\s*["']?(?!#)/i.test(s))return null;if(!/^<svg[^>]*\sxmlns=/i.test(s))s=s.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');return s}
-async function drawSvg(composed,size){const [w,h]=size.split('x');const raw=await openCheapChat(`You draw accurate, simple educational diagrams as SVG. Reply with one complete <svg> element only, viewBox="0 0 ${w} ${h}", with width="${w}" and height="${h}". Design it like a clean, engaging classroom infographic: a title banner, a harmonious palette with strong contrast, rounded panels that group related ideas, numbered steps and clear arrows where there is a process, simple icons made from shapes, generous spacing, and large readable labels. Text must never overlap or run outside its panel. No scripts, external links, images, foreignObject or CSS imports. Keep it under 3500 tokens.`,[{role:'user',content:composed}],{maxTokens:4096});return safeSvg(raw)}
+// Only the static SVG subset required for diagrams is accepted. No external references or CSS.
+const SVG_TAGS=new Set('svg g defs marker path rect circle ellipse line polyline polygon text tspan title desc linearGradient radialGradient stop clipPath'.split(' '));
+const SVG_ATTRS=new Set('xmlns viewBox width height x y x1 y1 x2 y2 cx cy r rx ry d points fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray opacity fill-opacity stroke-opacity font-family font-size font-weight text-anchor dominant-baseline transform id marker-end marker-start markerWidth markerHeight refX refY orient markerUnits offset stop-color stop-opacity gradientUnits gradientTransform clip-path'.split(' '));
+export function safeSvg(raw){
+ const m=String(raw).match(/<svg\b[\s\S]*<\/svg>/i);if(!m||m[0].length>100000)return null;
+ let s=m[0];if(/<!|<\?|&(?:#|[a-z]+;)/i.test(s.replace(/&(?:amp|lt|gt|quot|apos);/g,'')))return null;
+ const tags=s.match(/<[^>]*>/g)||[];const stack=[];
+ for(const token of tags){
+  const t=token.match(/^<(\/?)([A-Za-z][A-Za-z0-9]*)([\s\S]*?)(\/?)>$/);
+  if(!t||!SVG_TAGS.has(t[2]))return null;
+  if(t[1]){if(t[3].trim()||t[4]||stack.pop()!==t[2])return null;continue;}
+  if(t[2]==='svg'&&stack.length)return null;
+  let attrs=t[3],seen=new Set();
+  while(attrs.trim()){
+   const a=attrs.match(/^\s+([A-Za-z][A-Za-z0-9-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/);
+   if(!a||!SVG_ATTRS.has(a[1])||seen.has(a[1]))return null;
+   const v=a[2]??a[3];seen.add(a[1]);attrs=attrs.slice(a[0].length);
+   if(a[1]==='xmlns'){if(v!=='http://www.w3.org/2000/svg')return null;}
+   else if(/https?:|javascript:|data:|@import|[<>]/i.test(v)||(/url\(/i.test(v)&&!/^url\(#[A-Za-z0-9_-]+\)$/.test(v)))return null;
+  }
+  if(!t[4])stack.push(t[2]);
+ }
+ if(stack.length||/<[^>]*$/.test(s.replace(/<[^>]*>/g,'')))return null;
+ if(!/^<svg[^>]*\sxmlns=/i.test(s))s=s.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
+ return s;
+}
+async function drawSvg(composed,size){const [w,h]=size.split('x');const raw=await openCheapChat(`You draw accurate, simple educational diagrams as SVG. Reply with one complete <svg> element only, viewBox="0 0 ${w} ${h}", with width="${w}" and height="${h}". Design it like a clean, engaging classroom infographic: a title banner, a harmonious palette with strong contrast, rounded panels that group related ideas, numbered steps and clear arrows where there is a process, simple icons made from shapes, generous spacing, and large readable labels. Text must never overlap or run outside its panel. No scripts, external links, images, foreignObject or CSS imports. Keep it under 3500 tokens.`,[{role:'user',content:composed}],{maxTokens:4096,timeout:50000});return safeSvg(raw)}
 const buckets=new Map();
 function limited(req){const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();const now=Date.now();const recent=(buckets.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=(Number(process.env.IMAGE_RATE_PER_MIN)||12))return true;recent.push(now);buckets.set(ip,recent);return false;}
 function send(res,status,data){res.statusCode=status;res.setHeader('content-type','application/json; charset=utf-8');res.setHeader('cache-control','no-store');res.setHeader('x-content-type-options','nosniff');res.end(JSON.stringify(data));}
 function clean(v,n=MAX){return String(v??'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n)}
 export default async function handler(req,res){
- if(req.method!=='POST'){res.setHeader('allow','POST');return send(res,405,{ok:false,error:'Use POST.'});}
+ if(req.method==='GET')return send(res,200,{ok:true,...await generationStatus()});
+ if(req.method!=='POST'){res.setHeader('allow','GET, POST');return send(res,405,{ok:false,error:'Use POST.'});}
  if(limited(req))return send(res,429,{ok:false,error:'Image generation limit reached. Please wait one minute before trying again.'});
- if(!process.env.OPENAI_API_KEY&&!hasOpenCheap())return send(res,503,{ok:false,error:'Image generation is not configured. Add OPENCHEAP_API_KEY in Vercel Environment Variables.'});
+ if(!process.env.OPENAI_API_KEY&&!hasOpenCheap())return send(res,503,{ok:false,error:'AI illustration is not configured by the librarian.'});
  let body=req.body;if(typeof body==='string'){try{body=JSON.parse(body)}catch{return send(res,400,{ok:false,error:'Invalid JSON.'})}}
  const prompt=clean(body?.prompt);if(prompt.length<8)return send(res,400,{ok:false,error:'Please describe the educational image you want.'});
- {const st=await getSettings();if(!st.generationEnabled)return send(res,403,{ok:false,error:'AI illustration is switched off by the librarian.'});if(!await reserveGeneration(st.dailyGenerationLimit))return send(res,429,{ok:false,error:'The daily limit was reached or generation accounting is unavailable.'})}
+ {const st=await getSettings();if(!st.generationEnabled)return send(res,403,{ok:false,error:'AI illustration is switched off by the librarian.'});const readiness=await generationStatus(st);if(!readiness.available&&readiness.reason!=='daily-limit')return send(res,503,{ok:false,error:'AI illustration is not ready; the librarian must check its provider and shared usage settings.'});if(!await reserveGeneration(st.dailyGenerationLimit))return send(res,429,{ok:false,error:'The daily limit was reached or generation accounting is unavailable.'})}
  const grade=clean(body?.grade||'Grade School',80),style=clean(body?.style||'clear educational illustration',120),ratio=['1024x1024','1536x1024','1024x1536'].includes(body?.size)?body.size:'1024x1024';
  const composed=`Create an original, age-appropriate educational visual for ${grade} learners. Visual style: ${style}. Topic and required content: ${prompt}. Make the visual clear, accurate, inclusive, uncluttered, and suitable for classroom learning. Use readable labels only when necessary. Do not invent factual data, citations, logos, or school insignia.`;
- if(!process.env.OPENAI_API_KEY){try{const svg=await drawSvg(composed,ratio);if(!svg)return send(res,502,{ok:false,error:'The diagram came back incomplete. Try again or ask for a simpler diagram.'});return send(res,200,{ok:true,mime:'image/svg+xml',image_data:Buffer.from(svg).toString('base64'),revised_prompt:composed,notice:'AI-drawn educational diagram (SVG). Verify labels and factual details before classroom use.'})}catch(e){return send(res,e.status===429?429:502,{ok:false,error:clean(e.message,500)})}}
- try{const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'content-type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_IMAGE_MODEL||'gpt-image-1',prompt:composed,size:ratio,n:1,quality:'medium'}) ,signal:AbortSignal.timeout(120000)});const j=await r.json().catch(()=>({}));if(!r.ok)return send(res,r.status===429?429:502,{ok:false,error:clean(j.error?.message||`Image provider returned ${r.status}`,500)});const item=j.data?.[0];if(!item?.b64_json)return send(res,502,{ok:false,error:'The image provider returned no image data.'});return send(res,200,{ok:true,mime:'image/png',image_data:item.b64_json,revised_prompt:item.revised_prompt||composed,notice:'AI-generated educational illustration. Verify labels and factual details before classroom use.'});}
+ if(!process.env.OPENAI_API_KEY){try{const svg=await drawSvg(composed,ratio);if(!svg)return send(res,502,{ok:false,error:'The diagram came back incomplete. Try again or ask for a simpler diagram.'});return send(res,200,{ok:true,mime:'image/svg+xml',image_data:Buffer.from(svg).toString('base64'),revised_prompt:composed,notice:'AI-drawn educational diagram (SVG). Verify labels and factual details before classroom use.'})}catch(e){return send(res,e.status===429?429:502,{ok:false,error:'The diagram provider could not complete the request. Please try later.'})}}
+ try{const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'content-type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_IMAGE_MODEL||'gpt-image-1',prompt:composed,size:ratio,n:1,quality:'medium'}) ,signal:AbortSignal.timeout(52000)});const j=await r.json().catch(()=>({}));if(!r.ok)return send(res,r.status===429?429:502,{ok:false,error:r.status===429?'Image provider is busy. Please try later.':'Image provider could not complete the request.'});const item=j.data?.[0];if(!item?.b64_json)return send(res,502,{ok:false,error:'The image provider returned no image data.'});return send(res,200,{ok:true,mime:'image/png',image_data:item.b64_json,revised_prompt:item.revised_prompt||composed,notice:'AI-generated educational illustration. Verify labels and factual details before classroom use.'});}
  catch(e){return send(res,504,{ok:false,error:'Image generation timed out or could not connect. Please try again.'})}
 }

@@ -63,27 +63,27 @@ test('keyed providers stay off without keys; nasa leads for astronomy', () => {
 });
 test('pipeline: finds a verified image for photosynthesis', async () => {
   await saveSettings({ ...DEFAULTS });
-  const r = await buildVisuals({ text: 'How does photosynthesis work?', fetchImpl: fakeFetch({ 'commons.wikimedia.org': wikiFixture, 'openverse.org': openverseFixture }) });
+  const r = await buildVisuals({ text: 'How does photosynthesis work?', audience:'teacher', fetchImpl: fakeFetch({ 'commons.wikimedia.org': wikiFixture, 'openverse.org': openverseFixture }) });
   assert.equal(r.needed, true); assert.ok(r.visuals.length >= 1); assert.equal(r.generate, null);
   assert.ok(r.visuals.every((v) => v.license && v.attribution_text && v.ai_generated === false));
 });
 test('pipeline: follow-up "show me a diagram" uses earlier topic', async () => {
   const H = [{ role: 'user', content: 'How does photosynthesis work?' }, { role: 'assistant', content: 'Plants make sugar.' }];
-  const r = await buildVisuals({ text: 'Can you show me a diagram?', history: H, fetchImpl: fakeFetch({ 'commons.wikimedia.org': wikiFixture }) });
+  const r = await buildVisuals({ text: 'Can you show me a diagram?', audience:'teacher', history: H, fetchImpl: fakeFetch({ 'commons.wikimedia.org': wikiFixture }) });
   assert.equal(r.followup, true); assert.equal(r.plan.topicId, 'photosynthesis'); assert.ok(r.visuals.length >= 1);
 });
 test('pipeline: no visual for hours; offline providers fall back to a diagram offer, never an error', async () => {
   assert.equal((await buildVisuals({ text: 'What are your library hours?' })).needed, false);
   const down = fakeFetch({ 'commons.wikimedia.org': new Error('network'), 'openverse.org': new Error('network') });
-  const r = await buildVisuals({ text: 'Show me the plant cell', fetchImpl: down });
+  const r = await buildVisuals({ text: 'Show me the plant cell', audience:'teacher', generationStatusFn:async s=>({available:s.generationEnabled}), fetchImpl: down });
   assert.deepEqual(r.visuals, []); assert.equal(r.generate.available, true); assert.equal(r.generate.auto, false);
 });
 test('pipeline: Dewey goes straight to an original diagram offer; generation can be switched off', async () => {
   await saveSettings({ ...DEFAULTS });
-  const r = await buildVisuals({ text: 'How does the Dewey Decimal Classification organize books?', fetchImpl: async () => { throw new Error('should not search'); } });
+  const r = await buildVisuals({ text: 'How does the Dewey Decimal Classification organize books?', audience:'teacher', generationStatusFn:async s=>({available:s.generationEnabled}), fetchImpl: async () => { throw new Error('should not search'); } });
   assert.equal(r.generate.reason, 'diagram-topic');
   await saveSettings({ ...DEFAULTS, generationEnabled: false });
-  assert.equal((await buildVisuals({ text: 'How does the Dewey Decimal Classification organize books?' })).generate, null);
+  assert.equal((await buildVisuals({ text: 'How does the Dewey Decimal Classification organize books?', audience:'teacher', generationStatusFn:async s=>({available:s.generationEnabled}) })).generate, null);
   await saveSettings({ ...DEFAULTS });
 });
 test('pipeline: reported images get hidden after the threshold', async () => {
@@ -92,4 +92,20 @@ test('pipeline: reported images get hidden after the threshold', async () => {
   await reportImage(id, 'wrong', 1);
   assert.equal(selectVisuals([good], plan, { flagged: new Set([id]) }).visuals.length, 0);
   await saveSettings({ ...DEFAULTS });
+});
+
+test('learners get original clear labelled classroom diagram instead of advanced imagery',async()=>{
+ const r=await buildVisuals({text:'Explain photosynthesis and show me a labeled diagram.',fetchImpl:async()=>{throw Error('No external retrieval expected')},generationStatusFn:async()=>({available:false})});
+ assert.equal(r.diagram.kind,'classroom-diagram');assert.match(r.diagram.alt,/Sunlight.*Water.*Carbon dioxide/);
+ assert.match(Buffer.from(r.diagram.image_data,'base64').toString(),/<svg/);assert.match(r.diagram.source_url,/openstax/);assert.equal(r.generate,null);
+ const advanced={...good,title:'Photosynthesis electron transport chain',description:'Photosystem II photosynthesis diagram'};
+ assert.equal(selectVisuals([advanced],{...plan,young:true}).visuals.length,0);
+ assert.equal(selectVisuals([advanced],{...plan,young:false}).visuals.length,1);
+});
+test('all classroom diagram templates are labelled and self-contained',async()=>{
+ const {classroomDiagram}=await import('../lib/pipeline/classroom.mjs');
+ for(const id of ['photosynthesis','water-cycle','solar-system','plant-cell','dewey']){
+  const d=classroomDiagram(id);assert.ok(d.alt.length>20);assert.match(d.source_url,/^https:/);
+  const svg=Buffer.from(d.image_data,'base64').toString();assert.match(svg,/<svg.*<\/svg>/s);assert.doesNotMatch(svg,/<script|<foreignObject|<image/i);
+ }
 });

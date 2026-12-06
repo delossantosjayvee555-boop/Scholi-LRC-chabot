@@ -41,3 +41,18 @@ test('image generation honours the librarian switch and the daily limit', async 
   assert.equal((await call(images, { prompt: 'water cycle diagram' })).statusCode, 429);
   await saveSettings({ ...DEFAULTS }); delete process.env.OPENAI_API_KEY;
 });
+
+test('generation readiness describes actual configuration without exposing credentials',async()=>{
+ const old=process.env.VERCEL;process.env.VERCEL='1';process.env.OPENAI_API_KEY='test-key';
+ await saveSettings({...DEFAULTS});
+ const r=mk();await images({method:'GET',headers:{}},r);
+ assert.equal(r.statusCode,200);assert.equal(r.body.available,false);assert.equal(r.body.reason,'shared-quota-not-configured');
+ assert.doesNotMatch(JSON.stringify(r.body),/test-key/);
+ if(old===undefined)delete process.env.VERCEL;else process.env.VERCEL=old;delete process.env.OPENAI_API_KEY;
+});
+
+test('gateway routes generation status correctly',async()=>{
+ const {GET}=await import('../api/gateway.mjs');
+ const r=await GET(new Request('https://example.test/api/gateway?__p=images'));
+ assert.equal(r.status,200);assert.equal(typeof (await r.json()).available,'boolean');
+});

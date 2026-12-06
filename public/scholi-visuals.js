@@ -43,28 +43,41 @@
 
   async function generate(g, row, holder) {
     holder.textContent = 'Drawing a diagram…';
+    const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),65000);
     try {
-      const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: g.prompt, size: '1536x1024', style: 'clean labelled classroom diagram' }) });
+      const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: g.prompt, size: '1536x1024', style: 'clean labelled classroom diagram' }),signal:ac.signal });
       const j = await r.json();
       if (!r.ok || !j.ok) { holder.textContent = j.error || 'The diagram could not be drawn right now.'; return; }
       holder.replaceWith(aiFigure(j, g));
-    } catch { holder.textContent = 'The diagram could not be drawn right now. The text answer remains available.'; }
+    } catch { holder.textContent = 'The diagram could not be drawn right now. The text answer remains available.'; } finally {clearTimeout(timer);}
   }
 
-  async function attach(row, text, history) {
+  function classroomFigure(d) {
+    const img=el('img',{src:'data:image/svg+xml;base64,'+d.image_data,alt:d.alt,loading:'lazy',decoding:'async'});
+    img.style.cssText='width:100%;height:auto;border-radius:10px;display:block;background:#f8fbff';
+    const cap=el('figcaption',{},[el('strong',{textContent:d.title+' — classroom diagram'}),el('br'),el('small',{textContent:'Original Scholi illustration, not AI-generated. '+d.notice+' · '})]);
+    if(httpsOnly(d.source_url))cap.querySelector('small').appendChild(el('a',{href:d.source_url,target:'_blank',rel:'noopener noreferrer',textContent:'Learning source: '+d.source_title}));
+    const fig=el('figure',{className:'scholi-visual'},[img,cap]);
+    fig.style.cssText='margin:12px 0;padding:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff';
+    cap.style.cssText='font-size:.85em;color:#334155;margin-top:6px';
+    return fig;
+  }
+
+  async function attach(row, text, history, audience) {
     const bub = row && row.querySelector && row.querySelector('.bub');
     if (!bub || !text) return;
     try {
       const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 12000);
-      const r = await fetch('/api/visuals', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, history: (history || []).slice(-8) }), signal: ac.signal }); clearTimeout(to);
+      const r = await fetch('/api/visuals', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, history: (history || []).slice(-8), audience }), signal: ac.signal }); clearTimeout(to);
       const j = await r.json(); if (!r.ok || !j.ok) return;
+      if(j.diagram?.kind==='classroom-diagram')place(bub,classroomFigure(j.diagram));
       (j.visuals || []).forEach((v) => place(bub, figure(v)));
       if (j.generate && j.generate.available && !(j.visuals || []).length) {
         const holder = el('div', { className: 'chips' });
-        const btn = el('button', { type: 'button', className: 'chip', textContent: '✨ Draw a labelled diagram (AI)' });
+        const btn = el('button', { type: 'button', className: 'chip', textContent: j.diagram?'✨ Draw an alternate diagram (AI)':'✨ Draw a labelled diagram (AI)' });
         btn.onclick = () => generate(j.generate, row, holder);
         holder.appendChild(btn); place(bub, holder);
-        if (j.generate.auto) btn.click();
+        if (j.generate.auto && !j.diagram && audience==='teacher') btn.click();
       }
     } catch { /* the text answer stands on its own */ }
   }
