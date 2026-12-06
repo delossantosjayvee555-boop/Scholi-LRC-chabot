@@ -73,19 +73,24 @@
   box.append(el('p','For a literature matrix: record the question, method, sample, key findings, limitations, and relevance only after reviewing the actual study.','small'));matrix(records,box);bub.append(box);
  }
  function stopReading(){if(root.speechSynthesis)root.speechSynthesis.cancel();}
+ function chooseVoice(voices,lang){
+  const matching=voices.filter(v=>v.localService===true&&(v.lang.toLowerCase().startsWith(lang)||(lang==='fil'&&v.lang.toLowerCase().startsWith('tl'))));
+  const female=/\b(female|zira|samantha|victoria|karen|moira|tessa|fiona|susan|hazel|heera|jenny|aria|emma|ava|michelle|sonia|linda|catherine|joanna|kelsey|natalia|rosa|isabella|ligaya)\b/i;
+  return matching.find(v=>female.test(v.name))||matching[0]||null;
+ }
  function reader(reply,bub,language){
   if(!root.speechSynthesis||!root.SpeechSynthesisUtterance||!reply.reply||!reply.answerStatus)return;
-  const wrap=el('div','','scholi-study-settings'),status=el('span','','small');status.setAttribute('role','status');
-  const read=button('Read answer aloud',()=>{
+  const wrap=el('div','','scholi-study-settings scholi-reader'),status=el('span','','small');status.setAttribute('role','status');
+  const read=button('🔊 Read aloud',()=>{
    const lang=language==='filipino'||language==='taglish'?'fil':'en';
    const voices=root.speechSynthesis.getVoices().filter(v=>v.localService===true);
-   const voice=voices.find(v=>v.lang.toLowerCase().startsWith(lang))||(lang==='fil'?voices.find(v=>v.lang.toLowerCase().startsWith('tl')):null);
+   const voice=chooseVoice(voices,lang);
    if(!voice){status.textContent='No matching offline voice is installed on this device.';return;}
    stopReading();const text=reply.reply.replace(/^#{1,6}\s+/gm,'').replace(/^>\s*/gm,'').replace(/[*`]/g,'').slice(0,6000);
-   const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;u.rate=.93;u.onend=()=>status.textContent='Reading finished.';u.onerror=()=>status.textContent='Reading stopped or unavailable.';status.textContent='Reading with a local voice…';root.speechSynthesis.speak(u);
+   const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;u.rate=.96;u.pitch=1.08;u.onend=()=>status.textContent='Reading finished.';u.onerror=()=>status.textContent='Reading stopped or unavailable.';status.textContent='Reading with '+voice.name+' (device voice)…';root.speechSynthesis.speak(u);
   });
-  wrap.append(read,button('Stop reading',()=>{stopReading();status.textContent='Reading stopped.';}),status);bub.append(wrap);
+  wrap.append(read,button('■ Stop',()=>{stopReading();status.textContent='Reading stopped.';}),status);bub.append(wrap);
  }
  function attach(row,reply,language='english'){const bub=row?.querySelector('.bub');if(!bub)return;practice(reply.practice,bub,reply.intent==='practice');research(reply.research,bub);reader(reply,bub,reply.learning?.language||language);}
- root.ScholiLearning={attach,validQuestion,stopReading};
+ root.ScholiLearning={attach,validQuestion,stopReading,chooseVoice};
 })(typeof self!=='undefined'?self:globalThis);

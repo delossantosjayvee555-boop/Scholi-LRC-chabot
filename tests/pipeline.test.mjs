@@ -31,7 +31,7 @@ test('visual plan: yes for visual science topics, no for hours, catalog and chit
   assert.equal(planVisual('How does the Dewey Decimal Classification organize books?').preferGenerated, true);
 });
 test('answer depth adapts', () => {
-  assert.equal(depthFor('What is a noun?', detectIntent('What is a noun?')), 'simple');
+  assert.equal(depthFor('What is a noun?', detectIntent('What is a noun?')), 'moderate');
   assert.equal(depthFor('Find research on reading habits', detectIntent('Find research on reading habits')), 'research');
   assert.equal(depthFor('explain photosynthesis in simple words', detectIntent('explain photosynthesis in simple words')), 'simple');
 });

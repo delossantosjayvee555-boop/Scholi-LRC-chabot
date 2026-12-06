@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
-<title>St. Scholastica's Academy of Marikina - LEARNING RESOURCE CENTER | Your Intelligent Library and Research Companion</title>
-<meta name="description" content="Scholi, the your intelligent library and research companion at the St. Scholastica's Academy of Marikina - Learning Resource Center.">
+<title>St. Scholastica's Academy of Marikina - LEARNING RESOURCE CENTER | SCHOLI | AI Learning, Research and Discovery Companion</title>
+<meta name="description" content="SCHOLI is your AI learning, research and discovery companion. Explore ideas, find credible sources, and learn with interactive visuals.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
 :root{--navy:#0b2a5b;--navy2:#1a49a8;--navy3:#081d42;--gold:#f2b705;--gold2:#ffd966;--cream:#f5f7fc;--ink:#10213f;--mute:#5a6788;--line:#dde3f0;--ok:#116a3a;--bad:#9b1c2e;--card:#fff;--fs:19px;--r:26px;--shadow:0 18px 50px -18px rgba(11,42,91,.35);--ease:cubic-bezier(.2,.9,.25,1.15)}
@@ -244,7 +244,7 @@ body.chatting #hero{max-height:0}
 <a class="skip" href="#q">Skip to the question box</a>
 <header>
   <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="Scholi the owl"><use href="#owl"/></svg>
-  <div><h1>St. Scholastica's Academy of Marikina - LEARNING RESOURCE CENTER</h1><p>Your Intelligent Library and Research Companion<span class="sch"> · Scholi, your library helper</span></p></div>
+  <div><h1>St. Scholastica's Academy of Marikina - LEARNING RESOURCE CENTER</h1><p>SCHOLI | AI Learning, Research and Discovery Companion<span class="sch"> · Explore · Learn · Discover</span></p></div>
   <div class="tools"><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
   <div id="clock" aria-label="Current time in the Philippines"><time id="clockTime">--:--</time><span id="clockDate"></span></div>
 </header>
@@ -283,7 +283,7 @@ body.chatting #hero{max-height:0}
       <div class="hero-copy">
         <span class="eyebrow"><i class="dot"></i> Scholi is online</span>
         <h2>Hi, I'm <span>Scholi!</span></h2>
-        <p>Your friendly library owl. Ask me about books, borrowing rules, library hours and reservations - in English, Filipino or Taglish.</p>
+        <p>Your intelligent learning, research and discovery companion. Explore ideas, understand complex topics, find credible sources and learn with visuals — in English, Filipino or Taglish.</p>
       </div>
     </div>
     <form id="homeSearch" class="group catalog" role="search"><h3 class="gh">📚 Library catalog</h3><div class="hs"><input id="homeQ" type="search" maxlength="120" placeholder="Search title, author, topic, call number or ISBN" aria-label="Search the library catalog"><button type="submit">Search</button></div><nav class="browse" aria-label="Browse the catalog"><span>Browse by:</span><a href="/catalog.html?by=title">🔤 Title</a><a href="/catalog.html?by=author">✍️ Author</a><a href="/catalog.html?by=call">🔢 Call number</a></nav></form>
@@ -370,6 +370,7 @@ body.chatting #hero{max-height:0}
 <script src="/scholi-companion.js"></script>
 <script src="/scholi-visuals.js"></script>
 <script src="/scholi-learning.js"></script>
+<script src="/scholi-response.js"></script>
 <link rel="stylesheet" href="/scholi-learning.css">
 <script>
 "use strict";
@@ -622,10 +623,11 @@ async function send(text, already) {
       if (j.book && CFG.catalog_url && /^https?:\/\//.test(CFG.catalog_url)) { const cat = document.createElement("div"); cat.className = "chips"; cat.innerHTML = '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(CFG.catalog_url.replace("{q}", encodeURIComponent(text))) + '">Check the library catalog</a>'; row.querySelector(".bub").appendChild(cat); }
       if (j.books && j.books.items) row.querySelector(".bub").appendChild(renderBooks(j.books, text));
       if (j.answerStatus) { const st=document.createElement("p");st.className="small";st.textContent=j.answerStatus;row.querySelector(".bub").append(st); }
-      if (j.references?.length) {const box=document.createElement("div");box.className="small";const h=document.createElement("strong");h.textContent="References (APA 7 style)";box.append(h);for(const r of j.references){const p=document.createElement("p");if(Array.isArray(r.runs)){for(const run of r.runs){const n=document.createElement(run.i?"em":"span");n.textContent=run.t;p.append(n);}}else p.textContent=r.text;if(r.kind){const n=document.createElement("small");n.textContent=" · "+({educational:"Educational source",encyclopedia:"Encyclopedia background",scholarly:"Scholarly reference (abstract evidence)"}[r.kind]||"Reference");p.append(n);}if(r.record?.source){const n=document.createElement("small");n.textContent=" · Retrieved via "+r.record.source;p.append(n);}if(typeof r.url==="string"&&/^https:\/\//i.test(r.url)){const a=document.createElement("a");a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · View source";p.append(a);}if(typeof r.openAccessUrl==="string"&&/^https:\/\//i.test(r.openAccessUrl)&&r.openAccessUrl!==r.url){const a=document.createElement("a");a.href=r.openAccessUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · Open-access copy";p.append(a);}box.append(p);}row.querySelector(".bub").append(box);}
-      if (j.consulted?.length) {const d=document.createElement("details");const h=document.createElement("summary");h.textContent="Further reading / retrieved materials";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
+      if (j.references?.length) {const box=document.createElement("div");box.className="scholi-learning-card scholi-ref-list small";const h=document.createElement("h3");h.textContent="References (APA 7 style)";box.append(h);for(const r of j.references){const p=document.createElement("p");if(Array.isArray(r.runs)){for(const run of r.runs){const n=document.createElement(run.i?"em":"span");n.textContent=run.t;p.append(n);}}else p.textContent=r.text;if(r.kind){const n=document.createElement("small");n.textContent=" · "+({educational:"Educational source",encyclopedia:"Encyclopedia background",scholarly:"Scholarly reference (abstract evidence)"}[r.kind]||"Reference");p.append(n);}if(r.record?.source){const n=document.createElement("small");n.textContent=" · Retrieved via "+r.record.source;p.append(n);}if(typeof r.url==="string"&&/^https:\/\//i.test(r.url)){const a=document.createElement("a");a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · View source";p.append(a);}if(typeof r.openAccessUrl==="string"&&/^https:\/\//i.test(r.openAccessUrl)&&r.openAccessUrl!==r.url){const a=document.createElement("a");a.href=r.openAccessUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · Open-access copy";p.append(a);}box.append(p);}row.querySelector(".bub").append(box);}
+      if (j.consulted?.length) {const d=document.createElement("details");d.className="scholi-learning-card small";const h=document.createElement("summary");h.textContent="Further reading / retrieved materials ("+j.consulted.length+")";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
       if (!j.answerStatus && window.ScholiRefs) ScholiRefs.attach(row, text);
-      if (window.ScholiVisuals && j.intent !== "practice" && !j.research?.length) ScholiVisuals.attach(row, text, msgs.slice(0,-2), AUD);
+      if (window.ScholiVisuals && j.intent !== "practice" && !j.research?.length && j.presentation?.kind !== "chart") ScholiVisuals.attach(row, text, msgs.slice(0,-2), AUD);
+      if (window.ScholiResponse) ScholiResponse.attach(row,j,q=>send(q));
       if (window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
       if (window.ScholiCompanion) ScholiCompanion.attach(row, text);
       addFeedback(row, j.intent || "", text);
@@ -676,7 +678,7 @@ function starters(kind) {
 }
 function welcome() {
   $("log").innerHTML = ""; msgs = []; AUD = ""; $("study-level").value="standard"; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
-  addBot("<p>Hello! I am <b>Scholi</b>, the library owl. 🦉 I can help you find books, explain library rules, and answer questions about the GS Library.</p><p>Please do not tell me your name or other personal details. Who am I talking to today?</p>",
+  addBot("<p>Hello! I am <b>Scholi</b>, your AI learning, research and discovery companion. 🦉 Ask me about any subject, explore evidence, learn with diagrams and charts, or use your school resources.</p><p>Please do not tell me your name or other personal details. Who am I talking to today?</p>",
     chipRow([["learner", "I'm a learner"], ["teacher", "I'm a teacher"], ["parent", "I'm a parent"]].map(([k, l]) => ({ label: l, run: () => { addMe(l); starters(k); } }))));
 }
 $("reset").onclick = welcome;

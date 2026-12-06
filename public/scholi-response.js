@@ -1,0 +1,61 @@
+/* Local presentation and sharing. No chat data is sent to Teams by Scholi. */
+(function(root){
+ 'use strict';
+ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
+ const button=(text,fn)=>{const n=el('button',text,'scholi-action');n.type='button';n.onclick=fn;return n;};
+ function copyText(j){
+  const refs=(j.references||[]).map(r=>[r.text||(r.runs||[]).map(x=>x.t).join(''),r.url&&!String(r.text||'').includes(r.url)?r.url:'',r.openAccessUrl&&r.openAccessUrl!==r.url?r.openAccessUrl:''].filter(Boolean).join('\n'));
+  const v=j.presentation;
+  const chart=v?.kind==='chart'?['\n'+v.title,...v.rows.map(r=>r.label+': '+r.value+(v.unit?' '+v.unit:'')+(r.citation?' '+r.citation:'')),v.notice].join('\n'):'';
+  const additional=(j.consulted||[]).filter(r=>r.title&&r.url&&!refs.some(t=>t.includes(r.url))).map(r=>r.title+' — '+r.url);
+  const research=(j.research||[]).map(r=>[r.title,r.reference?.text||r.url,r.evidence].filter(Boolean).join(' — '));
+  return [j.reply,chart,additional.length?'Further reading (consulted, not necessarily cited)\n'+additional.join('\n'):'',research.length?'Research discovery (candidate records)\n'+research.join('\n'):'',refs.length?'References (APA 7)\n'+refs.join('\n\n'):''].filter(Boolean).join('\n\n');
+ }
+ async function copy(text){
+  if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);return;}catch{}}
+  const t=el('textarea');t.value=text;t.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}finally{t.remove();}if(!ok)throw Error('Copy unavailable');
+ }
+ function svg(tag,attrs,text){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text)n.textContent=text;return n;}
+ function visual(v,bub){
+  if(!v)return;
+  const section=el('section','','scholi-learning-card scholi-presentation');section.append(el('h3',v.title));
+  if(v.kind==='chart'&&Array.isArray(v.rows)&&v.rows.length>=2&&v.rows.length<=16&&v.rows.every(r=>Number.isFinite(r.value))){
+   const labels=v.rows.map(r=>r.label),values=v.rows.map(r=>r.value),min=Math.min(0,...values),max=Math.max(0,...values),range=max-min||1;
+   if(v.chartType==='line'){
+    const w=640,h=240,px=55,py=25,x=i=>px+i*(w-2*px)/(values.length-1),y=n=>h-py-(n-min)/range*(h-2*py);
+    const g=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':v.title,class:'scholi-line-chart'});
+    g.append(svg('line',{x1:px,x2:w-px,y1:y(0),y2:y(0),stroke:'#8294a9'}),svg('polyline',{points:values.map((n,i)=>x(i)+','+y(n)).join(' '),fill:'none',stroke:'#166b85','stroke-width':3}));
+    values.forEach((n,i)=>{g.append(svg('circle',{cx:x(i),cy:y(n),r:5,fill:'#166b85'}),svg('text',{x:x(i),y:y(n)>h-45?y(n)-10:y(n)+17,'text-anchor':'middle','font-size':13,fill:'currentColor'},String(n)));});section.append(g);
+    section.append(el('p','Data points follow the order in the table below.','small'));
+   }else{
+    const bars=el('div','','scholi-bars');
+    v.rows.forEach(r=>{const item=el('div','','scholi-bar-row');const track=el('div','','scholi-bar-track');const bar=el('span','','scholi-bar');bar.style.left=((Math.min(r.value,0)-min)/range*100)+'%';bar.style.width=(Math.abs(r.value)/range*100)+'%';track.append(bar);item.append(el('span',r.label),track,el('strong',String(r.value)+(v.unit?' '+v.unit:'')));bars.append(item);});section.append(bars);
+   }
+   const table=el('table','','scholi-data-table'),head=el('thead'),tr=el('tr');['Category','Value'+(v.unit?' ('+v.unit+')':''),'Source'].forEach(t=>{const th=el('th',t);th.scope='col';tr.append(th);});head.append(tr);table.append(head);const body=el('tbody');v.rows.forEach(r=>{const row=el('tr');[r.label,String(r.value),r.citation||'User supplied'].forEach(t=>row.append(el('td',t)));body.append(row);});table.append(body);section.append(table);
+  }else if(v.kind==='diagram'&&Array.isArray(v.nodes)&&v.nodes.length>=2){
+   const map=el('div','','scholi-concept-map');map.append(el('div',v.topic||'Main idea','scholi-concept-root'));const nodes=el('div','','scholi-concept-nodes');
+   v.nodes.slice(0,6).forEach(n=>{const card=el('article','','scholi-concept-node');card.append(el('strong',n.label),el('p',n.detail));nodes.append(card);});map.append(nodes);section.append(map);
+  }else return;
+  if(v.notice)section.append(el('p',v.notice,'small'));const ref=bub.querySelector('.scholi-ref-list');if(ref)ref.before(section);else bub.append(section);
+ }
+ function attach(row,j,ask){
+  const bub=row?.querySelector('.bub');if(!bub||!j.reply)return;
+  visual(j.presentation,bub);
+  if(j.visualNote)bub.append(el('p',j.visualNote,'scholi-visual-note small'));
+  const tools=el('div','','scholi-response-actions'),status=el('span','','small');status.setAttribute('role','status');
+  // Copy full plain-text answer, APA references and separately identified further reading.
+  const copyBtn=button('Copy answer',async()=>{try{await copy(copyText(j));status.textContent='Copied answer and references.';}catch{status.textContent='Copy blocked. Select the answer and copy manually.';}});
+  const teams=button('Copy & open Teams',async()=>{
+   // Open synchronously to avoid popup blockers. No message or recipient is embedded in the URL.
+   const pending=copy(copyText(j));
+   root.open('https://teams.microsoft.com/','_blank','noopener,noreferrer');
+   try{await pending;status.textContent='Copied! Paste into your chosen Teams chat or channel.';}catch{status.textContent='Copy blocked. Copy the answer manually before pasting into Teams.';}
+  });
+  tools.append(copyBtn,teams,status);bub.append(tools);
+  if(Array.isArray(j.suggestions)&&j.suggestions.length&&typeof ask==='function'){
+   const section=el('section','','scholi-learning-card scholi-next-questions');section.append(el('h3',j.learning?.language==='filipino'?'Mga susunod na tanong':'Explore further'),el('p',j.learning?.language==='filipino'?'Pumili ng susunod na tanong.':'Continue the conversation with a deeper question.','small'));
+   j.suggestions.slice(0,3).forEach(q=>{if(typeof q==='string'&&q.length<260)section.append(button(q,()=>ask(q)));});bub.append(section);
+  }
+ }
+ root.ScholiResponse={attach,copyText};
+})(typeof self!=='undefined'?self:globalThis);
