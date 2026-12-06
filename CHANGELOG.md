@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.9.0
+- Tagline is now **Your Intelligent Library and Research Companion**; lively learning and research tool cards and animated page headers.
+- New **Smart Discovery & Research** page: AI-powered OPAC, book recommendations, literature review matrix, research quality evaluator.
+- New **Librarian Toolkit**: abstracting, indexing, metadata harvester, DDC classifier, Cutter numbers, MARC 21 (.mrc, MARCXML, .mrk), authority control, metadata quality checker.
+- Chat replies link to the matching tool.
+
+## 3.8.0
+- Renamed to **St. Scholastica's Academy of Marikina - LEARNING RESOURCE CENTER, An Intelligent Bot-Nexus**.
+- Times New Roman across the site and Word/HTML exports.
+- Animated network background with a pause button (`public/scholi-theme.css`, `public/scholi-motion.js`).
+
+## 3.7.0
+- **APA 7th references on General knowledge answers.** Each answer now gets in-text citations, a reference list, supporting sentences, and copy/export buttons (Word, PDF, TXT, Markdown, HTML, RIS, BibTeX). Sources come from Wikipedia, OpenAlex and Crossref; a citation is kept only when the supporting sentence is found in the retrieved text. Only statements with a matching source show a citation.
+- New: `api/references.mjs`, `lib/references.mjs`, `public/scholi-references.js`, `tests/references.test.mjs`. Changed: `public/index.html`, `public/scholi-export.js` (hanging-indent references, readable tables).
+
 ## 3.6.0
 - **Article requests.** New "Request Articles" tab in `public/academic.html`: a learner sends their name, school email, grade/section, what they need and (optionally) their basket sources. `api/requests.mjs` validates it (consent box, email format, optional school-domain limit, hidden-field spam trap, 5 requests per hour per network), stores it in Upstash Redis for 90 days and can email the librarian through Resend. Nothing is sent to learners automatically; the librarian replies by hand.
 - New librarian inbox `public/requests-admin.html` (PIN protected, not linked from the site): filter, notes, status, "Reply by email" with the sources prefilled, delete.

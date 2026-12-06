@@ -9,6 +9,8 @@ api/
   [...path].mjs     main chatbot, catalog search, librarian panel (prebuilt bundle; do not rename)
   gateway.mjs       restores two-part /api addresses (see vercel.json)
   academic.mjs      Study & Research API (DDC, subject help, search, RRL, APA, follow-up)
+  tools.mjs         discovery, research and cataloging tools (discover.html, toolkit.html)
+  references.mjs    APA 7 references for General knowledge answers
   requests.mjs      article requests (learner submit; librarian list/update/delete)
   metadata.mjs, images.mjs, browse.mjs, backup.mjs
 lib/                AI provider, follow-up and library-record helpers
@@ -38,6 +40,7 @@ See `.env.example`. Never put keys in `public/`, frontend code or GitHub.
 | `ADMIN_PIN` | Librarian panel, backups and the request inbox |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared storage (settings, logs, article requests) |
 | `OPENCHEAP_API_KEY`, `OPENCHEAP_MODEL` or `OPENAI_API_KEY`, `OPENAI_MODEL` | AI answers |
+| `OPENALEX_API_KEY` | Optional: free OpenAlex key for a larger daily search allowance |
 | `RESEND_API_KEY`, `LIBRARIAN_EMAIL` | Optional email alert for new article requests |
 | `REQUEST_EMAIL_DOMAINS` | Optional: only accept these learner email domains |
 
