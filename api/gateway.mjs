@@ -3,6 +3,9 @@
  * vercel.json rewrites them here, and this file restores the original address for the main handler.
  */
 import * as main from './[...path].mjs';
+import visuals from '../lib/pilot/visuals.mjs';
+import visualAdmin from '../lib/pilot/visual-admin.mjs';
+import {ask} from '../lib/pilot/ask.mjs';
 export const config = { maxDuration: 60 };
 
 export function restore(request) {
@@ -13,7 +16,19 @@ export function restore(request) {
   url.pathname = `/api/${path}`;
   return new Request(url, request);
 }
-const run = (method) => (request) => main[method](restore(request));
+async function adapt(request, handler) {
+ const headers = new Headers(); let status=200, body='';
+ const req = {method:request.method,headers:Object.fromEntries(request.headers),body:await request.text()};
+ const res={setHeader:(k,v)=>headers.set(k,v),get statusCode(){return status},set statusCode(v){status=v},end:(v)=>{body=v}};
+ await handler(req,res);return new Response(body,{status,headers});
+}
+const run = (method) => async (request) => {
+ const r=restore(request),p=new URL(r.url).pathname;
+ if(p==='/api/ask')return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});
+ if(p==='/api/visuals')return adapt(r,visuals);
+ if(p==='/api/visual-admin')return adapt(r,visualAdmin);
+ return main[method](r);
+};
 export const GET = run('GET');
 export const POST = run('POST');
 export const PUT = run('PUT');
