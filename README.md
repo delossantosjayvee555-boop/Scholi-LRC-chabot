@@ -76,3 +76,10 @@ GET /api/ask reports provider-order configuration only (never credentials). Conf
 - Research candidate cards include an editable literature matrix with formula-safe CSV export; the reader supplies findings, methods and limitations. Local text-to-speech requires a matching installed offline voice.
 - Run `npm ci && npm run build && npm test`. Vercel runs the explicit build command and packages the PDF.js license and assets. No database migrations.
 - Set a fresh OpenAI key in Vercel's Production environment only; never paste it in chat. Configure `OPENAI_MODEL` with an accessible model and `SCHOLI_AI_FALLBACK=on`. Default OpenCheap is preserved. Verify credentials separately; the status route reports configuration, not a live authentication check.
+
+## Deep research and framework canvas (v4.7.0)
+
+- In the chat, type `/deep-research <topic>` for a multi-source brief or `/framework <topic>` for a research framework, or use the two new cards under "Learning and research tools".
+- `POST /api/deep-research` is routed through `api/gateway.mjs` (no extra Vercel function). `GET` reports which optional providers are configured, never the keys.
+- Optional providers: `PERPLEXITY_API_KEY`, `FIRECRAWL_API_KEY`, `APIFY_TOKEN` (Vercel Environment Variables only). Without them the library sources are still used.
+- The framework canvas is `public/framework.html`.

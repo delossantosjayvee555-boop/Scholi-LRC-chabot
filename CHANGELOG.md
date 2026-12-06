@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.7.0 — general knowledge, deep research and framework canvas
+- Questions that cannot be verified against retrieved sources now get a clearly labelled **General knowledge** answer (no invented citations, links or quotes; sensitive topics excluded) instead of "insufficient evidence". Verified, source-linked answers are unchanged and still take priority.
+- New `/deep-research <topic>` chat command and `POST /api/deep-research`: library retrieval plus optional Perplexity, Firecrawl and Apify sources, synthesized into a cited brief. Web items are labelled unverified.
+- New `/framework <topic>` command and `public/framework.html` canvas: variable/concept map with drag, link, rename, keyboard moves, PNG/SVG/JSON export and local draft saving.
+- Faster retrieval: slow providers are dropped after a soft deadline (default 5.5 s) and reported, instead of delaying the whole answer.
+- Brand owl now wears glasses and holds a pointer; it greets every answer. Navy-and-brass polish (`scholi-pro.css`) across the tools pages, unified tool cards, calmer tabs and forms, reduced-motion support.
+- Fix: the librarian panel's "Effective date" field reused the id `rd` (book dialog), so the date was never saved.
+- New tests: `tests/general-deep.test.mjs`.
+
 ## 4.6.0 — evidence and accessibility workspace
 - Private literature matrix and CSV export on discovery results, with human-entered findings only.
 - Local/offline-voice reading controls, retained navy/gold response cards, source labels and institutional routing.

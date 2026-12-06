@@ -11,6 +11,10 @@
       "destination": "/api/gateway?__p=visuals"
     },
     {
+      "source": "/api/deep-research",
+      "destination": "/api/gateway?__p=deep-research"
+    },
+    {
       "source": "/api/visual-admin",
       "destination": "/api/gateway?__p=visual-admin"
     },
