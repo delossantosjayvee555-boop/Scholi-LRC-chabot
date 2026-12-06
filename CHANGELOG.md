@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.1.2 — conversation context correction
+- Keep explicitly named curriculum topics independent of earlier institutional questions, including when asking for a diagram.
+
 ## 4.1.1 — live validation corrections
 - Route natural-language opening and closing time questions to institutional library services.
 - Prioritize the curated ten-class Dewey overview even when an AI provider is configured, with OCLC further reading.

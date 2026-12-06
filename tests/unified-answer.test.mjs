@@ -62,3 +62,14 @@ test('live regression: visual-answer text does not negate the visual pipeline',a
  const a=await answerQuestion({text:'Explain photosynthesis and show me a labeled diagram.'},{retrieveFn:async()=>({sources:[]}),ai:async()=>JSON.stringify({claims:[{text:'Plants use light energy to make sugars.'},{text:"I'm just a chatbot, so I can't draw or show pictures."}]})});
  assert.match(a.reply,/Plants use light/);assert.doesNotMatch(a.reply,/can't draw/);
 });
+
+test('live regression: named science topic switches away from previous library question',async()=>{
+ const history=[{role:'user',content:'What time is the library open?'},{role:'assistant',content:'7 AM'}];
+ const text='Explain photosynthesis and show me a labeled diagram.';
+ const p=prepare({text,history});
+ assert.equal(p.resolved.resolved,false);assert.equal(p.intent.type,'visual');assert.equal(p.visual.topicId,'photosynthesis');
+ const a=await answerQuestion({text,history});
+ assert.match(a.reply,/chloroplast/);
+ const next=prepare({text:'Can you show me a diagram?',history:[{role:'user',content:text},{role:'assistant',content:'Plants make sugars.'}]});
+ assert.equal(next.resolved.resolved,true);assert.equal(next.visual.topicId,'photosynthesis');
+});
