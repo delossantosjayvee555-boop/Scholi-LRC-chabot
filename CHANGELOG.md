@@ -1,5 +1,24 @@
 # Changelog
 
+## 4.1.0 — pilot learning pipeline
+- Route curriculum chat through editable answer pipeline while preserving local catalog and institution routes.
+- Curated starter lessons and verified-source ID/quotation checks; no invented references.
+- Apply original 4.0 visual patch, with conservative license handling, atomic shared daily generation guard and provider-aware cache.
+- Consolidate new routes into existing gateway to avoid extra Vercel functions.
+- New tests cover curriculum, history, license and gateway.
+
+
+## 4.0.0 - Unified learning pipeline, step 1 (visual learning)
+- **Intent and follow-up layer** (`lib/pipeline/intent.mjs`): question type, follow-up resolution ("explain that further", "show me a diagram" use the earlier topic), adaptive answer depth, and a visual-need planner. Library hours, catalog and citation questions never get pictures.
+- **Open-access image retrieval** (`lib/images/*`, `api/visuals.mjs`): Wikimedia Commons, Openverse and NASA by default; Smithsonian and Europeana switch on when `SMITHSONIAN_API_KEY` / `EUROPEANA_API_KEY` are set. Every image must pass license verification (CC0, public domain, CC BY, CC BY-SA, NASA; NC and ND are excluded unless `IMAGE_ALLOW_NC=on`), an HTTPS host allow-list, de-duplication, a school-safety word filter and a relevance score. Attribution, creator, license and source link are always shown.
+- **Original AI diagrams are labelled and optional**: when no verified image fits (or for library-science topics such as Dewey), the learner is offered "Draw a labelled diagram (AI)". The librarian can switch generation off, cap it per day, or enable automatic drawing.
+- **Librarian controls** (`public/visual-admin.html`, `api/visual-admin.mjs`, PIN checked on the server): repositories on/off, limits, reported-image review (keep/remove), usage. Learners can report an image; reports hide it at the threshold.
+- `api/images.mjs` now honours the librarian switch and daily limit.
+- Search metadata is cached for 7 days (image files are never stored). If any provider fails, the text answer is unaffected.
+- `public/scholi-visuals.js` places the figure after the answer's opening block, not at the bottom.
+- The prebuilt chat bundle `api/[...path].mjs` is untouched.
+- Tests: 103 -> 123 (`tests/pipeline.test.mjs`, `tests/images-pipeline.test.mjs`, `tests/visual-api.test.mjs`). Provider tests use fixtures built from each API's documented response shape, not live recordings.
+
 ## 3.9.0
 - Tagline is now **Your Intelligent Library and Research Companion**; lively learning and research tool cards and animated page headers.
 - New **Smart Discovery & Research** page: AI-powered OPAC, book recommendations, literature review matrix, research quality evaluator.
