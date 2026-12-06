@@ -77,3 +77,18 @@ test('teacher comparison fallback uses reviewed OpenStax notes if scholarly resu
   assert.ok(r.references.every(x=>x.url.startsWith('https://openstax.org/')));
   assert.match(r.status,/reviewed teaching notes/);
 });
+
+test('named general knowledge topic overrides unrelated context and requests relevant retrieval', async()=>{
+  const history=[{role:'user',content:'Compare mitosis and meiosis.'},{role:'assistant',content:'Mitosis preserves chromosome number.'}];
+  let plan;
+  const sources=[{id:'S1',title:'Greenhouse effect',url:'https://example.org/greenhouse',type:'wikipedia',text:'The greenhouse effect occurs when atmospheric gases absorb and emit infrared radiation.'}];
+  const r=await answerQuestion({text:'Explain the greenhouse effect, why it matters, and show a diagram.',history},{
+    retrieveFn:async p=>(plan=p,{sources,failed:[]}),
+    ai:async()=>JSON.stringify({claims:[{text:'Atmospheric gases absorb and emit infrared radiation.',source:'S1',quote:sources[0].text}]})
+  });
+  assert.equal(r.resolved.resolved,false);
+  assert.equal(plan.scholar,'greenhouse effect');
+  assert.match(r.reply,/infrared radiation/);
+  assert.match(r.visual.queries[0],/greenhouse effect/i);
+  assert.doesNotMatch(r.visual.queries[0],/mitosis/i);
+});
