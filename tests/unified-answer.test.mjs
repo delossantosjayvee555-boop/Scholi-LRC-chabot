@@ -88,3 +88,10 @@ test('citation evidence rejects unrelated academic paper and conflicting claims'
   assert.equal(checkClaims([{text,source:'S1',quote:'Plants use sunlight to produce sugar.'}],[src])[0].source,null);
  }
 });
+
+test('simple follow-up genuinely shortens the classroom explanation',async()=>{
+ const text='Explain the water cycle and show me a labeled diagram.';
+ const first=await answerQuestion({text});
+ const next=await answerQuestion({text:'Explain that in simpler terms.',history:[{role:'user',content:text},{role:'assistant',content:first.reply}]});
+ assert.ok(next.reply.length<first.reply.length);assert.match(next.reply,/Rain falls/);assert.equal(next.references[0].url,first.references[0].url);
+});

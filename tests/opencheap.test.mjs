@@ -25,7 +25,7 @@ test('indexing and abstracting parses JSON', () => withAI('Here: {"abstract":"ok
   const r = await run(metadata, { action: 'abstract-index', title: 't', abstract: 'some text' });
   assert.equal(r.body.result.abstract, 'ok');
 }));
-test('visual learning returns a safe SVG', () => withAI('```svg\n<svg viewBox="0 0 9 9"><text>Hi</text></svg>\n```', async () => {
+test('visual learning returns a safe SVG', () => withAI(JSON.stringify({title:'Water cycle',layout:'cycle',items:[{label:'Evaporation',detail:'Water becomes vapor.'},{label:'Rain',detail:'Water falls to Earth.'}]} ), async () => {
   const r = await run(images, { prompt: 'water cycle diagram' });
   assert.equal(r.body.mime, 'image/svg+xml');
 }));
@@ -41,4 +41,13 @@ test('unsafe SVG is rejected', () => {
 test('main chatbot reports library knowledge', async () => {
   const j = await (await chat.GET(new Request('http://x/api/health'))).json();
   assert.ok(j.ok && j.cards > 0);
+});
+
+test('structured AI illustration renderer validates content and escapes markup',async()=>{
+ const {renderGeneratedDiagram}=await import('../lib/images/generated-diagram.mjs');
+ const valid={title:'Water cycle',layout:'flow',items:[{label:'Sun',detail:'Warms the water.'},{label:'Clouds',detail:'Water vapor cools.'}]};
+ const svg=renderGeneratedDiagram(JSON.stringify(valid));assert.match(svg,/<svg/);assert.match(svg,/Water cycle/);
+ assert.equal(renderGeneratedDiagram('<svg><script>evil</script></svg>'),null);
+ assert.equal(renderGeneratedDiagram(JSON.stringify({...valid,items:[valid.items[0]]})),null);
+ const escaped=renderGeneratedDiagram(JSON.stringify({...valid,title:'<script>bad</script>'}));assert.doesNotMatch(escaped,/<script>/);assert.match(escaped,/&lt;script&gt;/);
 });

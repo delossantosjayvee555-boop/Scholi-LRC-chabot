@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.1 — live generation and follow-up correction
+- Use validated AI-suggested diagram data rendered by Scholi rather than arbitrary model-generated SVG markup.
+- Provide genuinely shorter source-based explanations on simple-language follow-ups.
+
 ## 4.2.0 — classroom visual and citation quality
 - Original labelled introductory diagrams for photosynthesis, water cycle, solar system, plant cells and Dewey; filter advanced imagery for learners.
 - Source-based classroom notes and direct source links; stronger evidence relevance and claim checks, with encyclopedia/abstract evidence labels.
