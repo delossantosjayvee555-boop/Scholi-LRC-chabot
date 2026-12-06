@@ -46,6 +46,7 @@
    const article=el('article','','scholi-research-record');article.append(el('strong',(i+1)+'. '+r.title),el('p',[r.year||'Year unknown',r.journal,r.evidence,r.provider].filter(Boolean).join(' · '),'small'));
    const doi=safeLink(r.url,'Open DOI / publisher record');if(doi)article.append(doi);
    const oa=safeLink(r.oaUrl,'Open-access landing page (check access)');if(oa){const p=el('p');p.append(oa);article.append(p);}
+   if(r.metadataWarning)article.append(el('p',r.metadataWarning,'small'));
    if(r.reference?.text){const details=el('details');details.append(el('summary','APA 7 reference candidate'));const p=el('p');if(Array.isArray(r.reference.runs))r.reference.runs.forEach(run=>p.append(el(run.i?'em':'span',run.t)));else p.textContent=r.reference.text;details.append(p);article.append(details);}
    box.append(article);
   });

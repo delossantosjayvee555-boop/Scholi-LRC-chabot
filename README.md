@@ -1,4 +1,4 @@
-# Scholi — Grade School Library Assistant (v4.3.0)
+# Scholi — Grade School Library Assistant (v4.3.1)
 
 Library chatbot, catalog, research tools and article-request service for the St. Scholastica's Academy of Marikina Learning Resource Center. Deployed on Vercel.
 
@@ -54,7 +54,7 @@ Learners use **Study & Research → Request Articles**. Requests are kept for 90
 - This bundle does not connect Supabase.
 
 
-## 4.3.0 — learning and research phase
+## 4.3.1 — learning and research phase
 
 - Source-based instructional notes for ten additional topics in mathematics, science, English, computer science, information literacy and Araling Panlipunan; two additional built-in diagrams.
 - Practice quizzes for sixteen topics, with question feedback, scoring and retry of missed questions. Scores live only in the active page, not in school records. Not an official grade or DepEd competency mapping.

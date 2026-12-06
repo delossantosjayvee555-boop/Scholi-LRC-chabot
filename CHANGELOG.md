@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.1 — live validation refinements
+
+- Flag likely affiliation-as-author metadata; leave DOI records visible but withhold automatically formatted citations and synthesis for these records.
+- Require single-study abstract observations to avoid unsupported multi-study comparisons.
+
 ## 4.3.0 — curriculum, self-check practice and research discovery
 - Add ten sourced introductory topics, original fraction and food-chain diagrams, and sixteen local three-question practice activities with explanatory feedback.
 - Add DOI-indexed research discovery, date/relevance filtering, duplicate handling, and abstract-only evidence-checked RRL synthesis without fabricated findings.

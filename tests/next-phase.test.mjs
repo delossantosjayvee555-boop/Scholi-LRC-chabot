@@ -87,5 +87,17 @@ test('gateway returns practice payload without collecting score or learner ident
 test('provider readiness status exposes configuration only, no credentials',async()=>{
  const {GET}=await import('../api/gateway.mjs');
  const r=await GET(new Request('https://example.test/api/gateway?__p=ask'));
- const j=await r.json();assert.equal(j.version,'4.3.0');assert.equal(j.providerVerified,false);assert.equal(typeof j.openAIConfigured,'boolean');assert.ok(Array.isArray(j.providers));assert.deepEqual(Object.keys(j).sort(),['ok','openAIConfigured','providerVerified','providers','version'].sort());
+ const j=await r.json();assert.equal(j.version,'4.3.1');assert.equal(j.providerVerified,false);assert.equal(typeof j.openAIConfigured,'boolean');assert.ok(Array.isArray(j.providers));assert.deepEqual(Object.keys(j).sort(),['ok','openAIConfigured','providerVerified','providers','version'].sort());
+});
+
+test('suspicious affiliation-as-author record is discoverable but excluded from citations and synthesis',async()=>{
+ const text='Parental involvement was associated with academic performance in the sample.';
+ const bad={...rec('Parental involvement and academic performance','10.1234/bad',2022,text),authors:[{name:'Southern de Oro Philippines College, Cagayan de Oro City, Philippines'},{family:'Escol',given:'E.M.'}]};
+ const r=await answerResearch({...plan,synthesis:true},{discover:async()=>({records:[bad],failed:[]}),checkClaims,ai:()=>{throw Error('do not use ambiguous author record')}});
+ assert.equal(r.research.length,1);assert.match(r.research[0].metadataWarning,/affiliation/);assert.equal(r.research[0].reference,undefined);assert.equal(r.research[0].doi,bad.doi);assert.equal(r.references.length,0);
+});
+test('single-source synthesis rejects multi-study claims even if quoted terms overlap',async()=>{
+ const text='Parental involvement was associated with academic performance in the sample.';
+ const r=await answerResearch({...plan,synthesis:true},{discover:async()=>({records:[rec('Parental involvement and academic performance','10.1234/one',2022,text)],failed:[]}),checkClaims,ai:async()=>JSON.stringify({claims:[{text:'In two separate studies, parental involvement was associated with academic performance.',source:'R1',quote:text}]})});
+ assert.equal(r.references.length,0);assert.match(r.reply,/No sufficiently supported synthesis/);
 });
