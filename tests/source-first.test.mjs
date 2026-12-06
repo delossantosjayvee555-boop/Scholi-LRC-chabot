@@ -65,3 +65,15 @@ test('provider records come from actual response fields, with no fabricated abst
     assert.ok(calls.some(x=>x.includes('api.crossref.org')));
   }finally{globalThis.fetch=original;}
 });
+
+test('teacher comparison fallback uses reviewed OpenStax notes if scholarly results are too specialized',async()=>{
+  const r=await answerQuestion({text:'Explain the difference between mitosis and meiosis, with credible sources and a comparison table.',audience:'teacher'},{
+    retrieveFn:async()=>({sources:[],failed:['Wikipedia']}),
+    ai:async()=>JSON.stringify({claims:[]})
+  });
+  assert.match(r.reply,/Comparison at a glance/);
+  assert.match(r.reply,/\| Nuclear divisions \| One \| Two \|/);
+  assert.equal(r.references.length,2);
+  assert.ok(r.references.every(x=>x.url.startsWith('https://openstax.org/')));
+  assert.match(r.status,/reviewed teaching notes/);
+});

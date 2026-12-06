@@ -29,7 +29,7 @@ test('campus answers use scoped callbacks only',async()=>{
 test('unknown or invented citations are dropped; real retrieved phrase linked',async()=>{
  const src={id:'S1',type:'wikipedia',provider:'Wikipedia',title:'Photosynthesis',url:'https://en.wikipedia.org/wiki/Photosynthesis',text:'Plants use sunlight and carbon dioxide to produce sugar.',date:{year:2025,month:1,day:1}};
  const a=await answerQuestion({text:'What is photosynthesis?'},{useClassroom:false,retrieveFn:async()=>({sources:[src]}),ai:async()=>JSON.stringify({claims:[{text:'Plants use sunlight to produce sugar.',source:'S1',quote:'Plants use sunlight and carbon dioxide to produce sugar.'},{text:'Invented claim',source:'S2',quote:'fictitious claim'}]})});
- assert.equal(a.references.length,1);assert.match(a.reply,/Unverified/);assert.equal(a.claims[1].source,null);
+ assert.equal(a.references.length,1);assert.doesNotMatch(a.reply,/Unverified|Invented claim/i);assert.equal(a.claims.length,1);assert.equal(a.claims[0].source,'S1');
  assert.equal(checkClaims([{text:'unsupported',source:'S1',quote:'invented words do not appear here'}],[src])[0].source,null);
 });
 test('license excludes unversioned CC BY, misleading URL, NC, ND and NASA guidelines alone',()=>{
@@ -59,7 +59,7 @@ test('live regression: all ten Dewey classes are answered with AI configured',as
  assert.match(a.references[0].text,/OCLC/);
 });
 test('live regression: visual-answer text does not negate the visual pipeline',async()=>{
- const a=await answerQuestion({text:'Explain photosynthesis and show me a labeled diagram.'},{useClassroom:false,retrieveFn:async()=>({sources:[]}),ai:async()=>JSON.stringify({claims:[{text:'Plants use light energy to make sugars.'},{text:"I'm just a chatbot, so I can't draw or show pictures."}]})});
+ const a=await answerQuestion({text:'Explain photosynthesis and show me a labeled diagram.'},{useClassroom:false,retrieveFn:async()=>({sources:[{id:'S1',type:'wikipedia',title:'Photosynthesis',url:'https://en.wikipedia.org/wiki/Photosynthesis',text:'Plants use light energy to make sugars.'}]}),ai:async()=>JSON.stringify({claims:[{text:'Plants use light energy to make sugars.',source:'S1',quote:'Plants use light energy to make sugars.'},{text:"I'm just a chatbot, so I can't draw or show pictures."}]})});
  assert.match(a.reply,/Plants use light/);assert.doesNotMatch(a.reply,/can't draw/);
 });
 
@@ -76,7 +76,7 @@ test('live regression: named science topic switches away from previous library q
 
 test('source-based classroom answers cite authoritative educational readings',async()=>{
  for(const [question,domain] of [['What is photosynthesis?','openstax.org'],['Explain the water cycle','usgs.gov'],['Describe the solar system','nasa.gov'],['Explain a plant cell','openstax.org']]){
-  const a=await answerQuestion({text:question},{ai:()=>{throw Error('Should use reviewed source notes')}});
+  const a=await answerQuestion({text:question},{retrieveFn:async()=>({sources:[]}),ai:()=>{throw Error('Should use reviewed source notes')}});
   assert.match(a.references[0].url,new RegExp(domain));assert.equal(a.references[0].kind,'educational');
  }
 });

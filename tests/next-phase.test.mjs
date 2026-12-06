@@ -13,7 +13,7 @@ test('ten added source-based lessons respond without AI, with examples and pract
  assert.equal(Object.keys(CURRICULUM).length,10);
  for(const [id,c] of Object.entries(CURRICULUM)){
   const q='Explain '+c.aliases[0];
-  const a=await answerQuestion({text:q},{ai:()=>{throw Error('No AI required')}});
+  const a=await answerQuestion({text:q},{retrieveFn:async()=>({sources:[]}),ai:()=>{throw Error('No AI required')}});
   assert.match(a.reply,/Example:/,id);assert.equal(a.references[0].url,c.source.url);assert.equal(a.practice.questions.length,3,id);
   const next=await answerQuestion({text:'Explain that in simpler terms.',history:[{role:'user',content:q}]});
   assert.equal(next.references[0].url,c.source.url);assert.ok(next.reply.length<a.reply.length,id);

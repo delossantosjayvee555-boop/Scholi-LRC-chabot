@@ -63,7 +63,7 @@ test('pipeline cites only verified statements and survives a database outage', a
   try {
     const d = await R.findReferences({ question: 'What is photosynthesis?', statements: ['Plants make food from light.', 'Plants sleep.'] }, fakeAi);
     assert.equal(d.supported, 1); assert.equal(d.references.length, 1); assert.deepEqual(d.citations[1], []);
-    assert.deepEqual(d.failed, ['OpenAlex', 'Crossref']);
+    assert.deepEqual([...d.failed].sort(), ['Crossref', 'DOAJ', 'ERIC', 'OpenAlex']);
   } finally { globalThis.fetch = real; }
 });
 test('a failed fact check produces no citations', async () => {
