@@ -63,6 +63,8 @@
   /* Answer labels the bot starts structured replies with (English and Filipino). type picks the colour theme. */
   const LABELS = [
     ['General knowledge', 'general', /General knowledge|Pangkalahatang kaalaman/i],
+    ['Learning guide', 'guide', /Learning guide|Gabay sa pag-aaral/i],
+    ['Research guide', 'list', /Research guide|Gabay sa pananaliksik/i],
     ['Library guide', 'guide', /Library guide|Gabay sa aklatan|Gabay sa library/i],
     ['Policy', 'policy', /Policy|Patakaran/i],
     ['Reading list', 'list', /Reading list|Listahan ng babasahin/i],

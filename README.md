@@ -1,4 +1,4 @@
-# Scholi — Grade School Library Assistant (v4.3.1)
+# Scholi — Grade School Library Assistant (v4.6.0)
 
 Library chatbot, catalog, research tools and article-request service for the St. Scholastica's Academy of Marikina Learning Resource Center. Deployed on Vercel.
 
@@ -66,3 +66,13 @@ Learners use **Study & Research → Request Articles**. Requests are kept for 90
 This project uses server-side environment variables. Keep your existing OpenCheap values. To enable OpenAI fallback, set `OPENAI_API_KEY` to a key you own, `OPENAI_MODEL` to a Responses API model available to your key, and `SCHOLI_AI_FALLBACK=on`. Default primary is OpenCheap; optionally set `SCHOLI_AI_PRIMARY=openai` to prefer OpenAI. If OpenAI is the only configured text provider, no fallback opt-in is necessary. Requests use a bounded timeout and output token limit, and `store:false` for OpenAI responses. Provider/API billing and school privacy review are separate from ChatGPT subscriptions. Never commit credentials or share them in a chat. Text API fallback applies to the curriculum chat, research synthesis, academic assistant, references, metadata tools and structured diagrams. The legacy institutional bundle remains unchanged. Raster generation is optional; keep `SCHOLI_IMAGE_PROVIDER=diagram` for the existing structured diagram feature.
 
 GET /api/ask reports provider-order configuration only (never credentials). Configuration is not proof that an upstream key works. Test a non-curated educational request after redeploying. The provider fallback is exercised by mocked provider tests.
+
+
+## 4.4–4.6 — adaptive tutoring, private documents, and evidence workspace
+- Lesson level controls use standard, primary (Grades 1–3), intermediate (Grades 4–6), and challenge presentation. They are not assessed grade records or formal DepEd alignment.
+- Filipino/Taglish introductory lesson variants for 16 familiar topics; other AI answers use the selected preference with existing citation checks. Practice question text remains English. Some bilingual terminology is intentionally retained.
+- Original categories, visuals, reference links, library services, and practice retries remain. Eight topics offer an optional two-question challenge.
+- Private document study: PDF.js runs on the browser and is served locally from pinned npm assets. PDF, TXT, Markdown or pasted text, at most 5 MB, 60 pages, 250,000 characters. Keyword retrieval, opening excerpts, exact locations, private evidence notes and CSV export. No OCR, AI summarization or transfer to a server. Use permitted non-sensitive files only.
+- Research candidate cards include an editable literature matrix with formula-safe CSV export; the reader supplies findings, methods and limitations. Local text-to-speech requires a matching installed offline voice.
+- Run `npm ci && npm run build && npm test`. Vercel runs the explicit build command and packages the PDF.js license and assets. No database migrations.
+- Set a fresh OpenAI key in Vercel's Production environment only; never paste it in chat. Configure `OPENAI_MODEL` with an accessible model and `SCHOLI_AI_FALLBACK=on`. Default OpenCheap is preserved. Verify credentials separately; the status route reports configuration, not a live authentication check.

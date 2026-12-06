@@ -12,15 +12,16 @@
   const intro=el('p','Choose an answer and get an explanation. Your score stays on this page.','small');box.append(intro);
   const area=el('div');box.append(area);bub.append(box);
   const all=data.questions.slice(),source=safeLink(data.source,'Review the learning source');
-  function start(items){
+  function start(items,isChallenge=false){
    let i=0,correct=0,missed=[];
    function draw(){
     area.replaceChildren();
     if(i===items.length){
      area.append(el('p','You got '+correct+' out of '+items.length+' correct.','scholi-score'));
      area.append(el('p',missed.length?'Review the questions you missed or try again.':'Great work! You understood these ideas.','small'));
-     if(missed.length)area.append(button('Practice missed questions',()=>start(missed)));
-     area.append(button('Try all again',()=>start(all)));
+     if(missed.length)area.append(button('Practice missed questions',()=>start(missed,isChallenge)));
+     else if(!isChallenge&&Array.isArray(data.challenge)&&data.challenge.length&&data.challenge.every(validQuestion))area.append(button('Try a harder challenge',()=>start(data.challenge,true)));
+     area.append(button('Try all again',()=>start(isChallenge?data.challenge:all,isChallenge)));
      if(source){const p=el('p');p.append(source);area.append(p);}
      return;
     }
@@ -38,6 +39,25 @@
    draw();
   }
   if(immediate)start(all);else area.append(button('Start 3-question practice',()=>start(all)));
+  if(!immediate&&data.level==='advanced'&&Array.isArray(data.challenge)&&data.challenge.length&&data.challenge.every(validQuestion))area.append(button('Start harder practice',()=>start(data.challenge,true)));
+ }
+ function download(text,name){
+  const url=URL.createObjectURL(new Blob(['\ufeff',text],{type:'text/csv;charset=utf-8'}));
+  const a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ function matrix(records,box){
+  const d=el('details');d.append(el('summary','Build a literature matrix (private notes)'));
+  d.append(el('p','Review the paper yourself. Scholi does not fill in unverified methods, findings or evidence. Notes remain on this page until you export or leave.','small'));
+  const rows=records.slice(0,6).map(r=>({record:r,fields:['','','','','']}));
+  const headers=['Research question','Method / sample','Findings','Limitations','Relevance'];
+  for(const [index,row] of rows.entries()){
+   const a=el('article','','scholi-matrix-row');
+   a.append(el('strong',row.record.title));
+   headers.forEach((header,i)=>{const label=el('label',header);const t=el('textarea');t.rows=2;t.maxLength=1000;t.setAttribute('aria-label',header+' for record '+(index+1));t.oninput=()=>row.fields[i]=t.value;label.append(t);a.append(label);});d.append(a);
+  }
+  const status=el('p','','small');status.setAttribute('role','status');
+  d.append(button('Download literature matrix CSV',async()=>{try{const {csvRows}=await import('/scholi-document-core.mjs');download(csvRows([['Title','Year','DOI / publisher record','Evidence status','Reference candidate or warning',...headers],...rows.map(({record:r,fields})=>[r.title,r.year,r.url,r.evidence,r.reference?.text||r.metadataWarning||'',...fields])]),'scholi-literature-matrix.csv');status.textContent='CSV prepared with your notes.';}catch{status.textContent='Could not prepare the CSV. Try again.';}}),status);
+  box.append(d);
  }
  function research(records,bub){
   if(!Array.isArray(records)||!records.length)return;
@@ -50,8 +70,22 @@
    if(r.reference?.text){const details=el('details');details.append(el('summary','APA 7 reference candidate'));const p=el('p');if(Array.isArray(r.reference.runs))r.reference.runs.forEach(run=>p.append(el(run.i?'em':'span',run.t)));else p.textContent=r.reference.text;details.append(p);article.append(details);}
    box.append(article);
   });
-  box.append(el('p','For a literature matrix: record the question, method, sample, key findings, limitations, and relevance only after reviewing the actual study.','small'));bub.append(box);
+  box.append(el('p','For a literature matrix: record the question, method, sample, key findings, limitations, and relevance only after reviewing the actual study.','small'));matrix(records,box);bub.append(box);
  }
- function attach(row,reply){const bub=row?.querySelector('.bub');if(!bub)return;practice(reply.practice,bub,reply.intent==='practice');research(reply.research,bub);}
- root.ScholiLearning={attach,validQuestion};
+ function stopReading(){if(root.speechSynthesis)root.speechSynthesis.cancel();}
+ function reader(reply,bub,language){
+  if(!root.speechSynthesis||!root.SpeechSynthesisUtterance||!reply.reply||!reply.answerStatus)return;
+  const wrap=el('div','','scholi-study-settings'),status=el('span','','small');status.setAttribute('role','status');
+  const read=button('Read answer aloud',()=>{
+   const lang=language==='filipino'||language==='taglish'?'fil':'en';
+   const voices=root.speechSynthesis.getVoices().filter(v=>v.localService===true);
+   const voice=voices.find(v=>v.lang.toLowerCase().startsWith(lang))||(lang==='fil'?voices.find(v=>v.lang.toLowerCase().startsWith('tl')):null);
+   if(!voice){status.textContent='No matching offline voice is installed on this device.';return;}
+   stopReading();const text=reply.reply.replace(/^#{1,6}\s+/gm,'').replace(/^>\s*/gm,'').replace(/[*`]/g,'').slice(0,6000);
+   const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;u.rate=.93;u.onend=()=>status.textContent='Reading finished.';u.onerror=()=>status.textContent='Reading stopped or unavailable.';status.textContent='Reading with a local voice…';root.speechSynthesis.speak(u);
+  });
+  wrap.append(read,button('Stop reading',()=>{stopReading();status.textContent='Reading stopped.';}),status);bub.append(wrap);
+ }
+ function attach(row,reply,language='english'){const bub=row?.querySelector('.bub');if(!bub)return;practice(reply.practice,bub,reply.intent==='practice');research(reply.research,bub);reader(reply,bub,reply.learning?.language||language);}
+ root.ScholiLearning={attach,validQuestion,stopReading};
 })(typeof self!=='undefined'?self:globalThis);

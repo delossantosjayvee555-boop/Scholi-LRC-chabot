@@ -5,3 +5,12 @@
 .scholi-quiz-feedback{font-weight:600;color:#17314b}.scholi-score{font-size:1.12em;font-weight:700}
 .scholi-research-record{border-top:1px solid #cbd5e1;padding:10px 0}.scholi-learning-card a{color:#174f90;text-decoration:underline}
 .scholi-learning-card button:focus-visible,.scholi-learning-card a:focus-visible{outline:3px solid #c28b11;outline-offset:3px}
+/* Same navy, gold and teal visual language; isolated from institutional elements. */
+.scholi-study-settings{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;font-size:.82rem}
+.scholi-study-settings label{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-weight:600}
+.scholi-study-settings select{font:inherit;color:#17314b;padding:5px 7px;border:1px solid #b9cadc;border-radius:8px;background:#fff;max-width:100%}
+.scholi-study-settings a{color:#174f90;text-decoration:underline}
+.document-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1000px;margin:18px auto 60px;padding:0 16px}
+.document-workspace .pane{animation:none}.document-workspace button:focus-visible,.document-workspace input:focus-visible,.document-workspace textarea:focus-visible{outline:3px solid #c28b11;outline-offset:3px}
+.scholi-matrix-row{padding:10px 0;border-top:1px solid #cbd5e1}.scholi-matrix-row label{display:block;font-weight:600;font-size:.85rem;margin:5px 0}
+.scholi-matrix-row textarea{display:block;max-width:100%;width:100%;box-sizing:border-box;font:inherit;padding:7px;border:1px solid #b9cadc;border-radius:8px}

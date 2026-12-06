@@ -303,6 +303,11 @@ body.chatting #hero{max-height:0}
     <div id="log" role="log" aria-live="polite" aria-label="Conversation with Scholi"></div>
     <div id="dock">
       <div id="quick" aria-label="Quick replies"></div>
+      <div class="scholi-study-settings" aria-label="Learning preferences">
+        <label for="study-level">Lesson level <select id="study-level"><option value="standard">Standard</option><option value="primary">Grades 1–3</option><option value="intermediate">Grades 4–6</option><option value="advanced">Challenge</option></select></label>
+        <label for="study-language">Language <select id="study-language"><option value="english">English</option><option value="filipino">Filipino</option><option value="taglish">Taglish</option></select></label>
+        <a href="/documents.html">📄 Private document study</a>
+      </div>
       <form id="f" autocomplete="off">
         <label for="q" style="position:absolute;left:-9999px">Type your question</label>
         <input id="q" maxlength="500" placeholder="Type your question here..." enterkeyhint="send">
@@ -600,7 +605,7 @@ async function send(text, already) {
   const typing = addBot('<span class="typing" aria-label="Scholi is typing"><i></i><i></i><i></i></span>');
   try {
     const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
-    let res; try { res = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-8), audience: AUD }), signal: ac.signal }); } finally { clearTimeout(to); }
+    let res; try { res = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-8), audience: AUD, learning: {level: $("study-level").value, language: $("study-language").value} }), signal: ac.signal }); } finally { clearTimeout(to); }
     let j = {}; try { j = await res.json(); } catch (e) { }
     typing.remove();
     if (!res.ok || !j.reply) { msgs.pop(); const wait = res.status === 429; const rr = addBot("<p>" + esc(j.message || "Scholi cannot answer right now.") + "</p>" + (j.error === "unavailable" || !j.message ? contactHtml() : "")); if (!wait && res.status !== 400) retryBtn(rr, text); }
@@ -621,7 +626,7 @@ async function send(text, already) {
       if (j.consulted?.length) {const d=document.createElement("details");const h=document.createElement("summary");h.textContent="Further reading / retrieved materials";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
       if (!j.answerStatus && window.ScholiRefs) ScholiRefs.attach(row, text);
       if (window.ScholiVisuals && j.intent !== "practice" && !j.research?.length) ScholiVisuals.attach(row, text, msgs.slice(0,-2), AUD);
-      if (window.ScholiLearning) ScholiLearning.attach(row, j);
+      if (window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
       if (window.ScholiCompanion) ScholiCompanion.attach(row, text);
       addFeedback(row, j.intent || "", text);
       if (j.chips && j.chips.length) { const cr = chipRow(j.chips.map((c) => ({ label: c.label, alt: true, run: () => ask(c.q) }))); cr.classList.add("next"); row.querySelector(".bub").appendChild(cr); scroll(); }
@@ -670,7 +675,7 @@ function starters(kind) {
   addBot("<p>" + (kind === "learner" ? "Super! 🎉 Here are some things kids like to ask. Tap one, or type your own question in English, Filipino or Taglish." : "Thank you. Here are common questions from " + label + "s. Tap one, or type your own.") + "</p>", chipRow(list.map((q) => ({ label: q, alt: true, run: () => ask(q) }))));
 }
 function welcome() {
-  $("log").innerHTML = ""; msgs = []; AUD = "";
+  $("log").innerHTML = ""; msgs = []; AUD = ""; $("study-level").value="standard"; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
   addBot("<p>Hello! I am <b>Scholi</b>, the library owl. 🦉 I can help you find books, explain library rules, and answer questions about the GS Library.</p><p>Please do not tell me your name or other personal details. Who am I talking to today?</p>",
     chipRow([["learner", "I'm a learner"], ["teacher", "I'm a teacher"], ["parent", "I'm a parent"]].map(([k, l]) => ({ label: l, run: () => { addMe(l); starters(k); } }))));
 }

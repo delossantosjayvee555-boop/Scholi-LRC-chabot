@@ -87,7 +87,7 @@ test('gateway returns practice payload without collecting score or learner ident
 test('provider readiness status exposes configuration only, no credentials',async()=>{
  const {GET}=await import('../api/gateway.mjs');
  const r=await GET(new Request('https://example.test/api/gateway?__p=ask'));
- const j=await r.json();assert.equal(j.version,'4.3.1');assert.equal(j.providerVerified,false);assert.equal(typeof j.openAIConfigured,'boolean');assert.ok(Array.isArray(j.providers));assert.deepEqual(Object.keys(j).sort(),['ok','openAIConfigured','providerVerified','providers','version'].sort());
+ const j=await r.json();assert.equal(j.version,'4.6.0');assert.equal(j.providerVerified,false);assert.equal(typeof j.openAIConfigured,'boolean');assert.ok(Array.isArray(j.providers));assert.deepEqual(Object.keys(j).sort(),['ok','openAIConfigured','providerVerified','providers','version'].sort());
 });
 
 test('suspicious affiliation-as-author record is discoverable but excluded from citations and synthesis',async()=>{

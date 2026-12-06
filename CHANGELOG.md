@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.6.0 — evidence and accessibility workspace
+- Private literature matrix and CSV export on discovery results, with human-entered findings only.
+- Local/offline-voice reading controls, retained navy/gold response cards, source labels and institutional routing.
+
+## 4.5.0 — document intelligence
+- Same-origin pinned PDF.js text extraction, local text/Markdown inputs, bounded keyword retrieval, page/paragraph excerpts and evidence-note CSV.
+- Documents and notes stay in the browser; scanned PDFs and full AI document analysis are not supported.
+
+## 4.4.0 — adaptive learning
+- Optional level and language preferences, introductory Filipino variants with bilingual terminology, curated explanations and optional challenge quizzes.
+- Restored categorized learning and research responses using the established answer renderer.
+
 ## 4.3.1 — live validation refinements
 
 - Flag likely affiliation-as-author metadata; leave DOI records visible but withhold automatically formatted citations and synthesis for these records.
