@@ -1,6 +1,6 @@
-# Scholi — Grade School Library Assistant (v4.6.0)
+# Scholi — a school academic intelligence and digital learning ecosystem. (v4.6.0)
 
-Library chatbot, catalog, research tools and article-request service for the St. Scholastica's Academy of Marikina Learning Resource Center. Deployed on Vercel.
+An integrated digital learning, research, and library ecosystem designed to make knowledge more accessible, interactive, discoverable, and useful across different levels of education.. Deployed on Vercel.
 
 ## Repository layout
 
