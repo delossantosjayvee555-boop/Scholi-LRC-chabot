@@ -61,3 +61,8 @@ test('provider outage properly releases the active lease',async()=>{
  let release=0;const r=await writing(req({action:'summarize',text:reference,consent:true}),{configured:()=>true,ai:async()=>{throw new Error('secret token');},admission:async()=>({ok:true,release:()=>release++})});
  assert.equal(r.status,503);assert.equal(release,1);assert.doesNotMatch(await r.text(),/secret/);
 });
+
+test('literature with suspicious author affiliation is flagged, not silently formatted as a verified citation',async()=>{
+ const r=await literatureEvidence('parental involvement academic performance',{discover:async()=>({records:[{title:'Parental involvement and academic performance',doi:'10.1234/affiliation',authors:[{name:'Example University, Philippines'},{name:'Example University, Philippines'}],year:2025,provider:'Crossref',text:'Further research should investigate this association.'}],failed:[]})});
+ assert.match(r.sources[0].metadataWarning,/affiliation/);assert.equal(r.sources[0].reference,'');
+});
