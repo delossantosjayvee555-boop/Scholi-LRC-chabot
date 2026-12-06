@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {answerQuestion} from '../lib/pipeline/answer.mjs';
+import {answerQuestion,searchPlan} from '../lib/pipeline/answer.mjs';
 import {suppliedChart,evidenceChart,enrichAnswer} from '../lib/pipeline/presentation.mjs';
 import '../public/scholi-response.js';
 import '../public/scholi-learning.js';
@@ -42,4 +42,14 @@ test('read aloud prefers a matching local female-named voice, gracefully falls b
  assert.equal(globalThis.ScholiLearning.chooseVoice(voices,'en').name,'Samantha');
  assert.equal(globalThis.ScholiLearning.chooseVoice(voices,'fil'),null);
  assert.equal(globalThis.ScholiLearning.chooseVoice(voices.slice(0,1),'en').name,'David');
+});
+
+test('formatting instructions never pollute general knowledge retrieval',()=>{
+ assert.equal(searchPlan('Explain the greenhouse effect in detail with a diagram and a summary table.').scholar,'greenhouse effect');
+ assert.equal(searchPlan('Explain photosynthesis with a labelled diagram and a comprehensive summary').scholar,'photosynthesis');
+});
+test('source-only fallback supports a requested diagram and table after failed synthesis',async()=>{
+ const text='The greenhouse effect occurs when atmospheric gases absorb infrared radiation. The greenhouse effect influences the temperature of the surface of Earth. The greenhouse effect is caused by the absorption and emission of infrared radiation by certain gases.';
+ const r=await answerQuestion({text:'Explain the greenhouse effect in detail with a diagram and a summary table.'},{useClassroom:false,retrieveFn:async()=>({sources:[{id:'S1',title:'Greenhouse effect',type:'wikipedia',url:'https://en.wikipedia.org/wiki/Greenhouse_effect',text}]}),ai:async()=>JSON.stringify({claims:[]})});
+ assert.equal(r.references.length,1);assert.match(r.reply,/Summary table/);assert.equal(r.presentation.kind,'diagram');assert.equal(r.claims.length,3);
 });
