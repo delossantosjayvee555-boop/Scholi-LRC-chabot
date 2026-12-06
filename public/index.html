@@ -363,6 +363,7 @@ body.chatting #hero{max-height:0}
 <script src="/scholi-export.js"></script>
 <script src="/scholi-references.js"></script>
 <script src="/scholi-companion.js"></script>
+<script src="/scholi-visuals.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -596,8 +597,8 @@ async function send(text, already) {
   msgs.push({ role: "user", content: text }); busy = true; $("send").disabled = true;
   const typing = addBot('<span class="typing" aria-label="Scholi is typing"><i></i><i></i><i></i></span>');
   try {
-    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 30000);
-    let res; try { res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-8), audience: AUD }), signal: ac.signal }); } finally { clearTimeout(to); }
+    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
+    let res; try { res = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-8), audience: AUD }), signal: ac.signal }); } finally { clearTimeout(to); }
     let j = {}; try { j = await res.json(); } catch (e) { }
     typing.remove();
     if (!res.ok || !j.reply) { msgs.pop(); const wait = res.status === 429; const rr = addBot("<p>" + esc(j.message || "Scholi cannot answer right now.") + "</p>" + (j.error === "unavailable" || !j.message ? contactHtml() : "")); if (!wait && res.status !== 400) retryBtn(rr, text); }
@@ -613,7 +614,11 @@ async function send(text, already) {
       if (j.sources && j.sources.length && !/^\s*(Source|Pinagkunan):/m.test(j.reply)) row.querySelector(".bub").insertAdjacentHTML("beforeend", '<span class="src">Source: ' + j.sources.map(esc).join(" · ") + "</span>");
       if (j.book && CFG.catalog_url && /^https?:\/\//.test(CFG.catalog_url)) { const cat = document.createElement("div"); cat.className = "chips"; cat.innerHTML = '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(CFG.catalog_url.replace("{q}", encodeURIComponent(text))) + '">Check the library catalog</a>'; row.querySelector(".bub").appendChild(cat); }
       if (j.books && j.books.items) row.querySelector(".bub").appendChild(renderBooks(j.books, text));
-      if (window.ScholiRefs) ScholiRefs.attach(row, text);
+      if (j.answerStatus) { const st=document.createElement("p");st.className="small";st.textContent=j.answerStatus;row.querySelector(".bub").append(st); }
+      if (j.references?.length) {const box=document.createElement("div");box.className="small";const h=document.createElement("strong");h.textContent="References (APA 7)";box.append(h);for(const r of j.references){const p=document.createElement("p");p.textContent=r.text;box.append(p);}row.querySelector(".bub").append(box);}
+      if (j.consulted?.length) {const d=document.createElement("details");const h=document.createElement("summary");h.textContent="Further reading / retrieved materials";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
+      if (!j.answerStatus && window.ScholiRefs) ScholiRefs.attach(row, text);
+      if (window.ScholiVisuals) ScholiVisuals.attach(row, text, msgs.slice(0,-2));
       if (window.ScholiCompanion) ScholiCompanion.attach(row, text);
       addFeedback(row, j.intent || "", text);
       if (j.chips && j.chips.length) { const cr = chipRow(j.chips.map((c) => ({ label: c.label, alt: true, run: () => ask(c.q) }))); cr.classList.add("next"); row.querySelector(".bub").appendChild(cr); scroll(); }

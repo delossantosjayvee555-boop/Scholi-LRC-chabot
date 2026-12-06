@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Scholi visuals - librarian</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 14px;color:#0f172a}label{display:block;margin:10px 0}input[type=number]{width:90px}button{padding:8px 14px;border-radius:8px;border:0;background:#1d4ed8;color:#fff;cursor:pointer}.card{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:12px 0}img{max-width:200px}.row{display:flex;gap:8px;flex-wrap:wrap}</style></head><body>
+<h1>Scholi visuals</h1><p>Librarian controls. The PIN is checked by the server on every action.</p>
+<div class="card"><label>Librarian PIN <input id="pin" type="password" autocomplete="off"></label><button id="go">Open</button> <span id="msg" role="status"></span></div>
+<div id="panel" hidden>
+<div class="card"><h2>Settings</h2>
+<label><input type="checkbox" id="retr"> Retrieve open-access images</label>
+<label><input type="checkbox" id="gen"> Allow AI diagrams</label>
+<label><input type="checkbox" id="auto"> Draw an AI diagram automatically when no image is found (uses credits)</label>
+<label>Images per answer <input type="number" id="max" min="1" max="3"></label>
+<label>AI diagrams per day <input type="number" id="lim" min="0" max="5000"></label>
+<label>Reports before an image is hidden <input type="number" id="rep" min="1" max="20"></label>
+<fieldset><legend>Repositories</legend><label><input type="checkbox" data-p="wikimedia"> Wikimedia Commons</label><label><input type="checkbox" data-p="openverse"> Openverse</label><label><input type="checkbox" data-p="nasa"> NASA</label><label><input type="checkbox" data-p="smithsonian"> Smithsonian (needs SMITHSONIAN_API_KEY)</label><label><input type="checkbox" data-p="europeana"> Europeana (needs EUROPEANA_API_KEY)</label></fieldset>
+<button id="save">Save settings</button> <span id="saved" role="status"></span></div>
+<div class="card"><h2>Today</h2><pre id="use">…</pre></div>
+<div class="card"><h2>Reported images</h2><div id="queue">None.</div></div></div>
+<script>
+const $=i=>document.getElementById(i);let PIN='';
+const call=async(b)=>{const r=await fetch('/api/visual-admin',{method:'POST',headers:{'content-type':'application/json','x-admin-pin':PIN},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j};
+const ps=()=>[...document.querySelectorAll('[data-p]')];
+function fill(s){$('retr').checked=s.retrievalEnabled;$('gen').checked=s.generationEnabled;$('auto').checked=s.autoGenerate;$('max').value=s.maxImagesPerAnswer;$('lim').value=s.dailyGenerationLimit;$('rep').value=s.reportsToHide;ps().forEach(c=>c.checked=!s.disabledProviders.includes(c.dataset.p))}
+async function queue(){const q=(await call({action:'queue'})).queue;const box=$('queue');box.textContent='';if(!q.length){box.textContent='None.';return}
+q.forEach(it=>{const d=document.createElement('div');d.className='card';const r=it.record;if(r&&/^https:\/\//.test(r.image_url)){const i=document.createElement('img');i.src=r.image_url;i.alt=r.title;i.referrerPolicy='no-referrer';d.appendChild(i)}
+const t=document.createElement('p');t.textContent=(r?r.title+' - '+r.license+' - '+r.source_repository:it.image_id)+' | reports: '+it.reports+' | '+it.reason;d.appendChild(t);
+const row=document.createElement('div');row.className='row';['approve','reject'].forEach(k=>{const b=document.createElement('button');b.textContent=k==='approve'?'Keep':'Remove';b.onclick=async()=>{await call({action:'review',image_id:it.image_id,decision:k});queue()};row.appendChild(b)});d.appendChild(row);box.appendChild(d)})}
+$('go').onclick=async()=>{PIN=$('pin').value;try{const g=await call({action:'get'});fill(g.settings);$('panel').hidden=false;$('msg').textContent=g.persistent?'':'Shared database is not connected: changes may reset.';$('use').textContent=JSON.stringify((await call({action:'usage'})).usage,null,1);queue()}catch(e){$('msg').textContent=e.message}};
+$('save').onclick=async()=>{try{const s={retrievalEnabled:$('retr').checked,generationEnabled:$('gen').checked,autoGenerate:$('auto').checked,maxImagesPerAnswer:+$('max').value,dailyGenerationLimit:+$('lim').value,reportsToHide:+$('rep').value,disabledProviders:ps().filter(c=>!c.checked).map(c=>c.dataset.p)};fill((await call({action:'save',settings:s})).settings);$('saved').textContent='Saved.'}catch(e){$('saved').textContent=e.message}};
+</script></body></html>
