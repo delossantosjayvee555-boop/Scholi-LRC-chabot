@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.1.1 — live validation corrections
+- Route natural-language opening and closing time questions to institutional library services.
+- Prioritize the curated ten-class Dewey overview even when an AI provider is configured, with OCLC further reading.
+- Stop the text model from claiming that the separate working visual pipeline cannot display pictures.
+
 ## 4.1.0 — pilot learning pipeline
 - Route curriculum chat through editable answer pipeline while preserving local catalog and institution routes.
 - Curated starter lessons and verified-source ID/quotation checks; no invented references.

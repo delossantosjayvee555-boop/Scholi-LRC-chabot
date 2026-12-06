@@ -45,3 +45,20 @@ test('new gateway endpoint answers curriculum without legacy bundle',async()=>{
  const r=await POST(new Request('https://example.test/api/gateway?__p=ask',{method:'POST',body:JSON.stringify({messages:[{role:'user',content:'What is photosynthesis?'}]})}));
  assert.equal(r.status,200);const j=await r.json();assert.match(j.reply,/chloroplast/);
 });
+
+test('live regression: natural opening and closing questions route to institutional data',async()=>{
+ for (const text of ['What time is the library open?','When does the library close?','What time will your library open?','When do you open?']) {
+  assert.equal(prepare({text}).intent.type,'library_info',text);
+  const a=await answerQuestion({text},{schoolSearch:async()=>[{title:'Hours',content:'7 AM to 4:30 PM'}],ai:()=>{throw Error('Not an AI question');}});
+  assert.match(a.reply,/7 AM/);
+ }
+});
+test('live regression: all ten Dewey classes are answered with AI configured',async()=>{
+ const a=await answerQuestion({text:'What are the ten main classes of the Dewey Decimal Classification system?'},{ai:()=>{throw Error('Should use curated lesson');},retrieveFn:()=>{throw Error('Should not retrieve');}});
+ for(let i=0;i<10;i++)assert.match(a.reply,new RegExp('(?:^|\\n)'+i+'00 —'));
+ assert.match(a.references[0].text,/OCLC/);
+});
+test('live regression: visual-answer text does not negate the visual pipeline',async()=>{
+ const a=await answerQuestion({text:'Explain photosynthesis and show me a labeled diagram.'},{retrieveFn:async()=>({sources:[]}),ai:async()=>JSON.stringify({claims:[{text:'Plants use light energy to make sugars.'},{text:"I'm just a chatbot, so I can't draw or show pictures."}]})});
+ assert.match(a.reply,/Plants use light/);assert.doesNotMatch(a.reply,/can't draw/);
+});
