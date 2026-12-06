@@ -2,6 +2,21 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/api/:first/:rest*", "destination": "/api/gateway?__p=:first/:rest*" }
+    {
+      "source": "/api/ask",
+      "destination": "/api/gateway?__p=ask"
+    },
+    {
+      "source": "/api/visuals",
+      "destination": "/api/gateway?__p=visuals"
+    },
+    {
+      "source": "/api/visual-admin",
+      "destination": "/api/gateway?__p=visual-admin"
+    },
+    {
+      "source": "/api/:first/:rest*",
+      "destination": "/api/gateway?__p=:first/:rest*"
+    }
   ]
 }
