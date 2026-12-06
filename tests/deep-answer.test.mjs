@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {selectEvidence,answerQuestion} from '../lib/pipeline/answer.mjs';
+import {selectEvidence,answerQuestion,evidencePassages,resolveClaimPassages,checkClaims,searchPlan} from '../lib/pipeline/answer.mjs';
 import {institutionalSearch,europePmcSearch,buildReferenceList} from '../lib/references.mjs';
 import {planVisual} from '../lib/pipeline/intent.mjs';
 import {enrichAnswer} from '../lib/pipeline/presentation.mjs';
@@ -51,3 +51,13 @@ test('a complex comparison can receive a visual without the word diagram; short 
 });
 
 test('known complex science topics seek open licensed visual aids automatically',()=>{assert.equal(planVisual('Explain the greenhouse effect in detail').needed,true);assert.equal(planVisual('Compare mitosis and meiosis').needed,true);});
+
+test('stable passage identifiers resolve verbatim evidence, and reject forged or mismatched passage IDs',()=>{
+ const sources=[{id:'S1',title:'Photosynthesis',type:'educational',text:'Plants make sugars using energy from sunlight and carbon dioxide. Chlorophyll captures sunlight through light-dependent reactions.'}];
+ const passages=evidencePassages(sources);
+ assert.equal(passages[0].passages.length,2);
+ const resolved=resolveClaimPassages([{text:'Plants make sugars using energy from sunlight.',source:'S1',passage:'S1.P1'},{text:'Chlorophyll captures sunlight.',source:'S1',passage:'S2.P1'},{text:'Plants make sugars from 999 grams of carbon dioxide.',source:'S1',passage:'S1.P1'}],passages);
+ const verified=checkClaims(resolved,sources);
+ assert.equal(verified[0].source,'S1');assert.equal(verified[1].source,null);assert.equal(verified[2].source,null);
+ assert.equal(searchPlan('Explain photosynthesis in depth, including its process, importance, and examples.').scholar,'photosynthesis');
+});
