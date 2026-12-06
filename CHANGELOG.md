@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.0 — curriculum, self-check practice and research discovery
+- Add ten sourced introductory topics, original fraction and food-chain diagrams, and sixteen local three-question practice activities with explanatory feedback.
+- Add DOI-indexed research discovery, date/relevance filtering, duplicate handling, and abstract-only evidence-checked RRL synthesis without fabricated findings.
+- Route the editable AI tools through a bounded, opt-in OpenAI fallback while retaining OpenCheap as the default and existing visual generation.
+- Preserve institutional library routes, previous diagrams and source validation.
+
 ## 4.2.1 — live generation and follow-up correction
 - Use validated AI-suggested diagram data rendered by Scholi rather than arbitrary model-generated SVG markup.
 - Provide genuinely shorter source-based explanations on simple-language follow-ups.

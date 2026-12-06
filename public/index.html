@@ -364,6 +364,8 @@ body.chatting #hero{max-height:0}
 <script src="/scholi-references.js"></script>
 <script src="/scholi-companion.js"></script>
 <script src="/scholi-visuals.js"></script>
+<script src="/scholi-learning.js"></script>
+<link rel="stylesheet" href="/scholi-learning.css">
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -618,7 +620,8 @@ async function send(text, already) {
       if (j.references?.length) {const box=document.createElement("div");box.className="small";const h=document.createElement("strong");h.textContent="References (APA 7 style)";box.append(h);for(const r of j.references){const p=document.createElement("p");if(Array.isArray(r.runs)){for(const run of r.runs){const n=document.createElement(run.i?"em":"span");n.textContent=run.t;p.append(n);}}else p.textContent=r.text;if(r.kind){const n=document.createElement("small");n.textContent=" · "+({educational:"Educational source",encyclopedia:"Encyclopedia background",scholarly:"Scholarly reference (abstract evidence)"}[r.kind]||"Reference");p.append(n);}if(typeof r.url==="string"&&/^https:\/\//i.test(r.url)){const a=document.createElement("a");a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · Open source";p.append(a);}box.append(p);}row.querySelector(".bub").append(box);}
       if (j.consulted?.length) {const d=document.createElement("details");const h=document.createElement("summary");h.textContent="Further reading / retrieved materials";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
       if (!j.answerStatus && window.ScholiRefs) ScholiRefs.attach(row, text);
-      if (window.ScholiVisuals) ScholiVisuals.attach(row, text, msgs.slice(0,-2), AUD);
+      if (window.ScholiVisuals && j.intent !== "practice" && !j.research?.length) ScholiVisuals.attach(row, text, msgs.slice(0,-2), AUD);
+      if (window.ScholiLearning) ScholiLearning.attach(row, j);
       if (window.ScholiCompanion) ScholiCompanion.attach(row, text);
       addFeedback(row, j.intent || "", text);
       if (j.chips && j.chips.length) { const cr = chipRow(j.chips.map((c) => ({ label: c.label, alt: true, run: () => ask(c.q) }))); cr.classList.add("next"); row.querySelector(".bub").appendChild(cr); scroll(); }

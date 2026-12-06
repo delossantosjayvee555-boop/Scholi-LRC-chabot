@@ -1,5 +1,6 @@
 /** Scholi educational image generation. Requires OPENAI_API_KEY. */
-import { hasOpenCheap, openCheapChat } from '../lib/ai.mjs';
+import { hasAI } from '../lib/ai.mjs';
+import { aiText } from '../lib/ai-text.mjs';
 import {generationStatus} from '../lib/images/capability.mjs';
 import {renderGeneratedDiagram} from '../lib/images/generated-diagram.mjs';
 import { getSettings, reserveGeneration } from '../lib/images/store.mjs';
@@ -32,7 +33,7 @@ export function safeSvg(raw){
  return s;
 }
 async function drawSvg(composed,size){
- const raw=await openCheapChat('Create a concise factual classroom diagram as JSON only. Schema: {"title":"short title","layout":"flow|cycle|groups","items":[{"label":"short label, max 23 characters","detail":"short explanation, max 90 characters"}]}. Give 2 to 6 items, no markdown, no HTML, no SVG, no links. Use flow for ordered processes, cycle for repeating processes, groups for related concepts. Use familiar vocabulary appropriate to the requested grade. Avoid speculative data and inappropriate content. Keep every detail simple and directly relevant.',[{role:'user',content:composed}],{maxTokens:1000,timeout:40000});
+ const raw=await aiText('Create a concise factual classroom diagram as JSON only. Schema: {"title":"short title","layout":"flow|cycle|groups","items":[{"label":"short label, max 23 characters","detail":"short explanation, max 90 characters"}]}. Give 2 to 6 items, no markdown, no HTML, no SVG, no links. Use flow for ordered processes, cycle for repeating processes, groups for related concepts. Use familiar vocabulary appropriate to the requested grade. Avoid speculative data and inappropriate content. Keep every detail simple and directly relevant.',composed,{maxTokens:1000,timeout:40000});
  return renderGeneratedDiagram(raw);
 }
 const buckets=new Map();
@@ -43,13 +44,13 @@ export default async function handler(req,res){
  if(req.method==='GET')return send(res,200,{ok:true,...await generationStatus()});
  if(req.method!=='POST'){res.setHeader('allow','GET, POST');return send(res,405,{ok:false,error:'Use POST.'});}
  if(limited(req))return send(res,429,{ok:false,error:'Image generation limit reached. Please wait one minute before trying again.'});
- if(!process.env.OPENAI_API_KEY&&!hasOpenCheap())return send(res,503,{ok:false,error:'AI illustration is not configured by the librarian.'});
+ if(!process.env.OPENAI_API_KEY&&!hasAI())return send(res,503,{ok:false,error:'AI illustration is not configured by the librarian.'});
  let body=req.body;if(typeof body==='string'){try{body=JSON.parse(body)}catch{return send(res,400,{ok:false,error:'Invalid JSON.'})}}
  const prompt=clean(body?.prompt);if(prompt.length<8)return send(res,400,{ok:false,error:'Please describe the educational image you want.'});
  {const st=await getSettings();if(!st.generationEnabled)return send(res,403,{ok:false,error:'AI illustration is switched off by the librarian.'});const readiness=await generationStatus(st);if(!readiness.available&&readiness.reason!=='daily-limit')return send(res,503,{ok:false,error:'AI illustration is not ready; the librarian must check its provider and shared usage settings.'});if(!await reserveGeneration(st.dailyGenerationLimit))return send(res,429,{ok:false,error:'The daily limit was reached or generation accounting is unavailable.'})}
  const grade=clean(body?.grade||'Grade School',80),style=clean(body?.style||'clear educational illustration',120),ratio=['1024x1024','1536x1024','1024x1536'].includes(body?.size)?body.size:'1024x1024';
  const composed=`Create an original, age-appropriate educational visual for ${grade} learners. Visual style: ${style}. Topic and required content: ${prompt}. Make the visual clear, accurate, inclusive, uncluttered, and suitable for classroom learning. Use readable labels only when necessary. Do not invent factual data, citations, logos, or school insignia.`;
- if(!process.env.OPENAI_API_KEY){try{const svg=await drawSvg(composed,ratio);if(!svg)return send(res,502,{ok:false,error:'The diagram came back incomplete. Try again or ask for a simpler diagram.'});return send(res,200,{ok:true,mime:'image/svg+xml',image_data:Buffer.from(svg).toString('base64'),revised_prompt:composed,notice:'AI-suggested content rendered in Scholi’s classroom diagram layout. Verify labels and factual details before classroom use.'})}catch(e){return send(res,e.status===429?429:502,{ok:false,error:'The diagram provider could not complete the request. Please try later.'})}}
+ if(hasAI()&&process.env.SCHOLI_IMAGE_PROVIDER!=='openai'){try{const svg=await drawSvg(composed,ratio);if(!svg)return send(res,502,{ok:false,error:'The diagram came back incomplete. Try again or ask for a simpler diagram.'});return send(res,200,{ok:true,mime:'image/svg+xml',image_data:Buffer.from(svg).toString('base64'),revised_prompt:composed,notice:'AI-suggested content rendered in Scholi’s classroom diagram layout. Verify labels and factual details before classroom use.'})}catch(e){return send(res,e.status===429?429:502,{ok:false,error:'The diagram provider could not complete the request. Please try later.'})}}
  try{const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'content-type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_IMAGE_MODEL||'gpt-image-1',prompt:composed,size:ratio,n:1,quality:'medium'}) ,signal:AbortSignal.timeout(52000)});const j=await r.json().catch(()=>({}));if(!r.ok)return send(res,r.status===429?429:502,{ok:false,error:r.status===429?'Image provider is busy. Please try later.':'Image provider could not complete the request.'});const item=j.data?.[0];if(!item?.b64_json)return send(res,502,{ok:false,error:'The image provider returned no image data.'});return send(res,200,{ok:true,mime:'image/png',image_data:item.b64_json,revised_prompt:item.revised_prompt||composed,notice:'AI-generated educational illustration. Verify labels and factual details before classroom use.'});}
  catch(e){return send(res,504,{ok:false,error:'Image generation timed out or could not connect. Please try again.'})}
 }

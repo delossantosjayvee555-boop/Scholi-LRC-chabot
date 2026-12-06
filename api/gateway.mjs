@@ -7,6 +7,7 @@ import visuals from '../lib/pilot/visuals.mjs';
 import visualAdmin from '../lib/pilot/visual-admin.mjs';
 import images from './images.mjs';
 import {ask} from '../lib/pilot/ask.mjs';
+import {providerOrder,hasOpenAIText} from '../lib/ai-text.mjs';
 export const config = { maxDuration: 60 };
 
 export function restore(request) {
@@ -25,7 +26,7 @@ async function adapt(request, handler) {
 }
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
- if(p==='/api/ask')return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});
+ if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.3.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/visuals')return adapt(r,visuals);
  if(p==='/api/images')return adapt(r,images);
  if(p==='/api/visual-admin')return adapt(r,visualAdmin);

@@ -1,4 +1,4 @@
-# Scholi — Grade School Library Assistant (v3.6.0)
+# Scholi — Grade School Library Assistant (v4.3.0)
 
 Library chatbot, catalog, research tools and article-request service for the St. Scholastica's Academy of Marikina Learning Resource Center. Deployed on Vercel.
 
@@ -52,3 +52,17 @@ Learners use **Study & Research → Request Articles**. Requests are kept for 90
 
 - `api/[...path].mjs` is a prebuilt bundle. Keep the original source safe; it is not in this repository.
 - This bundle does not connect Supabase.
+
+
+## 4.3.0 — learning and research phase
+
+- Source-based instructional notes for ten additional topics in mathematics, science, English, computer science, information literacy and Araling Panlipunan; two additional built-in diagrams.
+- Practice quizzes for sixteen topics, with question feedback, scoring and retry of missed questions. Scores live only in the active page, not in school records. Not an official grade or DepEd competency mapping.
+- Ask the chatbot to find research articles on a topic or to help with an RRL. It ranks and de-duplicates DOI-indexed records, supports year ranges, labels abstract/metadata evidence and limits synthesis to claims with matching abstract passages. Research discovery functions without a text model. No claim of full-text access, peer review, or comprehensiveness.
+- The academic RRL workspace uses the same evidence checks. Existing library services and generated diagrams are preserved.
+
+### Optional OpenAI alternative
+
+This project uses server-side environment variables. Keep your existing OpenCheap values. To enable OpenAI fallback, set `OPENAI_API_KEY` to a key you own, `OPENAI_MODEL` to a Responses API model available to your key, and `SCHOLI_AI_FALLBACK=on`. Default primary is OpenCheap; optionally set `SCHOLI_AI_PRIMARY=openai` to prefer OpenAI. If OpenAI is the only configured text provider, no fallback opt-in is necessary. Requests use a bounded timeout and output token limit, and `store:false` for OpenAI responses. Provider/API billing and school privacy review are separate from ChatGPT subscriptions. Never commit credentials or share them in a chat. Text API fallback applies to the curriculum chat, research synthesis, academic assistant, references, metadata tools and structured diagrams. The legacy institutional bundle remains unchanged. Raster generation is optional; keep `SCHOLI_IMAGE_PROVIDER=diagram` for the existing structured diagram feature.
+
+GET /api/ask reports provider-order configuration only (never credentials). Configuration is not proof that an upstream key works. Test a non-curated educational request after redeploying. The provider fallback is exercised by mocked provider tests.
