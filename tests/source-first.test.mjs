@@ -92,3 +92,21 @@ test('named general knowledge topic overrides unrelated context and requests rel
   assert.match(r.visual.queries[0],/greenhouse effect/i);
   assert.doesNotMatch(r.visual.queries[0],/mitosis/i);
 });
+
+test('failed synthesis can return a direct, accurately attributed introductory excerpt',async()=>{
+ const t='The greenhouse effect occurs when atmospheric gases absorb and emit infrared radiation.';
+ const r=await answerQuestion({text:'Explain the greenhouse effect',audience:'teacher'},{
+  retrieveFn:async()=>({sources:[{id:'S1',title:'Greenhouse effect',type:'wikipedia',provider:'Wikipedia',url:'https://en.wikipedia.org/wiki/Greenhouse_effect',text:t}],failed:[]}),
+  ai:async()=>JSON.stringify({claims:[{text:'Invented statement',source:'S1',quote:'A made up quotation that never appeared in evidence.'}]})
+ });
+ assert.match(r.reply,/directly retrieved passage/);assert.ok(r.reply.includes(t));assert.equal(r.references.length,1);
+ assert.doesNotMatch(r.reply,/Invented statement|unverified/i);
+});
+
+test('direct source retrieval works even with no AI provider',async()=>{
+ const t='The greenhouse effect occurs when atmospheric gases absorb and emit infrared radiation.';
+ const r=await answerQuestion({text:'Explain the greenhouse effect'},{
+  retrieveFn:async()=>({sources:[{id:'S1',title:'Greenhouse effect',type:'wikipedia',url:'https://en.wikipedia.org/wiki/Greenhouse_effect',text:t}],failed:[]})
+ });
+ assert.equal(r.references.length,1);assert.match(r.reply,/infrared radiation/);
+});
