@@ -7,10 +7,9 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
-<title>GS Library - Learning Resource Center | Scholi</title>
-<meta name="description" content="Scholi, the friendly helper of the GS Library - Learning Resource Center, St. Scholastica's Academy of Marikina.">
+<title>St. Scholastica's Academy of Marikina - LEARNING RESOURCE CENTER | Your Intelligent Library and Research Companion</title>
+<meta name="description" content="Scholi, the your intelligent library and research companion at the St. Scholastica's Academy of Marikina - Learning Resource Center.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0b2a5b;--navy2:#1a49a8;--navy3:#081d42;--gold:#f2b705;--gold2:#ffd966;--cream:#f5f7fc;--ink:#10213f;--mute:#5a6788;--line:#dde3f0;--ok:#116a3a;--bad:#9b1c2e;--card:#fff;--fs:19px;--r:26px;--shadow:0 18px 50px -18px rgba(11,42,91,.35);--ease:cubic-bezier(.2,.9,.25,1.15)}
 body.tv{--fs:27px}
@@ -238,12 +237,14 @@ body.chatting #hero{max-height:0}
 .hs:focus-within{box-shadow:0 0 0 4px rgba(255,217,102,.5)}
 @media(max-width:700px){header{flex-wrap:wrap;row-gap:8px}header #clock{order:2;margin-left:auto;padding:4px 8px}header .tools{order:3;width:100%;justify-content:flex-end}header>div:not(#clock):not(.tools){flex:1;min-width:0}#clock span{font-size:.5em}.cards.tools2{grid-template-columns:minmax(0,1fr)}}
 </style>
+<link rel="stylesheet" href="/scholi-theme.css">
+<script src="/scholi-motion.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#q">Skip to the question box</a>
 <header>
   <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="Scholi the owl"><use href="#owl"/></svg>
-  <div><h1>GS Library - Learning Resource Center</h1><p><span class="sch">St. Scholastica's Academy of Marikina · </span>Scholi, your library helper</p></div>
+  <div><h1>St. Scholastica's Academy of Marikina - LEARNING RESOURCE CENTER</h1><p>Your Intelligent Library and Research Companion<span class="sch"> · Scholi, your library helper</span></p></div>
   <div class="tools"><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
   <div id="clock" aria-label="Current time in the Philippines"><time id="clockTime">--:--</time><span id="clockDate"></span></div>
 </header>
@@ -289,7 +290,7 @@ body.chatting #hero{max-height:0}
     <div class="group"><h3 class="gh">🏫 Library services</h3><div class="cards svc" role="group" aria-label="🏫 Library services"><button type="button" class="card" data-q="find"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M9 8h7"/></svg></span><b>Find a book</b><small>Search by topic or idea</small></button><button type="button" class="card" data-q="borrow"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><b>Borrowing rules</b><small>How many, how long</small></button><button type="button" class="card" data-q="hours"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><b>Library hours</b><small>Open days and times</small></button><button type="button" class="card" data-q="suggest"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><b>Suggest a book</b><small>Tell the librarian</small></button><button type="button" class="card" data-q="teachers"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.500 6-3v-4.500M22 9v6"/></svg></span><b>For teachers</b><small>Lists and reservations</small></button><button type="button" class="card" data-q="librarian"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.500 7.500L12 13l8.500-5.500"/></svg></span><b>Ask the librarian</b><small>Email and location</small></button></div></div>
     <div class="group"><h3 class="gh">👩‍🏫 Faculty reservation</h3><div class="cards tools2" role="group" aria-label="Faculty reservation"><a class="card" href="/reservation.html" style="text-decoration:none"><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg></span><b>Reserve a library section</b><small>For teachers: check dates and send a request</small></a><a class="card" href="/reservation-card.html" style="text-decoration:none"><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/></svg></span><b>Reservation QR card</b><small>Scan or share the reservation dashboard</small></a></div></div>
     <div class="group"><h3 class="gh">📖 Professional reading list</h3><div class="cards tools2 solo" role="group" aria-label="Professional reading list"><a class="card" href="/reading-list.html" style="text-decoration:none"><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg></span><b>Teachers' professional reading list</b><small>127 titles grouped by subject area</small></a></div><nav class="browse" aria-label="Reading list by subject area"><a href="/reading-list.html?area=English%20Area">English</a><a href="/reading-list.html?area=Araling%20Panlipunan%20Area">Araling Panlipunan</a><a href="/reading-list.html?area=CLE%20Area">CLE</a><a href="/reading-list.html?area=EPP%20Area">EPP</a><a href="/reading-list.html?area=Filipino%20Area">Filipino</a><a href="/reading-list.html?area=Science%20Area">Science</a><a href="/reading-list.html?area=Mathematics%20Area">Mathematics</a><a href="/reading-list.html?area=Computer%20Science%20Area">Computer Science</a><a href="/reading-list.html?area=General%20Education%20Area">General Education</a></nav></div>
-    <div class="group"><h3 class="gh">🎓 Learning and research tools</h3><div class="cards tools2" role="group" aria-label="🎓 Learning and research tools"><a class="card" href="/academic.html" aria-label="Open Scholi Study and Research tools" style="text-decoration:none"><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M9 8h7M9 12h5"/></svg></span><b>Study &amp; Research</b><small>DDC, subjects, RRL and APA 7</small></a><a class="card" href="/library-studio.html" aria-label="Open Scholi Visual Learning and Library Science Studio" style="text-decoration:none"><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M9 8h7M9 12h5"/></svg></span><b>Visual Learning &amp; Library Studio</b><small>Images, metadata, indexing, quizzes</small></a></div></div>
+    <div class="group lively"><h3 class="gh">🎓 Learning and research tools</h3><div class="cards tools2" role="group" aria-label="Learning and research tools"><a class="card" href="/discover.html" style="text-decoration:none"><span class="badge" aria-hidden="true">🔎</span><b>Smart Discovery &amp; Research</b><small>AI OPAC, book picks, literature matrix, research evaluator</small></a><a class="card" href="/toolkit.html" style="text-decoration:none"><span class="badge" aria-hidden="true">🧰</span><b>Librarian Toolkit</b><small>Abstracting, indexing, DDC, Cutter, MARC 21 and more</small></a><a class="card" href="/academic.html" style="text-decoration:none"><span class="badge" aria-hidden="true">🎓</span><b>Study &amp; Research</b><small>Subject help, open access, RRL and APA 7</small></a><a class="card" href="/library-studio.html" style="text-decoration:none"><span class="badge" aria-hidden="true">🎨</span><b>Visual Learning Studio</b><small>Images, metadata and librarian skills</small></a></div></div>
     <div class="info" aria-label="Library information">
       <div><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>Hours</b><em id="infoHours" style="font-style:normal">Mon-Fri 7:00 AM to 4:30 PM</em></span></div>
       <div><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.200-7-11.500A7 7 0 0 1 19 9.500C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span><b>Location</b><em id="infoLoc" style="font-style:normal">Near Gate 3</em></span></div>
@@ -332,7 +333,7 @@ body.chatting #hero{max-height:0}
 <div id="rd" role="dialog" aria-modal="true" aria-label="Book details" hidden><div class="sheet" id="rdBody"></div></div>
 
 <footer>
-  <b>GS Library - Learning Resource Center</b>
+  <b>St. Scholastica's Academy of Marikina - LEARNING RESOURCE CENTER</b>
   <p>Privacy note: Scholi does not ask who you are. Questions are saved without any names so the library can learn which books and answers are needed. Scholi can make mistakes - please check with the librarian.</p>
   <p id="kbdate" style="font-size:.7em;margin:6px 0"></p>
   <button id="admOpen" type="button">Librarian panel</button>
@@ -359,6 +360,9 @@ body.chatting #hero{max-height:0}
 </div>
 
 <script src="/scholi-answer.js"></script>
+<script src="/scholi-export.js"></script>
+<script src="/scholi-references.js"></script>
+<script src="/scholi-companion.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -411,7 +415,7 @@ const Q = {
   find() { addMe("Find a book"); addBot("<p>Great! 📚 What do you like to read about? Tap one or type your own idea.</p>", chipRow(["Animals", "Dinosaurs", "Funny stories", "Filipino stories", "Science", "Surprise me!"].map((x) => ({ label: x, run: () => ask(x === "Surprise me!" ? "Surprise me with a good book" : "I want books about " + x.toLowerCase()) })))); },
   borrow() { addMe("Borrowing rules"); ask("What are the borrowing rules?", true); },
   suggest() { addMe("Suggest a book"); addBot("<p>Happy to help! Tell me the <b>title</b> of the book you want the library to get, and the author if you know it. Are you a learner, a teacher or a parent?</p>", chipRow(["Learner", "Teacher", "Parent"].map((x) => ({ label: x, run: () => ask("I am a " + x.toLowerCase() + " and I want to suggest a book") })))); },
-  librarian() { addMe("Ask the librarian"); addBot("<p><b>GS Library - Learning Resource Center</b></p><p>Email: <a href=\"" + mailLink("Question for the GS Library") + '">' + esc(CFG.email) + "</a></p><p>" + esc(CFG.location) + "</p>" + hoursHtml()); },
+  librarian() { addMe("Ask the librarian"); addBot("<p><b>St. Scholastica's Academy of Marikina - LEARNING RESOURCE CENTER</b></p><p>Email: <a href=\"" + mailLink("Question for the GS Library") + '">' + esc(CFG.email) + "</a></p><p>" + esc(CFG.location) + "</p>" + hoursHtml()); },
   hours() { addMe("Library hours"); addBot(hoursHtml() + "<p>" + esc(CFG.location) + "</p>" + (activeNotices().length ? "<p><b>Notice:</b> " + activeNotices().map((n) => esc(n.text)).join(" ") + "</p>" : "")); },
   search() { addMe("Advanced search"); ask("search help", true); },
   teachers() { addMe("For teachers"); addBot("<p>What do you need?</p>", chipRow([{ label: "📅 Open reservation page", go: "/reservation.html" }, { label: "Reserve a section", q: "How do I reserve a library section for my class?" }, { label: "📖 Professional reading list", go: "/reading-list.html" }, { label: "Plan priorities", q: "What are the collection plan priorities?" }, { label: "Donations & policies", q: "What is the policy on donations and selection of books?" }].map((x) => ({ label: x.label, run: () => x.go ? location.assign(x.go) : ask(x.q) })))); },
@@ -609,6 +613,8 @@ async function send(text, already) {
       if (j.sources && j.sources.length && !/^\s*(Source|Pinagkunan):/m.test(j.reply)) row.querySelector(".bub").insertAdjacentHTML("beforeend", '<span class="src">Source: ' + j.sources.map(esc).join(" · ") + "</span>");
       if (j.book && CFG.catalog_url && /^https?:\/\//.test(CFG.catalog_url)) { const cat = document.createElement("div"); cat.className = "chips"; cat.innerHTML = '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(CFG.catalog_url.replace("{q}", encodeURIComponent(text))) + '">Check the library catalog</a>'; row.querySelector(".bub").appendChild(cat); }
       if (j.books && j.books.items) row.querySelector(".bub").appendChild(renderBooks(j.books, text));
+      if (window.ScholiRefs) ScholiRefs.attach(row, text);
+      if (window.ScholiCompanion) ScholiCompanion.attach(row, text);
       addFeedback(row, j.intent || "", text);
       if (j.chips && j.chips.length) { const cr = chipRow(j.chips.map((c) => ({ label: c.label, alt: true, run: () => ask(c.q) }))); cr.classList.add("next"); row.querySelector(".bub").appendChild(cr); scroll(); }
     }

@@ -17,7 +17,7 @@
     c.querySelectorAll('.exportbar, button, script, style, input, textarea, select').forEach((n) => n.remove());
     return c;
   }
-  const BLOCK = /^(H[1-6]|P|DIV|SECTION|ARTICLE|UL|OL|LI|PRE|TABLE|TR|BLOCKQUOTE|HEADER|FOOTER|NAV)$/;
+  const BLOCK = /^(H[1-6]|P|DIV|SECTION|ARTICLE|UL|OL|LI|PRE|TABLE|THEAD|TBODY|TR|BLOCKQUOTE|HEADER|FOOTER|NAV)$/;
 
   /** Walk the DOM into a flat list of blocks: {type:'h1'..'h4'|'p'|'li', runs:[{t,b,i}]}. */
   function toBlocks(el) {
@@ -48,6 +48,7 @@
           if (/^H[1-6]$/.test(tag)) { const r = []; inline(ch, { b: false, i: false }, r); blocks.push({ type: 'h' + Math.min(4, +tag[1]), runs: r, depth: 0 }); }
           else if (tag === 'LI') { const r = []; for (const c of ch.childNodes) if (!(c.nodeType === 1 && /^(UL|OL)$/.test(c.tagName))) inline(c, { b: false, i: false }, r); blocks.push({ type: 'li', runs: r, depth: listDepth }); for (const c of ch.childNodes) if (c.nodeType === 1 && /^(UL|OL)$/.test(c.tagName)) walk(c, listDepth + 1); }
           else if (tag === 'UL' || tag === 'OL') walk(ch, listDepth + 1);
+          else if (ch.classList && ch.classList.contains('apa-ref')) { const r = []; inline(ch, { b: false, i: false }, r); blocks.push({ type: 'ref', runs: r, depth: 0 }); }
           else if (tag === 'TR') { const r = []; for (const c of ch.children) { const part = []; inline(c, { b: c.tagName === 'TH', i: false }, part); if (!part.map((x) => x.t).join('').trim()) continue; if (r.length) r.push({ t: ' | ', b: false, i: false }); r.push(...part); } if (r.length) blocks.push({ type: 'p', runs: r, depth: 0 }); }
           else if (tag === 'PRE') { const r = [{ t: ch.textContent, b: false, i: false }]; blocks.push({ type: 'p', runs: r, depth: 0 }); }
           else walk(ch, listDepth);
@@ -81,7 +82,7 @@
   }
 
   function toHtmlDoc(el, title) {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escXml(title)}</title><style>body{font:15px/1.6 Arial,sans-serif;max-width:850px;margin:30px auto;padding:0 20px;color:#15233d}h1,h2,h3{color:#0b2a5b}a{color:#164b77}.pill{border:1px solid #ccd;border-radius:99px;padding:1px 8px;font-size:.8em}</style></head><body><h1>${escXml(title)}</h1><p><small>Exported from Scholi on ${stamp()}. AI-assisted content must be verified against original sources.</small></p>${stripped(el).innerHTML}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escXml(title)}</title><style>body{font:16px/1.6 'Times New Roman',Tinos,Times,serif;max-width:850px;margin:30px auto;padding:0 20px;color:#15233d}h1,h2,h3{color:#0b2a5b}a{color:#164b77}.pill{border:1px solid #ccd;border-radius:99px;padding:1px 8px;font-size:.8em}.apa-ref{padding-left:.5in;text-indent:-.5in;line-height:2;overflow-wrap:anywhere}table{border-collapse:collapse}th,td{border:1px solid #ccd;padding:6px 9px;text-align:left}</style></head><body><h1>${escXml(title)}</h1><p><small>Exported from Scholi on ${stamp()}. AI-assisted content must be verified against original sources.</small></p>${stripped(el).innerHTML}</body></html>`;
   }
 
   /* ---------- Native .docx (OOXML in a store-only ZIP) ---------- */
@@ -111,7 +112,8 @@
       const props = (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '');
       return String(r.t).split('\n').map((line, k) => `${k ? '<w:r><w:br/></w:r>' : ''}<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}<w:t xml:space="preserve">${escXml(line)}</w:t></w:r>`).join('');
     }).join('');
-    return `<w:p><w:pPr>${style}${num}<w:spacing w:after="120"/></w:pPr>${runs}</w:p>`;
+    const spacing = b.type === 'ref' ? '<w:spacing w:after="0" w:line="480" w:lineRule="auto"/><w:ind w:left="720" w:hanging="720"/>' : `<w:spacing w:after="120"/>${num}`;
+    return `<w:p><w:pPr>${style}${spacing}</w:pPr>${runs}</w:p>`;
   }
 
   function toDocxBytes(el, title) {
@@ -122,7 +124,7 @@
       ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
       ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
       ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-      ['word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${ns}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${heading(1, 36)}${heading(2, 30)}${heading(3, 26)}${heading(4, 24)}</w:styles>`],
+      ['word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${ns}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${heading(1, 36)}${heading(2, 30)}${heading(3, 26)}${heading(4, 24)}</w:styles>`],
       ['word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${blocks.map(docxParagraph).join('')}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`],
     ]);
   }
