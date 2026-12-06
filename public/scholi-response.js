@@ -16,6 +16,15 @@
   const t=el('textarea');t.value=text;t.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}finally{t.remove();}if(!ok)throw Error('Copy unavailable');
  }
  function svg(tag,attrs,text){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text)n.textContent=text;return n;}
+ // A single visual rail per answer keeps related learning aids beside the prose.
+ // On a narrow viewport the exact same content stacks beneath it.
+ function placeVisual(bub,visual){
+  const answer=bub.querySelector('.gk');
+  if(!answer){const ref=bub.querySelector('.scholi-ref-list');if(ref)ref.before(visual);else bub.append(visual);return;}
+  let rail=bub.querySelector('.scholi-visual-rail');
+  if(!rail){const layout=el('div','','scholi-answer-layout');rail=el('aside','','scholi-visual-rail');rail.setAttribute('aria-label','Visual learning aids');rail.append(el('h3','Visual learning','scholi-rail-title'));answer.before(layout);layout.append(answer,rail);bub.classList.add('scholi-has-visuals');}
+  rail.append(visual);
+ }
  function visual(v,bub){
   if(!v)return;
   const section=el('section','','scholi-learning-card scholi-presentation');section.append(el('h3',v.title));
@@ -33,10 +42,10 @@
    }
    const table=el('table','','scholi-data-table'),head=el('thead'),tr=el('tr');['Category','Value'+(v.unit?' ('+v.unit+')':''),'Source'].forEach(t=>{const th=el('th',t);th.scope='col';tr.append(th);});head.append(tr);table.append(head);const body=el('tbody');v.rows.forEach(r=>{const row=el('tr');[r.label,String(r.value),r.citation||'User supplied'].forEach(t=>row.append(el('td',t)));body.append(row);});table.append(body);section.append(table);
   }else if(v.kind==='diagram'&&Array.isArray(v.nodes)&&v.nodes.length>=2){
-   const map=el('div','','scholi-concept-map');map.append(el('div',v.topic||'Main idea','scholi-concept-root'));const nodes=el('div','','scholi-concept-nodes');
-   v.nodes.slice(0,6).forEach(n=>{const card=el('article','','scholi-concept-node');card.append(el('strong',n.label),el('p',n.detail));nodes.append(card);});map.append(nodes);section.append(map);
+   const map=el('div','','scholi-concept-map'+(v.layout==='flow'?' scholi-flow-map':''));map.append(el('div',v.topic||'Main idea','scholi-concept-root'));const nodes=el('div','','scholi-concept-nodes');
+   v.nodes.slice(0,6).forEach((n,i)=>{if(v.layout==='flow'&&i>0){const arrow=el('span','↓','scholi-flow-arrow');arrow.setAttribute('aria-hidden','true');nodes.append(arrow);}const card=el('article','','scholi-concept-node');card.append(el('strong',n.label),el('p',n.detail));nodes.append(card);});map.append(nodes);section.append(map);
   }else return;
-  if(v.notice)section.append(el('p',v.notice,'small'));const ref=bub.querySelector('.scholi-ref-list');if(ref)ref.before(section);else bub.append(section);
+  if(v.notice)section.append(el('p',v.notice,'small'));placeVisual(bub,section);
  }
  function attach(row,j,ask){
   const bub=row?.querySelector('.bub');if(!bub||!j.reply)return;
@@ -57,5 +66,5 @@
    j.suggestions.slice(0,3).forEach(q=>{if(typeof q==='string'&&q.length<260)section.append(button(q,()=>ask(q)));});bub.append(section);
   }
  }
- root.ScholiResponse={attach,copyText};
+ root.ScholiResponse={attach,copyText,placeVisual};
 })(typeof self!=='undefined'?self:globalThis);

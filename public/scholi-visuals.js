@@ -6,6 +6,7 @@
 
   /** Place the figure after the first block of the answer (the definition or opening idea), never at the bottom. */
   function place(bub, fig) {
+    if(root.ScholiResponse?.placeVisual){root.ScholiResponse.placeVisual(bub,fig);return;}
     const blocks = Array.from(bub.children).filter((c) => !/^(SCRIPT|STYLE)$/.test(c.tagName) && !c.classList.contains('chips') && !c.classList.contains('src'));
     const anchor = blocks.length > 1 ? blocks[0] : null;
     if (anchor) anchor.after(fig); else bub.appendChild(fig);
