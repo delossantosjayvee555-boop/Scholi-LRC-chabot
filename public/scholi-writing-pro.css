@@ -1,0 +1,20 @@
+/* Writing & Academic Integrity: matches the site's navy-and-brass look and shows the animated Scholi background */
+html{background:#f4f7fc}body{background:transparent}
+header{background:rgba(8,29,66,.94);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}header a:hover,header a:focus-visible{color:#ffd966}
+.hero{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.18);box-shadow:0 22px 40px -26px rgba(11,42,91,.8)}
+.trust{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:14px 0 0}.trust li{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 12px;font-size:.84rem;color:#fff}
+.tools,.panel{background:rgba(255,255,255,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tools{position:sticky;top:76px}.tools button{border-left:4px solid transparent;transition:.2s}.tools button:hover{background:#f0f5ff;transform:translateX(2px)}.tools button[aria-pressed="true"]{border-left-color:var(--gold);box-shadow:0 8px 18px -14px #0b2a5b}
+.panel h2{border-bottom:3px solid var(--gold);padding-bottom:8px;display:inline-block}
+.primary{background:linear-gradient(120deg,#0b2a5b,#194a98);border-color:#0b2a5b;transition:.2s}.primary:hover{transform:translateY(-1px);box-shadow:0 10px 18px -12px #0b2a5b}
+.result{margin-top:18px}.result h3{color:var(--navy);margin:20px 0 8px}.result .privacy{font-size:.86rem;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0 6px}.stat{background:#f1f6ff;border:1px solid #d3e0f5;border-radius:14px;padding:12px;display:grid;gap:2px;border-top:3px solid var(--gold)}.stat b{font-size:1.45rem;color:var(--navy)}.stat span{font-size:.8rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}.stat small{font-size:.78rem;color:#33507a}
+.findings{list-style:none;padding:0;margin:0;display:grid;gap:8px}.findings li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff}.findings .ic{font-weight:800}
+.f-warn{border-left:5px solid #c0392b!important;background:#fff6f5!important}.f-good{border-left:5px solid #1b7f4a!important;background:#f2fbf6!important}.f-info{border-left:5px solid #2a6bc4!important}
+.result details{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0;background:#fff}.result summary{cursor:pointer;font-weight:700;color:var(--navy)}
+.band{font-weight:700;border-radius:10px;padding:8px 12px;display:inline-block}.band-low{background:#e5f6ec;color:#14633a}.band-moderate{background:#fff3ce;color:#7a5600}.band-high,.band-very-high{background:#fde4e1;color:#8c2b20}
+.hl-draft{white-space:pre-wrap;line-height:1.8;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;max-height:380px;overflow:auto}
+.hl{border-radius:4px;padding:1px 3px}.legend .hl{display:inline-block;margin:2px 4px 2px 0;font-size:.82rem}
+.hl0{background:#ffe08a}.hl1{background:#b9e3ff}.hl2{background:#c9f1c9}.hl3{background:#ffc9d6}.hl4{background:#dccbff}.hl5{background:#ffd3a8}
+@media(max-width:800px){.tools{position:static}}
+@media print{.canvas,.sm-canvas,.nx-canvas,.nx-dock,.sm-toggle,header,.tools,.hero,.actions,footer,.panel[hidden]{display:none!important}body,html{background:#fff}.panel{box-shadow:none;border:0}.hl-draft{max-height:none}}

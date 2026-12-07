@@ -58,8 +58,10 @@
   function dock() {
     const d = document.createElement('div'); d.className = 'nx-dock nx-glass';
     const mk = (txt, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = label; b.setAttribute('aria-label', label); b.onclick = () => fn(b); d.appendChild(b); return b; };
-    const sb = mk('🎞', 'Scenic mode: animated library scenes, glass panels, day and night', (b) => { scenic = !scenic; ls('scholi_nexus_scenic', scenic ? 'on' : 'off'); b.classList.toggle('on', scenic); theme(); start(); if (!on) draw(2); }); sb.classList.toggle('on', scenic);
-    const nb = mk(night ? '☾' : '☀', 'Switch day and night mode (scenic mode)', (b) => { night = !night; ls('scholi_nexus_theme', night ? 'night' : 'day'); b.textContent = night ? '☾' : '☀'; if (!scenic) { scenic = true; ls('scholi_nexus_scenic', 'on'); sb.classList.add('on'); } theme(); if (!on) draw(2); });
+    let ob, sb; const setMode = (v) => { scenic = v; ls('scholi_nexus_scenic', v ? 'on' : 'off'); ob.classList.toggle('on', !v); sb.classList.toggle('on', v); ob.setAttribute('aria-pressed', String(!v)); sb.setAttribute('aria-pressed', String(v)); theme(); start(); if (!on) draw(2); };
+    ob = mk('🏛', 'Background: Original Scholi design', () => setMode(false)); sb = mk('🎞', 'Background: Nexus scenic design (animated library scenes, glass panels)', () => setMode(true));
+    ob.classList.toggle('on', !scenic); sb.classList.toggle('on', scenic); ob.setAttribute('aria-pressed', String(!scenic)); sb.setAttribute('aria-pressed', String(scenic));
+    const nb = mk(night ? '☾' : '☀', 'Day or night (Nexus scenic design)', (b) => { night = !night; ls('scholi_nexus_theme', night ? 'night' : 'day'); b.textContent = night ? '☾' : '☀'; if (!scenic) setMode(true); else { theme(); if (!on) draw(2); } });
     mk('♪', 'Toggle ambient sound', (b) => b.classList.toggle('on', sound.toggle()));
     mk(on ? '❚❚' : '▶', 'Pause or play background motion', (b) => { on = !on; ls('scholi_motion', on ? 'on' : 'off'); b.textContent = on ? '❚❚' : '▶'; start(); });
     mk('✦', 'Open the knowledge constellation', constellation); mk('🎬', 'Watch the Scholi Nexus film', () => { location.href = '/film.html'; }); document.body.appendChild(d); void nb;

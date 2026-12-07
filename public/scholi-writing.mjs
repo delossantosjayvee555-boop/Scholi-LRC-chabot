@@ -1,4 +1,4 @@
-import {compareText} from './scholi-integrity-core.mjs';
+import {compareText,analyzeWriting,markDraft,similarityBand} from './scholi-integrity-core.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,content,cls)=>{const e=document.createElement(tag);if(content!==undefined)e.textContent=String(content);if(cls)e.className=cls;return e;};
 const heading=(el,t)=>el.append(node('h3',t));
@@ -38,13 +38,32 @@ $('compare').addEventListener('click',()=>run($('compare'),$('similarity-result'
  if(!sources.length){para(out,'No source text available for comparison. Paste a reference or change the topic.');return;}
  const r=compareText(draft,sources);
  if(r.words<r.phraseLength){para(out,'The draft is too short for a six-word phrase comparison.');return;}
- heading(out,'Matching-word coverage');out.append(node('div',r.percent+'%','score'));const meter=node('div',undefined,'meter'),bar=node('span');bar.style.width=r.percent+'%';meter.append(bar);out.append(meter);
+ heading(out,'Matching-word coverage');out.append(node('div',r.percent+'%','score'));const meter=node('div',undefined,'meter'),bar=node('span');bar.style.width=r.percent+'%';meter.append(bar);out.append(meter);const band=similarityBand(r.percent);para(out,band.label+'.','band band-'+band.level);
  para(out,r.matchedWords+' of '+r.words+' draft words appear in shared phrases of at least '+r.phraseLength+' consecutive words, across '+sources.length+' compared source(s). '+retrieved+' retrieved abstract(s).');
  para(out,'Not a plagiarism verdict. Citations, quotations, common expressions and independently written text can match. No matching words does not prove originality. Only the sources shown were checked.','privacy');
  if(failed.length)para(out,'Some sources were unavailable: '+failed.join(', ')+'.','error');
+ heading(out,'Your draft with matching passages highlighted');const legend=node('p',undefined,'legend');sources.forEach((s,i)=>{const k=node('span',s.title,'hl hl'+(i%6));legend.append(k,' ');});out.append(legend);
+ const view=node('div',undefined,'hl-draft');for(const g of markDraft(draft,sources,{phraseLength:r.phraseLength})){if(g.hit){const m=node('mark',g.text,'hl hl'+(g.src%6));m.title='Matches: '+sources[g.src].title;view.append(m);}else view.append(document.createTextNode(g.text));}out.append(view);
  for(const s of r.results){const box=node('article');heading(box,s.title);para(box,s.percent+'% matching words');if(s.url)link(box,s.url,'Open source ↗');for(const p of s.passages)box.append(node('blockquote',p));out.append(box);}
+ const rep='SCHOLI similarity review\nGenerated: '+new Date().toLocaleString()+'\nMatching-word coverage: '+r.percent+'% ('+r.matchedWords+'/'+r.words+') — '+band.label+'\n\n'+r.results.map(s=>s.title+': '+s.percent+'% '+(s.url||'')+'\n'+s.passages.map(p=>'  "'+p+'"').join('\n')).join('\n\n')+'\n\nLimited comparison against the supplied sources only. Not a plagiarism verdict or a Turnitin score.';report(out,rep,'scholi-similarity-report');
  copy(out, 'Matching-word coverage: '+r.percent+'% ('+r.matchedWords+'/'+r.words+')\n'+r.results.map(s=>s.title+': '+s.percent+'% '+s.url+'\n'+s.passages.join('\n')).join('\n')+'\nLimited comparison, not a plagiarism verdict.');
 }));
+
+function report(el,text,name){const row=node('div',undefined,'actions noprint');const d=node('button','Download report (.txt)','secondary');d.type='button';d.addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([text],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download=name+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);});const p=node('button','Print / save as PDF','secondary');p.type='button';p.addEventListener('click',()=>window.print());row.append(d,p);el.append(row);}
+const stat=(el,label,value,hint)=>{const c=node('div',undefined,'stat');c.append(node('b',value),node('span',label));if(hint)c.append(node('small',hint));el.append(c);};
+const flesch=f=>f>=70?'Easy to read':f>=50?'Fairly standard':f>=30?'Difficult':'Very difficult';
+const SAMPLE='Social media has changed how students study. Studies show that 68% of learners use it daily. Many teachers believe that "digital tools can distract students from deep reading and sustained attention" which is a problem. It is important to note that the results were really very surprising and were discussed by the researchers in order to explain the findings. According to Santos (2021), reading habits are shaped by family routines.\n\nReferences\nSantos, M. (2021). Reading habits of Filipino learners. Manila Press.';
+$('check-sample').addEventListener('click',()=>{$('check-text').value=SAMPLE;});
+$('check-clear').addEventListener('click',()=>{$('check-text').value='';$('check-result').replaceChildren();});
+$('check-run').addEventListener('click',()=>{const out=$('check-result'),t=$('check-text').value;out.replaceChildren();if(!t.trim()){para(out,'Paste some writing to analyze.','error');return;}
+ const a=analyzeWriting(t);heading(out,'Writing profile');const grid=node('div',undefined,'stats');
+ stat(grid,'Words',a.words);stat(grid,'Sentences',a.sentences);stat(grid,'Paragraphs',a.paragraphs);stat(grid,'Reading time',a.readingMinutes+' min');stat(grid,'Avg. sentence',a.avgSentence+' words');stat(grid,'Readability',a.flesch,flesch(a.flesch)+' · grade '+a.grade);stat(grid,'In-text citations',a.citations.inText,a.citations.hasReferences?'Reference list found':'No reference list');out.append(grid);
+ heading(out,'Findings');const ul=node('ul',undefined,'findings');for(const f of a.findings){const li=node('li',f.text,'f-'+f.level);li.prepend(node('span',f.level==='warn'?'⚠':f.level==='good'?'✓':'ℹ','ic'));ul.append(li);}out.append(ul);
+ const sec=(title,items)=>{if(!items.length)return;const d=node('details');d.open=true;d.append(node('summary',title+' ('+items.length+')'));for(const x of items)d.append(node('blockquote',x));out.append(d);};
+ sec('Claims that may need a citation',a.citations.uncited);sec('Quotations without a nearby citation',a.citations.quotesNoCite);sec('Very long sentences',a.longSentences);sec('Possible passive voice',a.passive);
+ heading(out,'Before you submit');const c=node('ol');for(const x of ['Put every borrowed phrase in quotation marks or paraphrase it fully, and cite it.','Match every in-text citation with a reference-list entry, and the reverse.','Check names, years and page numbers against the original source.','Run the Similarity review against sources you used.','Follow your school’s academic integrity policy and ask your teacher when unsure.'])c.append(node('li',x));out.append(c);
+ para(out,'Automatic checks can miss problems and can flag correct writing. Use them to guide your own revision.','privacy');
+ report(out,'SCHOLI writing and integrity check\nGenerated: '+new Date().toLocaleString()+'\nWords: '+a.words+' | Sentences: '+a.sentences+' | Readability: '+a.flesch+' ('+flesch(a.flesch)+')\n\n'+a.findings.map(f=>'- '+f.text).join('\n')+'\n\nAutomatic learning aid, not a verdict.','scholi-writing-check');});
 $('clear-similarity').addEventListener('click',()=>{for(const id of ['draft','source','similarity-topic'])$(id).value='';$('similarity-result').replaceChildren();});
 for(const mode of ['paraphrase','summarize']){
  const form=$(mode+'-form'),out=$(mode+'-result'),btn=form.querySelector('button[type=submit]');

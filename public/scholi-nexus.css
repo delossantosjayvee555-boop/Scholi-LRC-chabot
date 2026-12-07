@@ -8,7 +8,7 @@ html.nx-night .nx-glass{background:rgba(10,22,50,.55);border-color:rgba(255,255,
 html.nx-scenic #chatcard,html.nx-scenic .card{backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%)}
 html.nx-night .bub{background:rgba(255,255,255,.1);color:#e8eefc}
 html.nx-scenic .sm-canvas{display:none!important}
-.nx-dock{position:fixed;right:10px;bottom:10px;z-index:39;display:flex;gap:4px;padding:4px;border-radius:999px}
+.nx-dock{position:fixed;top:76px;right:10px;bottom:auto;z-index:39;display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:22px;max-height:calc(100vh - 90px);overflow-y:auto}
 .nx-dock button{width:34px;height:34px;border-radius:50%;border:1px solid transparent;background:transparent;color:inherit;font-size:15px;cursor:pointer;transition:.25s}
 .nx-dock button:hover,.nx-dock button:focus-visible,.nx-dock button.on{border-color:#f2b705;box-shadow:0 0 12px #f2b705}
 .owl-wrap.nx-think svg{animation:nxbob .6s ease-in-out infinite alternate!important;box-shadow:0 0 26px #22d3ee}
