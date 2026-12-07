@@ -155,3 +155,5 @@
 - Added scholi-nexus.js/.css: per-page animated backgrounds, parallax, particles, glass panels, day/night, ambient sound, knowledge constellation, owl reactions.
 - Added film.html: 45-second "SCHOLI NEXUS: Beyond the Pages" film.
 - Existing layout, background and bot are unchanged: scholi-motion.js untouched; Nexus adds a subtle particle layer, cursor parallax and owl reactions. Scenic mode (scenes, glass, day/night) is opt-in via the dock.
+- Writing & Academic Integrity: new Writing & integrity checker (citations, unquoted passages, uncited claims, readability, passive voice, repetition), highlighted similarity view with bands, downloadable/printable reports, and a layout matched to the site theme with the animated Scholi background.
+- Nexus dock moved to the top-right as a vertical bar; added an explicit Original / Nexus scenic background choice (Original is the default).
