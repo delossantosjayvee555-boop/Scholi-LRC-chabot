@@ -66,3 +66,16 @@ test('literature with suspicious author affiliation is flagged, not silently for
  const r=await literatureEvidence('parental involvement academic performance',{discover:async()=>({records:[{title:'Parental involvement and academic performance',doi:'10.1234/affiliation',authors:[{name:'Example University, Philippines'},{name:'Example University, Philippines'}],year:2025,provider:'Crossref',text:'Further research should investigate this association.'}],failed:[]})});
  assert.match(r.sources[0].metadataWarning,/affiliation/);assert.equal(r.sources[0].reference,'');
 });
+import {analyzeWriting,markDraft,similarityBand} from '../public/scholi-integrity-core.mjs';
+test('analyzeWriting flags uncited claims and quotations, and recognises citations and references',()=>{
+ const bad='Studies show that 72% of learners improve. He said "reading every day helps students practice important comprehension skills" in class.';
+ const a=analyzeWriting(bad);assert.ok(a.citations.uncited.length>=1);assert.equal(a.citations.quotesNoCite.length,1);
+ const ok=analyzeWriting('Reading improves vocabulary (Santos, 2020).\n\nReferences\nSantos, J. (2020). Reading. Press.');
+ assert.equal(ok.citations.inText,1);assert.equal(ok.citations.hasReferences,true);assert.equal(analyzeWriting('').words,0);
+});
+test('markDraft preserves the original text and marks only shared phrases; bands are neutral',()=>{
+ const draft='My own idea. '+reference+' Another original sentence.';
+ const segs=markDraft(draft,[{text:reference}]);assert.equal(segs.map(s=>s.text).join(''),draft);
+ assert.ok(segs.some(s=>s.hit&&/comprehension/.test(s.text)));assert.ok(segs.some(s=>!s.hit));
+ assert.equal(similarityBand(2).level,'low');assert.equal(similarityBand(50).level,'very-high');
+});
