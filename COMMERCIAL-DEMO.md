@@ -1,25 +1,9 @@
-# Commercial edition and isolated demo
+# Commercial website and SSAM separation concept
 
-A public, sample-only commercial preview is available at:
+The promotional concept page is `/commercial-demo.html`. The repository already contains an SSAM-specific site; this page is an additional marketing/concept site, not a replacement for the SSAM homepage. Future domain examples shown on the page are not configured.
 
-- `/commercial-demo.html`
+The page includes an illustrative tenant architecture, a non-persistent institution-branding/module configurator, a sample-only local comparison, the six-phase roadmap, and proposed subscription packages. It does not create tenant separation, change SSAM data, persist institution settings, call production AI/similarity services, accept subscriptions or provision tenants.
 
-The demo is intentionally independent of SSAM and uses fictional text in the browser. It does not connect to the institutional database, librarian records, student data or the Upstash-backed school deployment.
+The current similarity worker integrates RapidFuzz, Datasketch MinHash/LSH and Textreuse. The web demo does not call it. Similarity is a human-review signal, not a misconduct verdict.
 
-## Deployment modes
-
-- **SSAM institutional deployment:** existing school settings, catalog and shared storage.
-- **Commercial demo:** static `/commercial-demo.html`, with no server-side school data.
-- **Client deployment:** create a separate repository/project, tenant configuration and database credentials for each institution.
-
-Do not reuse `ADMIN_PIN`, provider keys or Upstash credentials from an institution in a public demo. Commercial deployments require authenticated tenant administration and legally reviewed retention/privacy policies.
-
-## Similarity engines
-
-The existing server worker integrates:
-
-- RapidFuzz for passage-level fuzzy matching.
-- Datasketch MinHash/LSH for candidate retrieval.
-- textreuse in R for Jaccard comparison.
-
-Similarity results are evidence for human review and are not plagiarism verdicts.
+Pricing proposals are in `commercial/PROPOSED-PRICING.md`; they are not validated or offered for sale. Confirm vendor comparables from primary sources, measure delivery costs and interview customers before publishing final rates.

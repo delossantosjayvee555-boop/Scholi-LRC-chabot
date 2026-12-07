@@ -1,20 +1,3 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-
-test('commercial demo page exposes independent demo and similarity content', () => {
-  const html = fs.readFileSync(new URL('./commercial-demo.html', import.meta.url), 'utf8');
-  assert.match(html, /Commercial edition preview/);
-  assert.match(html, /RapidFuzz/);
-  assert.match(html, /Datasketch/);
-  assert.match(html, /Textreuse/);
-  assert.match(html, /No institution or SSAM data is connected/);
-});
-
-test('commercial demo assets are linked and demo script exists', () => {
-  const html = fs.readFileSync(new URL('./commercial-demo.html', import.meta.url), 'utf8');
-  assert.match(html, /commercial-demo\.css/);
-  assert.match(html, /commercial-demo\.js/);
-  assert.ok(fs.existsSync(new URL('./commercial-demo.css', import.meta.url)));
-  assert.ok(fs.existsSync(new URL('./commercial-demo.js', import.meta.url)));
-});
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+test('SCHOLI NEXUS site presents domains, institution concept, six roadmap phases and careful subscription status',()=>{const h=fs.readFileSync(new URL('./commercial-demo.html',import.meta.url),'utf8');for(const s of ['SCHOLI NEXUS','scholinexus.com','demo.scholinexus.com','ssam.scholinexus.com','schoolb.scholinexus.com','admin.scholinexus.com','Institutional data flow','Sample Academy','Commercial master separation','Multi-tenant architecture','Customizable library modules','Advanced research tools','Production readiness','Commercial launch','₱48,000','₱120,000','Not an offer for sale'])assert.ok(h.includes(s),`missing ${s}`);assert.match(h,/not connected to a live institution/i);assert.match(h,/No network request/);});
+test('commercial interaction remains a concept and motion supports accessibility',()=>{const h=fs.readFileSync(new URL('./commercial-demo.html',import.meta.url),'utf8'),c=fs.readFileSync(new URL('./commercial-demo.css',import.meta.url),'utf8'),j=fs.readFileSync(new URL('./commercial-demo.js',import.meta.url),'utf8');assert.match(h,/id="nexusCanvas"/);assert.match(h,/id="motionToggle"/);assert.match(c,/prefers-reduced-motion/);assert.match(c,/grain/);assert.match(j,/requestAnimationFrame/);assert.match(j,/of 6 selected/);});
