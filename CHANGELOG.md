@@ -150,3 +150,8 @@
 - Fix: `scholi-export.js` now attaches to `globalThis` when loaded as an ES module (repo uses `"type": "module"`); export tests load it accordingly.
 - Chatbot: added copy/availability words (copy, copies, available, availability, avail, stock) to the title-term stopword set in `api/[...path].mjs` so catalog title lookups work for phrasings like "how many copies of X". The bundle is prebuilt/minified; this is a one-token-list change.
 - Added `npm test`.
+
+## Scholi Nexus (Dec 2026)
+- Added scholi-nexus.js/.css: per-page animated backgrounds, parallax, particles, glass panels, day/night, ambient sound, knowledge constellation, owl reactions.
+- Added film.html: 45-second "SCHOLI NEXUS: Beyond the Pages" film.
+- Existing layout, background and bot are unchanged: scholi-motion.js untouched; Nexus adds a subtle particle layer, cursor parallax and owl reactions. Scenic mode (scenes, glass, day/night) is opt-in via the dock.
