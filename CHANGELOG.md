@@ -1,4 +1,17 @@
+## Unreleased: similarity engine, capacity, test coverage
+- Similarity: added RapidFuzz-style fuzzy scoring (`public/scholi-fuzzy.mjs`), Datasketch-style MinHash + LSH (`public/scholi-minhash.mjs`) and Textreuse-style Jaccard, containment and local alignment (`public/scholi-reuse.mjs`), combined in `public/scholi-sentences.mjs` and wired into `analyzeSimilarity` (lightly edited sentences are now reported as near matches; per-source Jaccard/containment and the longest aligned passage are added). Ports of the documented algorithms in JavaScript, not the Python/R packages. Parity with real RapidFuzz 3.14.7 (136 score comparisons) and Datasketch 2.0.0 (15 LSH parameter sets) is tested from fixtures in `tests/fixtures/`.
+- Capacity: raised shared-IP defaults (see DEPLOYMENT.md); added `scripts/load-test.mjs`.
+- `scripts/check-providers.mjs` checks DataCite, Zenodo and Unpaywall against the live services.
+- `npm test` now also runs the tests in `public/` and `api/`.
+
 # Changelog
+
+## Unreleased — research nexus follow-up (not live-verified)
+- Writing page: similarity review now uses the native exact + near-match engine with quote/reference exclusion toggles, separate exact/near/total percentages, an explicit "scan unavailable" state, and a downloadable report.
+- Server fetches go through `guardedFetch` (HTTPS, host allowlist, redirect re-validation).
+- Retrieval de-duplicates by normalised DOI/title, records which providers returned each source, and never merges a preprint with its published version.
+- New fixture-tested adapters: DataCite, Zenodo (opt-in with `SCHOLI_EXTRA_PROVIDERS=1`), Unpaywall (`UNPAYWALL_EMAIL`). Registry flags them implemented, still not verified against live services.
+- Fix: stale SVG test in `public/opencheap.test.mjs`. `.gitignore` no longer ignores `.env.example`.
 
 ## 4.7.0 — general knowledge, deep research and framework canvas
 - Questions that cannot be verified against retrieved sources now get a clearly labelled **General knowledge** answer (no invented citations, links or quotes; sensitive topics excluded) instead of "insufficient evidence". Verified, source-linked answers are unchanged and still take priority.
@@ -157,3 +170,8 @@
 - Existing layout, background and bot are unchanged: scholi-motion.js untouched; Nexus adds a subtle particle layer, cursor parallax and owl reactions. Scenic mode (scenes, glass, day/night) is opt-in via the dock.
 - Writing & Academic Integrity: new Writing & integrity checker (citations, unquoted passages, uncited claims, readability, passive voice, repetition), highlighted similarity view with bands, downloadable/printable reports, and a layout matched to the site theme with the animated Scholi background.
 - Nexus dock moved to the top-right as a vertical bar; added an explicit Original / Nexus scenic background choice (Original is the default).
+- Scenic backgrounds on every learning and research tool page; a 🖼 button cycles all 10 scenes and remembers the choice per page.
+- Writing & integrity checker: open-metadata cross-check (Crossref DOIs checked against your reference entries) with Copy APA / BibTeX / DOI link; typography matched to the chatbot.
+- Copy buttons (DOI, DOI link, details) on metadata results in Discover, Toolkit and Study & Research (scholi-copy.js).
+- Homepage "Quote of the day" with live motion, author name and a once-per-day rotation (scholi-quote.js/.css).
+- Master-spec pass (Dec 2026): source registry (58 sources, honest adapter states), Research Hub page, canonical record/merge, SSRF guard, native similarity engine with exclusions and "unavailable" state, and handoff docs (IMPLEMENTATION_PROGRESS.md, TEST_REPORT.md, SECURITY_AND_PRIVACY.md, API_DOCUMENTATION.md, DEPLOYMENT.md). Items still pending or blocked are listed in IMPLEMENTATION_PROGRESS.md.

@@ -6,6 +6,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { hasAI } from '../lib/ai.mjs';
 import { aiText } from '../lib/ai-text.mjs';
+import { guardedFetch } from '../lib/security/safe-url.mjs';
 
 export const config = { maxDuration: 60 };
 
@@ -23,7 +24,7 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function rateLimited(req, max = Number(process.env.METADATA_RATE_PER_MIN) || 100) {
+function rateLimited(req, max = Number(process.env.METADATA_RATE_PER_MIN) || 300) {
   const ip = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
   const now = Date.now();
   const recent = (buckets.get(ip) || []).filter((t) => now - t < 60000);
@@ -79,7 +80,7 @@ function normalizeOpenAlex(x) {
 }
 
 async function getJson(url, label) {
-  const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+  const r = await guardedFetch(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error(`${label} returned ${r.status}`);
   return r.json();
 }

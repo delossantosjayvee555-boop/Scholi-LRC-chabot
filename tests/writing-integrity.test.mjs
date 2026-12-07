@@ -79,3 +79,10 @@ test('markDraft preserves the original text and marks only shared phrases; bands
  assert.ok(segs.some(s=>s.hit&&/comprehension/.test(s.text)));assert.ok(segs.some(s=>!s.hit));
  assert.equal(similarityBand(2).level,'low');assert.equal(similarityBand(50).level,'very-high');
 });
+import {createRequire} from 'node:module';import {readFileSync} from 'node:fs';
+test('daily quote rotates once per calendar day through every quote before repeating',()=>{
+ const m={exports:{}};new Function('module','document',readFileSync(new URL('../public/scholi-quote.js',import.meta.url),'utf8').replace(/\(function \(\) \{/,'(function () {'))(m,undefined);
+ const {Q,pick}=m.exports;const seen=new Set();for(let i=0;i<Q.length;i++)seen.add(pick(new Date(2026,0,1+i))[0]);
+ assert.equal(seen.size,Q.length);assert.equal(pick(new Date(2026,5,1,0,1))[0],pick(new Date(2026,5,1,23,59))[0]);assert.notEqual(pick(new Date(2026,5,1))[0],pick(new Date(2026,5,2))[0]);
+ assert.ok(Q.every(q=>q[0]&&q[1]));
+});

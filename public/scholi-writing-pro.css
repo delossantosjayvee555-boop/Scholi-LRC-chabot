@@ -18,3 +18,8 @@ header{background:rgba(8,29,66,.94);backdrop-filter:blur(8px);position:sticky;to
 .hl0{background:#ffe08a}.hl1{background:#b9e3ff}.hl2{background:#c9f1c9}.hl3{background:#ffc9d6}.hl4{background:#dccbff}.hl5{background:#ffd3a8}
 @media(max-width:800px){.tools{position:static}}
 @media print{.canvas,.sm-canvas,.nx-canvas,.nx-dock,.sm-toggle,header,.tools,.hero,.actions,footer,.panel[hidden]{display:none!important}body,html{background:#fff}.panel{box-shadow:none;border:0}.hl-draft{max-height:none}}
+
+/* one voice with the chatbot: same typeface (set by scholi-theme.css), size and rhythm */
+body{font:500 18px/1.55 var(--serif)}button,input,select,textarea{font:inherit}.primary,.secondary{font-size:1rem;font-weight:700}.panel textarea,.panel input:not([type=checkbox]),.panel select{font-size:1rem}.sc-copy button{font-size:.8rem}
+.opts{border:1px solid #d3e0f5;border-radius:12px;padding:8px 12px;margin:10px 0}.opts legend{font-weight:700;font-size:.85rem;padding:0 6px}.opts .agree{display:flex;gap:8px;align-items:center;margin:4px 0}
+mark.hl.near{background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(0,0,0,.08) 4px 6px);text-decoration:underline dotted;text-underline-offset:3px}

@@ -1,3 +1,5 @@
+import {fuzzySentenceMatches} from './scholi-sentences.mjs';
+import {shingles,jaccardSimilarity,containment,alignLocal} from './scholi-reuse.mjs';
 /** Private, exact phrase matching against the reference texts actually supplied.
  * Token coverage is not a probability of plagiarism. No records are transmitted. */
 const tokens=s=>[...String(s||'').normalize('NFKC').toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)].map(m=>m[0]);
@@ -63,4 +65,60 @@ export function markDraft(draft,sources,{phraseLength=6}={}){
  const segs=[];let pos=0,i=0;
  while(i<toks.length){if(who[i]<0){i++;continue;}let j=i;while(j+1<toks.length&&who[j+1]>=0&&who[j+1]===who[i])j++;if(toks[i].a>pos)segs.push({text:text.slice(pos,toks[i].a),hit:false});segs.push({text:text.slice(toks[i].a,toks[j].b),hit:true,src:who[i]});pos=toks[j].b;i=j+1;}
  if(pos<text.length)segs.push({text:text.slice(pos),hit:false});return segs;
+}
+
+/* ---------- Scholi Nexus Similarity Analysis (research integrity review) ----------
+   Exact n-word shingles plus a separate near-match pass over the supplied corpus only. Not a plagiarism verdict and not a Turnitin score.
+   Denominator = eligible words (all words minus excluded references, quotations and boilerplate). Overlaps are merged, so no word is counted twice. */
+const SW=new Set('a an and are as at be by for from in is it of on or that the this to was were with ang ng sa na at ay mga si ni kay para sa ito ay ko mo niya namin natin'.split(' '));
+const BOILER=['in partial fulfillment of the requirements','the purpose of this study is to','the results of the study','review of related literature','statement of the problem','scope and limitations'];
+const toks=(t)=>[...String(t).matchAll(/[\p{L}\p{N}]+/gu)].map(m=>({a:m.index,b:m.index+m[0].length,v:m[0].normalize('NFKC').toLowerCase()}));
+export function analyzeSimilarity(draft,corpus,{shingle=6,excludeQuotes=false,excludeReferences=false,near=true,fuzzy=true,fuzzyThreshold=80,minSourceWords=20}={}){
+ const n=Math.max(4,Math.min(10,shingle)),text=String(draft||'').slice(0,60000),limits=['Compared only against the sources supplied in this scan; a low result is not proof of originality.','Exact and near word-sequence overlap only; it does not detect paraphrase of ideas or translation.','Lightly edited sentences are found with fuzzy string scoring (RapidFuzz-style) and MinHash candidate search (Datasketch-style); these are heuristics with uncalibrated thresholds.'];
+ const usable=(corpus||[]).filter(s=>s&&toks(s.text||'').length>=minSourceWords).slice(0,15);
+ if(!usable.length)return{status:'unavailable',reason:'Scan unavailable: no eligible comparison sources were supplied.',limitations:limitations()};
+ function limitations(){return limits;}
+ const T=toks(text),ex=new Uint8Array(T.length);let exRef=0,exQuote=0,exBoiler=0;
+ if(excludeReferences){const m=text.search(/^\s*(?:references|reference list|bibliography|works cited)\s*:?\s*$/im);if(m>=0)T.forEach((t,i)=>{if(t.a>=m&&!ex[i]){ex[i]=1;exRef++;}});}
+ if(excludeQuotes)for(const m of text.matchAll(/["\u201c]([^"\u201d\n]{20,}?)["\u201d]/g)){const a=m.index,b=a+m[0].length;if(toks(m[1]).length>=5)T.forEach((t,i)=>{if(t.a>=a&&t.b<=b&&!ex[i]){ex[i]=1;exQuote++;}});}
+ const lowerJoin=T.map(t=>t.v).join(' ');for(const p of BOILER){let at=lowerJoin.indexOf(p);while(at>=0){const s=lowerJoin.slice(0,at).split(' ').length-(at===0?1:0),len=p.split(' ').length;for(let i=at===0?0:s;i<Math.min(T.length,(at===0?0:s)+len);i++)if(!ex[i]){ex[i]=1;exBoiler++;}at=lowerJoin.indexOf(p,at+p.length);}}
+ const eligible=T.length-ex.reduce((a,b)=>a+b,0);
+ if(eligible<n)return{status:'unavailable',reason:'Scan unavailable: too little eligible text after exclusions.',limitations:limitations()};
+ const who=new Int16Array(T.length).fill(-1),kind=new Uint8Array(T.length),meaningful=(arr)=>arr.filter(w=>!SW.has(w)).length/arr.length>=.4;
+ usable.forEach((src,si)=>{const R=toks(src.text).map(t=>t.v),g=new Set();for(let i=0;i<=R.length-n;i++){const s=R.slice(i,i+n);if(meaningful(s))g.add(s.join(' '));}
+  for(let i=0;i<=T.length-n;i++){const w=T.slice(i,i+n);if(w.some((_,k)=>ex[i+k]))continue;if(g.has(w.map(t=>t.v).join(' ')))for(let j=i;j<i+n;j++)if(who[j]<0){who[j]=si;kind[j]=1;}}});
+ if(near){const W=12,tri=(a,i)=>{const s=new Set();for(let k=i;k<i+W-2;k++)s.add(a[k]+' '+a[k+1]+' '+a[k+2]);return s;};
+  usable.forEach((src,si)=>{const R=toks(src.text).map(t=>t.v);if(R.length<W)return;const idx=new Map();for(let i=0;i<=R.length-W;i+=3)for(const q of tri(R,i)){if(!idx.has(q))idx.set(q,[]);idx.get(q).push(i);}
+   const D=T.map(t=>t.v);for(let i=0;i<=D.length-W;i+=4){let free=0;for(let k=i;k<i+W;k++)if(who[k]<0&&!ex[k])free++;if(free<W-2)continue;const ts=tri(D,i),cnt=new Map();for(const q of ts)for(const p of idx.get(q)||[])cnt.set(p,(cnt.get(p)||0)+1);let best=0;for(const c of cnt.values())best=Math.max(best,c);if(best/(W-2)>=.5&&meaningful(D.slice(i,i+W)))for(let k=i;k<i+W;k++)if(who[k]<0&&!ex[k]){who[k]=si;kind[k]=2;}}});}
+ let fuzzyStats=null;
+ if(near&&fuzzy){const fm=fuzzySentenceMatches(text,T,usable,(k)=>ex[k]||who[k]>=0,{stop:SW,threshold:Math.max(60,Math.min(100,+fuzzyThreshold||80))});fuzzyStats=fm.stats;for(const m of fm.matches)for(let k=m.from;k<m.to;k++)if(who[k]<0&&!ex[k]){who[k]=m.src;kind[k]=2;}}
+ /* Textreuse-style measures per source: shingle Jaccard, containment (share of the draft found in the source) and one local alignment. */
+ const K=5,keep=[];T.forEach((t,k)=>{if(!ex[k])keep.push(t.v);});const dSet=shingles(keep,K),dWords=keep;
+ const reuse=usable.map(s=>{const sw=toks(s.text).map(t=>t.v),ss=shingles(sw,K);return{jaccard:Math.round(jaccardSimilarity(dSet,ss)*1000)/10,containment:Math.round(containment(dSet,ss)*1000)/10,words:sw};});
+ let topAlignment=null;{let bi=-1;reuse.forEach((r,k)=>{if(r.containment>0&&(bi<0||r.containment>reuse[bi].containment))bi=k;});
+  if(bi>=0){const al=alignLocal(dWords,reuse[bi].words);if(!al.skipped&&al.matches>=10)topAlignment={source:bi,title:usable[bi].title||'Source '+(bi+1),matches:al.matches,alignedWords:al.length,identity:Math.round(1000*al.matches/Math.max(1,al.length))/10,passage:dWords.slice(al.aStart,Math.min(al.aEnd,al.aStart+60)).join(' ')+(al.aEnd-al.aStart>60?' …':'')};}}
+ let mE=0,mN=0;const per=usable.map(()=>0);for(let i=0;i<T.length;i++)if(who[i]>=0&&!ex[i]){kind[i]===1?mE++:mN++;per[who[i]]++;}
+ const segs=[];let pos=0,i=0;while(i<T.length){if(who[i]<0||ex[i]){i++;continue;}let j=i;while(j+1<T.length&&who[j+1]===who[i]&&kind[j+1]===kind[i]&&!ex[j+1])j++;if(T[i].a>pos)segs.push({text:text.slice(pos,T[i].a),hit:false});segs.push({text:text.slice(T[i].a,T[j].b),hit:true,src:who[i],type:kind[i]===1?'exact':'near',confidence:kind[i]===1?'high':'moderate'});pos=T[j].b;i=j+1;}
+ if(pos<text.length)segs.push({text:text.slice(pos),hit:false});
+ const pct=(x)=>Math.round(x/eligible*1000)/10;
+ return{status:'ok',eligibleWords:eligible,totalWords:T.length,exactWords:mE,nearWords:mN,exactPercent:pct(mE),nearPercent:pct(mN),totalPercent:pct(mE+mN),
+  sources:usable.map((s,k)=>({id:s.id||String(k),title:s.title||'Source '+(k+1),url:s.url||'',matchedWords:per[k],percent:pct(per[k]),jaccard:reuse[k].jaccard,containment:reuse[k].containment})),segments:segs,topAlignment,engine:{fuzzy:fuzzyStats},
+  settings:{shingle:n,excludeQuotes,excludeReferences,near,fuzzy},excluded:{references:exRef,quotations:exQuote,boilerplate:exBoiler},generatedAt:new Date().toISOString(),limitations:limitations()};
+}
+
+/* Plain-text report for an analyzeSimilarity result. Never prints a score when the scan was unavailable. */
+export function similarityReport(r,sources=[],{now=new Date()}={}){
+ const head='SCHOLI similarity review\nGenerated: '+now.toISOString()+'\n';
+ if(!r||r.status!=='ok')return head+'\nResult: UNAVAILABLE\n'+((r&&r.reason)||'Scan unavailable.')+'\n\n'+((r&&r.limitations)||[]).join('\n');
+ const st=r.settings||{},ex=r.excluded||{};
+ const lines=[head,'Exact overlap: '+r.exactPercent+'% ('+r.exactWords+' words)','Near-match overlap: '+r.nearPercent+'% ('+r.nearWords+' words)','Total (merged, no double counting): '+r.totalPercent+'% of '+r.eligibleWords+' eligible words ('+r.totalWords+' total)','',
+  'Settings: phrase length '+st.shingle+', near-match '+(st.near?'on':'off')+', quotations '+(st.excludeQuotes?'excluded':'included')+', references '+(st.excludeReferences?'excluded':'included'),
+  'Excluded words: references '+(ex.references||0)+', quotations '+(ex.quotations||0)+', common boilerplate '+(ex.boilerplate||0),'','Per source:'];
+ for(const s of r.sources)lines.push('- '+s.title+': '+s.percent+'% ('+s.matchedWords+' words)'+(s.containment!=null?'; draft shingles found in source '+s.containment+'%, Jaccard '+s.jaccard+'%':'')+(s.url?' '+s.url:''));
+ if(r.topAlignment)lines.push('','Longest aligned passage ('+r.topAlignment.title+'): '+r.topAlignment.matches+' matching words, '+r.topAlignment.identity+'% identity: "'+r.topAlignment.passage+'"');
+ if(r.engine&&r.engine.fuzzy&&r.engine.fuzzy.truncated)lines.push('','Note: sentence-level fuzzy matching stopped early on this large text; results may under-report edited sentences.');
+ const hits=(r.segments||[]).filter(g=>g.hit);
+ if(hits.length){lines.push('','Matched passages:');for(const g of hits.slice(0,60))lines.push('- ['+g.type+', '+g.confidence+' confidence] "'+g.text.replace(/\s+/g,' ').trim()+'" <- '+((r.sources[g.src]||{}).title||'source'));}
+ lines.push('',...(r.limitations||[]),'Not a plagiarism verdict, not a Turnitin score. Thresholds are uncalibrated.');
+ return lines.join('\n');
 }

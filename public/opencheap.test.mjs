@@ -25,9 +25,15 @@ test('indexing and abstracting parses JSON', () => withAI('Here: {"abstract":"ok
   const r = await run(metadata, { action: 'abstract-index', title: 't', abstract: 'some text' });
   assert.equal(r.body.result.abstract, 'ok');
 }));
-test('visual learning returns a safe SVG', () => withAI('```svg\n<svg viewBox="0 0 9 9"><text>Hi</text></svg>\n```', async () => {
+test('visual learning renders model JSON into a safe SVG', () => withAI(JSON.stringify({ title: 'Water cycle', layout: 'cycle', items: [{ label: 'Evaporation', detail: 'Heat turns water into vapour.' }, { label: 'Condensation', detail: 'Vapour cools into clouds.' }, { label: 'Precipitation', detail: 'Water falls as rain or snow.' }] }), async () => {
   const r = await run(images, { prompt: 'water cycle diagram' });
   assert.equal(r.body.mime, 'image/svg+xml');
+  const svg = Buffer.from(r.body.image_data, 'base64').toString();
+  assert.match(svg, /^<svg /); assert.doesNotMatch(svg, /<script|onload|https?:\/\/(?!www\.w3\.org)/i);
+}));
+test('visual learning refuses raw model-written SVG', () => withAI('```svg\n<svg viewBox="0 0 9 9"><text>Hi</text></svg>\n```', async () => {
+  const r = await run(images, { prompt: 'water cycle diagram' });
+  assert.equal(r.body.ok, false);
 }));
 test('unsafe SVG is rejected', () => {
   assert.equal(safeSvg('<svg><script>x()</script></svg>'), null);

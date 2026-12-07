@@ -62,13 +62,15 @@
     ob = mk('🏛', 'Background: Original Scholi design', () => setMode(false)); sb = mk('🎞', 'Background: Nexus scenic design (animated library scenes, glass panels)', () => setMode(true));
     ob.classList.toggle('on', !scenic); sb.classList.toggle('on', scenic); ob.setAttribute('aria-pressed', String(!scenic)); sb.setAttribute('aria-pressed', String(scenic));
     const nb = mk(night ? '☾' : '☀', 'Day or night (Nexus scenic design)', (b) => { night = !night; ls('scholi_nexus_theme', night ? 'night' : 'day'); b.textContent = night ? '☾' : '☀'; if (!scenic) setMode(true); else { theme(); if (!on) draw(2); } });
+    const NM = { library: 'Cinematic library', network: 'Digital knowledge network', manuscripts: 'Floating manuscripts', shelves: 'Traditional bookshelves', tree: 'Knowledge tree', scan: 'Document scanning', nodes: 'Interconnected research nodes', games: 'Colorful learning universe', workspace: 'Information management center', writing: 'Scholarly workspace' };
+    mk('🖼', 'Next scenic background (cycles all 10 scenes)', () => { const k = Object.keys(SC), nx = k[(k.indexOf(scene) + 1) % k.length]; if (!scenic) setMode(true); setScene(nx); ls('scholi_nexus_scene_' + page, nx); const t = document.createElement('div'); t.className = 'nx-toast nx-glass'; t.textContent = '🖼 ' + NM[nx]; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); });
     mk('♪', 'Toggle ambient sound', (b) => b.classList.toggle('on', sound.toggle()));
     mk(on ? '❚❚' : '▶', 'Pause or play background motion', (b) => { on = !on; ls('scholi_motion', on ? 'on' : 'off'); b.textContent = on ? '❚❚' : '▶'; start(); });
-    mk('✦', 'Open the knowledge constellation', constellation); mk('🎬', 'Watch the Scholi Nexus film', () => { location.href = '/film.html'; }); document.body.appendChild(d); void nb;
+    mk('✦', 'Open the knowledge constellation', constellation); mk('📚', 'Research Hub: sources and Filipiniana', () => { location.href = '/research-hub.html'; }); mk('🎬', 'Watch the Scholi Nexus film', () => { location.href = '/film.html'; }); document.body.appendChild(d); void nb;
   }
   function init() {
     cv = document.createElement('canvas'); cv.className = 'nx-canvas'; cv.setAttribute('aria-hidden', 'true'); document.body.insertBefore(cv, document.body.firstChild); x = cv.getContext('2d'); if (!x) return;
-    size(); theme(); dock(); owl(); start();
+    { const sv = ls('scholi_nexus_scene_' + page); if (sv && SC[sv]) { scene = prev = sv; } } size(); theme(); dock(); owl(); start();
     addEventListener('resize', size); document.addEventListener('visibilitychange', start);
     addEventListener('pointermove', (e) => { mx = e.clientX / W; my = e.clientY / H; px = e.clientX; py = e.clientY; }, { passive: true });
     addEventListener('pointerdown', (e) => pts.forEach((q) => { const d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < 220) { q.vx += (q.x - e.clientX) / d * 6; q.vy += (q.y - e.clientY) / d * 6; } }), { passive: true });

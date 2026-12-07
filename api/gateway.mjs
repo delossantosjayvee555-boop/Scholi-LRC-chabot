@@ -8,6 +8,8 @@ import visualAdmin from '../lib/pilot/visual-admin.mjs';
 import images from './images.mjs';
 import {ask} from '../lib/pilot/ask.mjs';
 import {writing} from '../lib/writing.mjs';
+import {nativeSimilarity} from '../lib/native-similarity.mjs';
+import {supabaseHealth} from '../lib/supabase-health.mjs';
 import {deep} from '../lib/pilot/deep.mjs';
 import {providerOrder,hasOpenAIText} from '../lib/ai-text.mjs';
 export const config = { maxDuration: 60 };
@@ -31,6 +33,8 @@ const run = (method) => async (request) => {
  if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.7.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);
  if(p==='/api/research/writing')return writing(r);
+ if(p==='/api/research/native-similarity')return nativeSimilarity(r);
+ if(p==='/api/supabase/health')return supabaseHealth(r);
  if(p==='/api/visuals')return adapt(r,visuals);
  if(p==='/api/images')return adapt(r,images);
  if(p==='/api/visual-admin')return adapt(r,visualAdmin);

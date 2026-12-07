@@ -24,3 +24,6 @@ html.nx-scenic .sm-canvas{display:none!important}
 .owl-wrap{translate:calc(var(--nx-x,0)*10px) calc(var(--nx-y,0)*8px)}
 #hero .fx{translate:calc(var(--nx-x,0)*-18px) calc(var(--nx-y,0)*-12px)}
 @media (prefers-reduced-motion:reduce){.owl-wrap,#hero .fx{translate:none}}
+
+.nx-toast{position:fixed;top:76px;right:62px;z-index:40;padding:8px 14px;border-radius:999px;font-size:14px;animation:nxin .3s ease}@keyframes nxin{from{opacity:0;transform:translateX(10px)}}
+.sc-copy{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.sc-copy button{font-size:12px;padding:4px 10px;border:1px solid #1a49a8;color:#0b2a5b;background:#fff;border-radius:999px;cursor:pointer}.sc-copy button:hover{background:#e7effd}

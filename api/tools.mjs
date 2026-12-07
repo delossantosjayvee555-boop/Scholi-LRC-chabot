@@ -18,7 +18,7 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 /* A whole school often shares one network address, so the limit is generous. */
-function rateLimited(req, max = Number(process.env.TOOLS_RATE_PER_MIN) || 90) {
+function rateLimited(req, max = Number(process.env.TOOLS_RATE_PER_MIN) || 300) {
   const ip = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
   const now = Date.now();
   const recent = (buckets.get(ip) || []).filter((t) => now - t < 60000);

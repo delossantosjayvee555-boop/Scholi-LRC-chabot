@@ -1,0 +1,6 @@
+These files are in the GitHub repo but not part of the project. Copying the zip over your clone cannot delete them, so remove them with git (run inside your clone):
+
+git rm "docs/docs" "lib/pilot/p" "docs/SCHOLI-2.1-IMPLEMENTATION-NOTES (1).md"
+
+("docs/docs" and "lib/pilot/p" are 1-byte stray files; the "(1)" file is an identical duplicate of docs/SCHOLI-2.1-IMPLEMENTATION-NOTES.md.)
+You can delete this note after use.
