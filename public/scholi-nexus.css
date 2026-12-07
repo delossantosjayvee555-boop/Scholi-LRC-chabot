@@ -1,0 +1,26 @@
+/* SCHOLI NEXUS: glass panels, dock, owl reactions, night palette */
+.nx-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.nx-glass{background:rgba(255,255,255,.62);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border:1px solid rgba(255,255,255,.5);box-shadow:0 8px 30px rgba(11,42,91,.18)}
+html.nx-scenic.nx-day{--card:rgba(255,255,255,.78)}
+html.nx-night{--card:rgba(12,26,58,.58);--ink:#e8eefc;--cream:#050b1f;--mute:#a9b8d8;--line:rgba(255,255,255,.16);color-scheme:dark}
+html.nx-night body{background:#050b1f;color:#e8eefc}
+html.nx-night .nx-glass{background:rgba(10,22,50,.55);border-color:rgba(255,255,255,.16);color:#e8eefc}
+html.nx-scenic #chatcard,html.nx-scenic .card{backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%)}
+html.nx-night .bub{background:rgba(255,255,255,.1);color:#e8eefc}
+html.nx-scenic .sm-canvas{display:none!important}
+.nx-dock{position:fixed;right:10px;bottom:10px;z-index:39;display:flex;gap:4px;padding:4px;border-radius:999px}
+.nx-dock button{width:34px;height:34px;border-radius:50%;border:1px solid transparent;background:transparent;color:inherit;font-size:15px;cursor:pointer;transition:.25s}
+.nx-dock button:hover,.nx-dock button:focus-visible,.nx-dock button.on{border-color:#f2b705;box-shadow:0 0 12px #f2b705}
+.owl-wrap.nx-think svg{animation:nxbob .6s ease-in-out infinite alternate!important;box-shadow:0 0 26px #22d3ee}
+.owl-wrap.nx-done svg{animation:nxhop .6s ease 2!important;box-shadow:0 0 30px #f2b705}
+@keyframes nxbob{to{transform:translateY(-6px) rotate(4deg)}}@keyframes nxhop{50%{transform:translateY(-14px) scale(1.08)}}
+.nx-cons{position:fixed;inset:0;z-index:60;background:rgba(3,8,24,.86);backdrop-filter:blur(6px);display:grid;place-items:center;color:#e8eefc}
+.nx-cons svg{width:min(100%,900px);height:auto;max-height:70vh}.nx-cons line{stroke:#22d3ee;stroke-opacity:.28}.nx-cons text{fill:#e8eefc;font-size:15px}
+.nx-cons .nd{cursor:pointer;outline:none}.nx-cons .nd circle{fill:#d4af37;transition:.3s}.nx-cons .nd:hover circle,.nx-cons .nd:focus circle,.nx-cons .nd.sel circle{fill:#22d3ee;r:16}
+.nx-info{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);width:min(440px,90%);padding:14px;border-radius:16px;text-align:center}.nx-info a{color:#ffd966}
+.nx-x{position:absolute;top:14px;right:14px;border:1px solid #f2b705;background:transparent;color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer}
+@media print{.nx-canvas,.nx-dock,.nx-cons{display:none!important}}
+
+.owl-wrap{translate:calc(var(--nx-x,0)*10px) calc(var(--nx-y,0)*8px)}
+#hero .fx{translate:calc(var(--nx-x,0)*-18px) calc(var(--nx-y,0)*-12px)}
+@media (prefers-reduced-motion:reduce){.owl-wrap,#hero .fx{translate:none}}
