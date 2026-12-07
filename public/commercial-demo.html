@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SCHOLI — Commercial Demo</title>
+  <meta name="description" content="Interactive commercial demonstration of SCHOLI academic intelligence.">
+  <link rel="stylesheet" href="/commercial-demo.css">
+  <script src="/commercial-demo.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="/commercial-demo.html" aria-label="SCHOLI demo home"><span class="brand-mark">S</span><span>SCHOLI<small>Academic Intelligence</small></span></a>
+    <nav aria-label="Demo navigation"><a href="#platform">Platform</a><a href="#similarity">Integrity</a><a href="#demo">Live demo</a></nav>
+    <a class="cta" href="#contact">Request a pilot</a>
+  </header>
+
+  <main>
+    <section class="hero" id="platform">
+      <div class="hero-copy">
+        <div class="eyebrow"><i></i> Commercial edition preview</div>
+        <h1>Turn complex research into <span>clear decisions.</span></h1>
+        <p>A white-label-ready academic assistant for schools, libraries and research organizations—secure by design and independent of school databases.</p>
+        <div class="hero-actions"><a class="primary" href="#demo">Try the demo</a><a class="secondary" href="#similarity">View integrity tools</a></div>
+        <div class="proof"><div><strong>3</strong><span>Similarity engines</span></div><div><strong>0</strong><span>Demo records retained</span></div><div><strong>24/7</strong><span>Workflow availability</span></div></div>
+      </div>
+      <div class="console">
+        <div class="console-head"><span class="window-dots"><i></i><i></i><i></i></span><span>Scholi Intelligence Console</span><b>DEMO</b></div>
+        <div class="console-grid">
+          <aside><button class="active">⌕ Research</button><button>⌁ Similarity</button><button>◫ Framework</button><button>◉ Sources</button></aside>
+          <div class="console-main">
+            <div class="scan-label">Similarity scan <span>Complete</span></div>
+            <div class="score-ring"><div><strong id="ringScore">32</strong><small>% shared language</small></div></div>
+            <div class="engine-bars"><label><span>RapidFuzz</span><b>86</b><i><em style="width:86%"></em></i></label><label><span>Datasketch</span><b>74</b><i><em style="width:74%"></em></i></label><label><span>Textreuse</span><b>32</b><i><em style="width:32%"></em></i></label></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="capabilities" id="similarity">
+      <div class="section-heading"><span>Similarity intelligence</span><h2>Evidence-led review, not a verdict</h2></div>
+      <div class="cap-grid">
+        <article><i>01</i><h3>RapidFuzz</h3><p>Detect sentence-level and partially modified wording with fuzzy matching.</p></article>
+        <article><i>02</i><h3>Datasketch</h3><p>Shortlist large document collections using MinHash and locality-sensitive hashing.</p></article>
+        <article><i>03</i><h3>Textreuse</h3><p>Measure document Jaccard overlap and identify reusable passages for human review.</p></article>
+      </div>
+    </section>
+
+    <section class="demo-section" id="demo">
+      <div class="demo-chat">
+        <div class="chat-head"><div><i></i><b>SCHOLI Assistant</b></div><span>Sample workspace</span></div>
+        <div class="messages" id="messages" aria-live="polite">
+          <div class="message bot"><b>Scholi</b><p>Hello! This isolated demo uses example text only. Ask me how the platform can support research or academic integrity.</p></div>
+        </div>
+        <form id="demoForm"><input id="demoInput" maxlength="240" placeholder="Ask about your institution…" autocomplete="off"><button type="submit">Send</button></form>
+      </div>
+      <div class="demo-controls">
+        <span>Try a sample comparison</span>
+        <textarea id="draftText" rows="5">Digital learning platforms help students access research materials and complete assignments remotely.</textarea>
+        <textarea id="referenceText" rows="5">Online learning platforms enable learners to access research sources and finish assignments from remote locations.</textarea>
+        <button id="compareDemo" type="button">Run sample scan</button>
+        <div id="demoResult" class="result" hidden></div>
+      </div>
+    </section>
+
+    <section class="contact" id="contact">
+      <div><span>For institutions ready to explore</span><h2>Configure SCHOLI around your workflow.</h2></div>
+      <a href="mailto:demo@example.com">Schedule a consultation <b>→</b></a>
+    </section>
+  </main>
+
+  <footer><a class="brand" href="/commercial-demo.html"><span class="brand-mark">S</span><span>SCHOLI<small>Academic Intelligence</small></span></a><p>Demonstration environment · No institution or SSAM data is connected.</p></footer>
+</body>
+</html>
