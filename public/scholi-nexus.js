@@ -5,7 +5,7 @@
   'use strict';
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MAP = { 'index': 'library', 'discover': 'network', 'academic': 'manuscripts', 'catalog': 'shelves', 'reading-list': 'shelves', 'toolkit': 'tree', 'documents': 'scan', 'framework': 'nodes', 'library-studio': 'workspace', 'reservation': 'workspace', 'reservation-card': 'workspace', 'requests-admin': 'workspace', 'writing': 'writing', '404': 'library' };
+  const MAP = { 'index': 'library', 'discover': 'network', 'academic': 'manuscripts', 'catalog': 'shelves', 'reading-list': 'shelves', 'toolkit': 'tree', 'teacher': 'manuscripts', 'documents': 'scan', 'framework': 'nodes', 'library-studio': 'workspace', 'reservation': 'workspace', 'reservation-card': 'workspace', 'requests-admin': 'workspace', 'writing': 'writing', '404': 'library' };
   const page = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, '') || 'index';
   let scene = (document.currentScript && document.currentScript.dataset.scene) || MAP[page] || 'library', prev = scene, fade = 1;
   let night = ls('scholi_nexus_theme') ? ls('scholi_nexus_theme') === 'night' : (new Date().getHours() >= 18 || new Date().getHours() < 6);
