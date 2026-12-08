@@ -20,6 +20,7 @@ public/
   scholi-basket.js  research basket logic
   requests-admin.html   librarian request inbox (PIN protected, not linked)
   library-studio.html, catalog.html, reading-list.html, reservation*.html
+  arcade.html       Information Literacy Arcade games (leaderboards and live rooms use Firebase; test at /arcade.html#fbtest)
   knowledge_base.json   catalog and library information (no prices)
 tests/              run with `npm test`
 ```
