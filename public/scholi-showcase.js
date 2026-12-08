@@ -13,9 +13,6 @@
     g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.fillRect(-s, -s * .65, s * 2, s * 1.3);
     g.fillStyle = '#fff8e1'; g.fillRect(-s * .82, -s * .5, s * .76, s); g.fillRect(s * .06, -s * .5, s * .76, s); g.restore();
   }
-  const owlImg = new Image(), owlSym = document.getElementById('owl');
-  // the same avatar as the homepage, taken from the page's own drawing
-  owlImg.src = owlSym ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="360" height="360">' + owlSym.innerHTML + '</svg>') : '/favicon.svg';
   const SCENES = [
     ['Discover', 'The knowledge whirlpool', (t) => {
       bg('#0a0620', '#101a3d'); const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2;
@@ -89,8 +86,12 @@
       for (let i = 0; i < 120; i++) { const p = (rnd(i, 13) + t / 3600) % 1, a = rnd(i, 14) * TAU, d = p * p * W * .75; g.strokeStyle = COL[i % 5]; g.globalAlpha = p; g.lineWidth = p * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); g.lineTo(cx + Math.cos(a) * (d + p * 18), cy + Math.sin(a) * (d + p * 18)); g.stroke(); }
       g.globalAlpha = 1;
       for (let w = 0; w < 3; w++) { const p = (t / 2400 + w / 3) % 1; g.globalAlpha = 1 - p; g.strokeStyle = '#ffd966'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, H * (.26 + p * .45), 0, TAU); g.stroke(); }
-      g.globalAlpha = 1; const side = H * .62, y = cy - side / 2 + Math.sin(t / 600) * 4;
-      if (owlImg.complete && owlImg.naturalWidth) g.drawImage(owlImg, cx - side / 2, y, side, side);
+      g.globalAlpha = 1; const k = Math.min(H, W) / 150; g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-439, -75); g.fillStyle = 'rgba(12,18,38,.9)';
+      g.strokeStyle = GOLD; g.lineWidth = 2.2; g.lineJoin = 'round'; g.shadowColor = GOLD; g.shadowBlur = 14;
+      const path = new Path2D('M403 41L422 54Q439 46 456 54L475 41L471 80Q466 103 439 109Q412 103 407 80Z'); g.fill(path); g.stroke(path);
+      const shut = t % 3400 < 340 ? Math.sin((t % 3400) / 340 * Math.PI) : 0;
+      [422.5, 455.5].forEach((x) => { g.beginPath(); g.arc(x, 68, 13, 0, TAU); g.stroke(); dot(x, 68, 5 + Math.sin(t / 400), CYAN); if (shut > .05) { g.fillStyle = '#0c1222'; g.beginPath(); g.ellipse(x, 68, 11.6, 11.6 * shut, 0, 0, TAU); g.fill(); g.stroke(); } });
+      g.fillStyle = GOLD; g.fill(new Path2D('M433 81H445L439 90Z')); g.stroke(new Path2D('M418 92L439 101L460 91M439 101V109')); g.restore();
     }]
   ];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,6 +124,5 @@
   const label = () => { btn.textContent = paused ? '▶' : '❚❚'; btn.setAttribute('aria-label', paused ? 'Play the showcase' : 'Pause the showcase'); };
   btn.onclick = () => { paused = !paused; label(); };
   addEventListener('resize', () => { if (paused) frame(); });
-  owlImg.onload = () => { if (paused) frame(); };
   label(); frame(); requestAnimationFrame(loop);
 })();

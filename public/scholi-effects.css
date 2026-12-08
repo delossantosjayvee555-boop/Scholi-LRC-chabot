@@ -83,7 +83,21 @@ html.nx-night .info-card a,html.nx-night #annList a{color:#9ecbff}
  #pan-learn .tiles-grid{gap:6px}
 }
 
+/* ---------- line-art owl logo: dark disc, gold ring, glow and orbiting sparks ---------- */
+header .logo{background:#0c1222;border-color:#d4af37;padding:0;animation:owl-glow 3.4s ease-in-out infinite}
+#stage .owl-wrap svg{background:#0c1222;border:3px solid #d4af37;padding:0;animation:float 4.5s ease-in-out infinite,owl-glow 3.4s ease-in-out infinite}
+.row.bot .av{border-radius:50%}
+@keyframes owl-glow{0%,100%{box-shadow:0 0 6px rgba(212,175,55,.45)}50%{box-shadow:0 0 22px rgba(212,175,55,.95),0 0 38px rgba(56,189,248,.55)}}
+.owl-orbit{position:absolute;inset:-13%;border-radius:50%;pointer-events:none;z-index:2;animation:owl-turn 7s linear infinite}
+.owl-orbit::before{content:"";position:absolute;inset:4%;border-radius:50%;background:conic-gradient(transparent 0 55%,rgba(56,189,248,.9) 78%,#ffd966 90%,transparent 91%);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
+.owl-orbit i{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffd966;box-shadow:0 0 10px 3px rgba(255,217,102,.8)}
+.owl-orbit i:nth-child(1){left:50%;top:-2px}
+.owl-orbit i:nth-child(2){left:6%;top:72%;background:#38bdf8;box-shadow:0 0 10px 3px rgba(56,189,248,.8)}
+.owl-orbit i:nth-child(3){right:6%;top:72%;width:5px;height:5px;background:#fff}
+@keyframes owl-turn{to{transform:rotate(360deg)}}
+
 @media(prefers-reduced-motion:reduce){
+ header .logo,#stage .owl-wrap svg,.owl-orbit{animation:none!important}
  .fx-card,.fx-card *,.fx-card::before,.fx-card::after,#stage>.fx i,.tile::after{animation:none!important}
  .word::after,.tip-card::before,.ann-card::after{display:none}
 }
