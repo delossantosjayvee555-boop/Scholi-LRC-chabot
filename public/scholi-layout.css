@@ -90,10 +90,9 @@ body.chatting #dock #quick{display:flex;order:-1;padding:0 0 6px;margin:0}
 
 /* the single bar replaces the floating "Find books" button */
 #fbOpen{display:none}
-/* the background and motion icons sit in the right margin; phones open them with the Display button */
-body:not(.fxopen) .sm-toggle{display:none}
+/* the background and motion icons sit in the right margin; phones show them while the Display menu is open */
+.sm-toggle{display:none}
 @media(max-width:899px){body:not(.fxopen) .nx-dock{display:none}}
-@media(min-width:900px){#fxBtn{display:none}}
 
 footer{flex:none;margin:0;padding:5px 14px;display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:center;align-items:center;font-size:11px;line-height:1.35}
 footer b{display:none}footer p{margin:0!important;font-size:11px!important;max-width:none}

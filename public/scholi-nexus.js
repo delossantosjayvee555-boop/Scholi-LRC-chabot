@@ -77,7 +77,32 @@
     mk('🖼', 'Next scenic background (cycles all 10 scenes)', () => { const k = Object.keys(SC), nx = k[(k.indexOf(scene) + 1) % k.length]; if (!scenic) setMode(true); setScene(nx); ls('scholi_nexus_scene_' + page, nx); const t = document.createElement('div'); t.className = 'nx-toast nx-glass'; t.textContent = '🖼 ' + NM[nx]; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); });
     mk('♪', 'Toggle ambient sound', (b) => b.classList.toggle('on', sound.toggle()));
     mk(on ? '❚❚' : '▶', 'Pause or play background motion', (b) => { on = !on; ls('scholi_motion', on ? 'on' : 'off'); b.textContent = on ? '❚❚' : '▶'; start(); });
-    mk('✦', 'Open the knowledge constellation', constellation); mk('📚', 'Research Hub: sources and Filipiniana', () => { location.href = '/research-hub.html'; }); mk('🎬', 'Watch the ScholiNexus film', () => { location.href = '/film.html'; }); document.body.appendChild(d); void nb;
+    mk('✦', 'Open the knowledge constellation', constellation); mk('📚', 'Research Hub: sources and Filipiniana', () => { location.href = '/research-hub.html'; }); mk('🎬', 'Watch the ScholiNexus film', () => { location.href = '/film.html'; }); document.body.appendChild(d);
+    picker({ NM, nb, setMode, pick: (k) => { if (!scenic) setMode(true); setScene(k); ls('scholi_nexus_scene_' + page, k); if (!on) { fade = 1; draw(2); } } });
+  }
+  // The header's Display button: choose the scenery by name.
+  function picker(api) {
+    const btn = document.getElementById('fxBtn'); if (!btn) return;
+    const m = document.createElement('div'); m.className = 'nx-menu'; m.id = 'nxMenu'; m.hidden = true; m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Scenery options');
+    const ICON = { library: '📚', network: '🌐', manuscripts: '📜', shelves: '🗄️', tree: '🌳', scan: '📄', nodes: '🔗', games: '🎈', workspace: '💻', writing: '✍️' };
+    const add = (parent, text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { fn(); mark(); }; parent.appendChild(b); return b; };
+    const head = document.createElement('b'); head.textContent = 'Choose the scenery'; m.appendChild(head);
+    const grid = document.createElement('div'); grid.className = 'nx-scenes'; m.appendChild(grid);
+    const items = Object.keys(SC).map((k) => [k, add(grid, ICON[k] + ' ' + api.NM[k], () => api.pick(k))]);
+    const row = document.createElement('div'); row.className = 'nx-row'; m.appendChild(row);
+    const plain = add(row, '🏛 Plain background', () => api.setMode(false));
+    const time = add(row, '', () => api.nb.click());
+    function mark() {
+      items.forEach(([k, b]) => b.setAttribute('aria-pressed', String(scenic && k === scene)));
+      plain.setAttribute('aria-pressed', String(!scenic));
+      time.textContent = night ? '☀ Switch to day' : '☾ Switch to night';
+    }
+    const show = (v) => { m.hidden = !v; btn.setAttribute('aria-expanded', String(v)); btn.setAttribute('aria-pressed', String(v)); document.body.classList.toggle('fxopen', v); if (v) mark(); };
+    btn.setAttribute('aria-controls', 'nxMenu'); btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', () => show(m.hidden));
+    document.addEventListener('click', (e) => { if (!m.hidden && !m.contains(e.target) && !btn.contains(e.target) && !e.target.closest('.nx-dock')) show(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !m.hidden) { show(false); btn.focus(); } });
+    document.body.appendChild(m);
   }
   function init() {
     cv = document.createElement('canvas'); cv.className = 'nx-canvas'; cv.setAttribute('aria-hidden', 'true'); document.body.insertBefore(cv, document.body.firstChild); x = cv.getContext('2d'); if (!x) return;

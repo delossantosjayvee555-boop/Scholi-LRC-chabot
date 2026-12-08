@@ -96,6 +96,16 @@ header .logo{background:#0c1222;border-color:#d4af37;padding:0;animation:owl-glo
 .owl-orbit i:nth-child(3){right:6%;top:72%;width:5px;height:5px;background:#fff}
 @keyframes owl-turn{to{transform:rotate(360deg)}}
 
+/* Display menu: scenery picker */
+.nx-menu{position:fixed;z-index:45;top:70px;left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow-y:auto;padding:12px;border-radius:18px;background:#0b2a5b;color:#fff;border:2px solid #f2b705;box-shadow:0 20px 44px -16px rgba(0,0,0,.65);font-size:14px}
+.nx-menu[hidden]{display:none}
+.nx-menu>b{display:block;margin-bottom:8px;color:#ffd966}
+.nx-scenes,.nx-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.nx-row{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,217,102,.35)}
+.nx-menu button{font:inherit;font-size:13px;font-weight:700;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+.nx-menu button:hover{border-color:#ffd966}
+.nx-menu button[aria-pressed=true]{background:#ffd966;border-color:#ffd966;color:#0b2a5b}
+
 @media(prefers-reduced-motion:reduce){
  header .logo,#stage .owl-wrap svg,.owl-orbit{animation:none!important}
  .fx-card,.fx-card *,.fx-card::before,.fx-card::after,#stage>.fx i,.tile::after{animation:none!important}
