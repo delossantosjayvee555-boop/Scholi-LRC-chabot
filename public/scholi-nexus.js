@@ -1,4 +1,4 @@
-/* SCHOLI NEXUS: scenic backgrounds that follow the module, parallax, reactive particles, day/night,
+/* SCHOLINEXUS: scenic backgrounds that follow the module, parallax, reactive particles, day/night,
    optional ambient sound, knowledge constellation and owl reactions. No dependencies, no network.
    Replaces the old scholi-motion canvases when loaded before scholi-motion.js. */
 (function () {
@@ -59,14 +59,14 @@
     const d = document.createElement('div'); d.className = 'nx-dock nx-glass';
     const mk = (txt, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = label; b.setAttribute('aria-label', label); b.onclick = () => fn(b); d.appendChild(b); return b; };
     let ob, sb; const setMode = (v) => { scenic = v; ls('scholi_nexus_scenic', v ? 'on' : 'off'); ob.classList.toggle('on', !v); sb.classList.toggle('on', v); ob.setAttribute('aria-pressed', String(!v)); sb.setAttribute('aria-pressed', String(v)); theme(); start(); if (!on) draw(2); };
-    ob = mk('🏛', 'Background: Original Scholi design', () => setMode(false)); sb = mk('🎞', 'Background: Nexus scenic design (animated library scenes, glass panels)', () => setMode(true));
+    ob = mk('🏛', 'Background: Original ScholiNexus design', () => setMode(false)); sb = mk('🎞', 'Background: Nexus scenic design (animated library scenes, glass panels)', () => setMode(true));
     ob.classList.toggle('on', !scenic); sb.classList.toggle('on', scenic); ob.setAttribute('aria-pressed', String(!scenic)); sb.setAttribute('aria-pressed', String(scenic));
     const nb = mk(night ? '☾' : '☀', 'Day or night (Nexus scenic design)', (b) => { night = !night; ls('scholi_nexus_theme', night ? 'night' : 'day'); b.textContent = night ? '☾' : '☀'; if (!scenic) setMode(true); else { theme(); if (!on) draw(2); } });
     const NM = { library: 'Cinematic library', network: 'Digital knowledge network', manuscripts: 'Floating manuscripts', shelves: 'Traditional bookshelves', tree: 'Knowledge tree', scan: 'Document scanning', nodes: 'Interconnected research nodes', games: 'Colorful learning universe', workspace: 'Information management center', writing: 'Scholarly workspace' };
     mk('🖼', 'Next scenic background (cycles all 10 scenes)', () => { const k = Object.keys(SC), nx = k[(k.indexOf(scene) + 1) % k.length]; if (!scenic) setMode(true); setScene(nx); ls('scholi_nexus_scene_' + page, nx); const t = document.createElement('div'); t.className = 'nx-toast nx-glass'; t.textContent = '🖼 ' + NM[nx]; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); });
     mk('♪', 'Toggle ambient sound', (b) => b.classList.toggle('on', sound.toggle()));
     mk(on ? '❚❚' : '▶', 'Pause or play background motion', (b) => { on = !on; ls('scholi_motion', on ? 'on' : 'off'); b.textContent = on ? '❚❚' : '▶'; start(); });
-    mk('✦', 'Open the knowledge constellation', constellation); mk('📚', 'Research Hub: sources and Filipiniana', () => { location.href = '/research-hub.html'; }); mk('🎬', 'Watch the Scholi Nexus film', () => { location.href = '/film.html'; }); document.body.appendChild(d); void nb;
+    mk('✦', 'Open the knowledge constellation', constellation); mk('📚', 'Research Hub: sources and Filipiniana', () => { location.href = '/research-hub.html'; }); mk('🎬', 'Watch the ScholiNexus film', () => { location.href = '/film.html'; }); document.body.appendChild(d); void nb;
   }
   function init() {
     cv = document.createElement('canvas'); cv.className = 'nx-canvas'; cv.setAttribute('aria-hidden', 'true'); document.body.insertBefore(cv, document.body.firstChild); x = cv.getContext('2d'); if (!x) return;

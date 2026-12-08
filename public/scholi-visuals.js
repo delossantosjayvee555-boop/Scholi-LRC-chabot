@@ -1,4 +1,4 @@
-/* Scholi visual learning: adds a license-verified open-access image (or an offer to draw a labelled diagram) next to the explanation it supports. */
+/* ScholiNexus visual learning: adds a license-verified open-access image (or an offer to draw a labelled diagram) next to the explanation it supports. */
 (function (root) {
   'use strict';
   const el = (tag, props, kids) => { const n = document.createElement(tag); Object.assign(n, props || {}); (kids || []).forEach((k) => n.appendChild(typeof k === 'string' ? document.createTextNode(k) : k)); return n; };
@@ -56,7 +56,7 @@
   function classroomFigure(d) {
     const img=el('img',{src:'data:image/svg+xml;base64,'+d.image_data,alt:d.alt,loading:'lazy',decoding:'async'});
     img.style.cssText='width:100%;height:auto;border-radius:10px;display:block;background:#f8fbff';
-    const cap=el('figcaption',{},[el('strong',{textContent:d.title+' — classroom diagram'}),el('br'),el('small',{textContent:'Original Scholi illustration, not AI-generated. '+d.notice+' · '})]);
+    const cap=el('figcaption',{},[el('strong',{textContent:d.title+' — classroom diagram'}),el('br'),el('small',{textContent:'Original ScholiNexus illustration, not AI-generated. '+d.notice+' · '})]);
     if(httpsOnly(d.source_url))cap.querySelector('small').appendChild(el('a',{href:d.source_url,target:'_blank',rel:'noopener noreferrer',textContent:'Learning source: '+d.source_title}));
     const fig=el('figure',{className:'scholi-visual'},[img,cap]);
     fig.style.cssText='margin:12px 0;padding:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff';

@@ -1,4 +1,4 @@
-/* Scholi cataloging helpers: Cutter numbers, MARC 21, name headings, metadata quality checks.
+/* ScholiNexus cataloging helpers: Cutter numbers, MARC 21, name headings, metadata quality checks.
    Pure rules, no AI. Browser: window.ScholiCat. Node (tests): globalThis.ScholiCat. */
 (function (root) {
   'use strict';

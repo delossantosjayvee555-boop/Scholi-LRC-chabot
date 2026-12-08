@@ -1,4 +1,4 @@
-/* Scholi shared export toolkit. No dependencies.
+/* ScholiNexus shared export toolkit. No dependencies.
  * Provides: copy, TXT, Markdown, native .docx, HTML, print-to-PDF, plus BibTeX / RIS / CSV for source records.
  * Browser: window.ScholiExport.  Node (tests): module.exports. */
 (function (root, factory) {
@@ -82,7 +82,7 @@
   }
 
   function toHtmlDoc(el, title) {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escXml(title)}</title><style>body{font:16px/1.6 'Times New Roman',Tinos,Times,serif;max-width:850px;margin:30px auto;padding:0 20px;color:#15233d}h1,h2,h3{color:#0b2a5b}a{color:#164b77}.pill{border:1px solid #ccd;border-radius:99px;padding:1px 8px;font-size:.8em}.apa-ref{padding-left:.5in;text-indent:-.5in;line-height:2;overflow-wrap:anywhere}table{border-collapse:collapse}th,td{border:1px solid #ccd;padding:6px 9px;text-align:left}</style></head><body><h1>${escXml(title)}</h1><p><small>Exported from Scholi on ${stamp()}. AI-assisted content must be verified against original sources.</small></p>${stripped(el).innerHTML}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escXml(title)}</title><style>body{font:16px/1.6 'Times New Roman',Tinos,Times,serif;max-width:850px;margin:30px auto;padding:0 20px;color:#15233d}h1,h2,h3{color:#0b2a5b}a{color:#164b77}.pill{border:1px solid #ccd;border-radius:99px;padding:1px 8px;font-size:.8em}.apa-ref{padding-left:.5in;text-indent:-.5in;line-height:2;overflow-wrap:anywhere}table{border-collapse:collapse}th,td{border:1px solid #ccd;padding:6px 9px;text-align:left}</style></head><body><h1>${escXml(title)}</h1><p><small>Exported from ScholiNexus on ${stamp()}. AI-assisted content must be verified against original sources.</small></p>${stripped(el).innerHTML}</body></html>`;
   }
 
   /* ---------- Native .docx (OOXML in a store-only ZIP) ---------- */
@@ -117,7 +117,7 @@
   }
 
   function toDocxBytes(el, title) {
-    const blocks = [{ type: 'h1', runs: [{ t: title, b: true, i: false }], depth: 0 }, { type: 'p', runs: [{ t: `Exported from Scholi on ${stamp()}. AI-assisted content must be verified against original sources.`, b: false, i: true }], depth: 0 }, ...toBlocks(stripped(el))];
+    const blocks = [{ type: 'h1', runs: [{ t: title, b: true, i: false }], depth: 0 }, { type: 'p', runs: [{ t: `Exported from ScholiNexus on ${stamp()}. AI-assisted content must be verified against original sources.`, b: false, i: true }], depth: 0 }, ...toBlocks(stripped(el))];
     const ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     const heading = (n, sz) => `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/></w:pPr><w:rPr><w:b/><w:color w:val="0B2A5B"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
     return zipStore([
@@ -182,7 +182,7 @@
   /** Adds a toolbar to a result panel. opts: {name, title, records, label} */
   function attach(el, opts = {}) {
     if (!el || el.querySelector(':scope > .exportbar')) return;
-    const name = opts.name || 'scholi-output', title = opts.title || 'Scholi Output';
+    const name = opts.name || 'scholi-output', title = opts.title || 'ScholiNexus Output';
     const bar = document.createElement('div'); bar.className = 'exportbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Copy and export results');
     const acts = [
       ['Copy all', (b) => copy(toText(el), b)],

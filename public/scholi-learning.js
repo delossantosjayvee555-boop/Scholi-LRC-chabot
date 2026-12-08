@@ -47,7 +47,7 @@
  }
  function matrix(records,box){
   const d=el('details');d.append(el('summary','Build a literature matrix (private notes)'));
-  d.append(el('p','Review the paper yourself. Scholi does not fill in unverified methods, findings or evidence. Notes remain on this page until you export or leave.','small'));
+  d.append(el('p','Review the paper yourself. ScholiNexus does not fill in unverified methods, findings or evidence. Notes remain on this page until you export or leave.','small'));
   const rows=records.slice(0,6).map(r=>({record:r,fields:['','','','','']}));
   const headers=['Research question','Method / sample','Findings','Limitations','Relevance'];
   for(const [index,row] of rows.entries()){

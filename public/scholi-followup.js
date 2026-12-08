@@ -10,7 +10,7 @@
     const box = el('div', 'sf'), log = el('div', 'sf-log'), chips = el('div', 'sf-chips'), form = el('form'), input = el('input'), send = el('button', '', 'Ask');
     log.setAttribute('aria-live', 'polite');
     input.maxLength = 1000; input.placeholder = 'Ask a follow-up, or ask about the library…'; input.setAttribute('aria-label', 'Follow-up question'); send.type = 'submit';
-    form.append(input, send); box.append(el('h3', '', '💬 Keep asking Scholi'), log, chips, form);
+    form.append(input, send); box.append(el('h3', '', '💬 Keep asking ScholiNexus'), log, chips, form);
     result.after(box); result._follow = box;
     const history = []; let busy = false;
     function suggest(list) {
@@ -20,11 +20,11 @@
     async function ask(q) {
       q = q.trim(); if (!q || busy) return;
       busy = true; send.disabled = true; input.value = '';
-      const mine = el('div', 'sf-q', q), reply = el('div', '', 'Scholi is thinking…'); log.append(mine, reply);
+      const mine = el('div', 'sf-q', q), reply = el('div', '', 'ScholiNexus is thinking…'); log.append(mine, reply);
       try {
         const r = await fetch('/api/academic', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'followup', question: q, feature: opts.feature, context: String(opts.context || '').slice(0, 6000), history: history.slice(-6).map((m) => ({ role: m.role, content: m.content.slice(0, 1200) })) }) });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.ok) throw new Error(j.error || 'Scholi cannot answer right now. Please try again.');
+        if (!r.ok || !j.ok) throw new Error(j.error || 'ScholiNexus cannot answer right now. Please try again.');
         reply.innerHTML = ScholiRender.markdown(j.answer);
         history.push({ role: 'user', content: q }, { role: 'assistant', content: j.answer });
         suggest(j.suggestions && j.suggestions.length ? j.suggestions : opts.starters);

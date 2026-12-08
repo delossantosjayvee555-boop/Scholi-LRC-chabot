@@ -1,5 +1,5 @@
 /**
- * Scholi discovery, research and cataloging tools.
+ * ScholiNexus discovery, research and cataloging tools.
  * Route: POST /api/tools  { action, ... }
  */
 import { hasAI } from '../lib/ai.mjs';
@@ -30,7 +30,7 @@ function rateLimited(req, max = Number(process.env.TOOLS_RATE_PER_MIN) || 300) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
-  if (rateLimited(req)) return send(res, 429, { ok: false, error: 'Scholi is busy. Please wait a minute and try again.' });
+  if (rateLimited(req)) return send(res, 429, { ok: false, error: 'ScholiNexus is busy. Please wait a minute and try again.' });
   let body;
   try {
     let raw = '';

@@ -1,4 +1,4 @@
-/* Local presentation and sharing. No chat data is sent to Teams by Scholi. */
+/* Local presentation and sharing. No chat data is sent to Teams by ScholiNexus. */
 (function(root){
  'use strict';
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};

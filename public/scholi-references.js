@@ -1,4 +1,4 @@
-/* Scholi APA 7th edition references for "General knowledge" answers, with copy and export.
+/* ScholiNexus APA 7th edition references for "General knowledge" answers, with copy and export.
    Needs scholi-answer.js (layout) and scholi-export.js (files). No other dependencies. */
 (function (root) {
   'use strict';
@@ -83,7 +83,7 @@
   function toolbar(gk, card, data, question) {
     const X = root.ScholiExport; if (!X) return null;
     const bar = el('div', 'apa-bar apa-noexport'); bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Copy and export the answer with references');
-    const title = (question || 'Scholi answer').slice(0, 120);
+    const title = (question || 'ScholiNexus answer').slice(0, 120);
     const name = 'scholi-' + (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'answer');
     const records = data.references.map((r) => r.record);
     const refsOnly = () => { const box = el('div'); box.appendChild(el('h2', '', 'References')); data.references.forEach((r) => box.appendChild(runsNode(r.runs, 'apa-ref'))); return box; };

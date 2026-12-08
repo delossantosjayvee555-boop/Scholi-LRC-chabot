@@ -39,7 +39,7 @@
     const f = file.files[0]; file.value = ''; if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      if (data.app !== 'scholi' || !Array.isArray(data.items)) throw new Error('This is not a Scholi backup file.');
+      if (data.app !== 'scholi' || !Array.isArray(data.items)) throw new Error('This is not a ScholiNexus backup file.');
       if (!confirm('Restore ' + data.items.length + ' records from ' + String(data.created).slice(0, 10) + '? Records with the same name will be overwritten.')) return;
       let batch = [], size = 0, done = 0;
       const flush = async () => { if (!batch.length) return; done += (await call({ action: 'import', items: batch })).restored; batch = []; size = 0; say('Restoring… ' + done); };

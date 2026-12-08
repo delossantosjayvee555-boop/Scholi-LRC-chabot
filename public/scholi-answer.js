@@ -1,4 +1,4 @@
-/* Scholi general-knowledge answer layout.
+/* ScholiNexus general-knowledge answer layout.
    Turns a Markdown-style reply into: badge -> summary -> numbered category cards -> key takeaway -> follow-up.
    All text is HTML-escaped first; links are limited to http(s). No dependencies. */
 (function (root) {

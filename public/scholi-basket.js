@@ -1,4 +1,4 @@
-/* Scholi Research Basket: save sources while researching, add notes, export a bibliography.
+/* ScholiNexus Research Basket: save sources while researching, add notes, export a bibliography.
  * No dependencies. Browser: window.ScholiBasket. Node (tests): module.exports.
  * Data stays in this browser (localStorage). Nothing is sent to the server. */
 (function (root, factory) {

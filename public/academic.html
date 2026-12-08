@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2a5b">
-<meta name="description" content="Scholi Study & Research: Dewey tutor, subject help, open-access discovery, scholarly search, RRL assistant, APA 7 formatter and a research basket for building a bibliography.">
-<title>Scholi | Study & Research</title>
+<meta name="description" content="ScholiNexus Study & Research: Dewey tutor, subject help, open-access discovery, scholarly search, RRL assistant, APA 7 formatter and a research basket for building a bibliography.">
+<title>ScholiNexus | Study & Research</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 :root{color-scheme:light;--navy:#0b2a5b;--navy2:#1a49a8;--navy3:#081d42;--gold:#f2b705;--gold2:#ffd966;--cream:#f5f7fc;--ink:#10213f;--mute:#5a6788;--line:#dde3f0;--card:#fff;--ok:#116a3a;--bad:#9b1c2e;--pale:#e8eefb;--r:16px;--shadow:0 1px 2px rgba(11,42,91,.06),0 12px 32px -14px rgba(11,42,91,.22);--serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif}
@@ -197,7 +197,7 @@ footer strong{color:var(--navy)}
 
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="/" aria-label="Scholi home"><span class="mark"><svg class="ico"><use href="#i-book"/></svg></span><span><b>Scholi</b><small>Study &amp; Research</small></span></a>
+    <a class="brand" href="/" aria-label="ScholiNexus home"><span class="mark"><svg class="ico"><use href="#i-book"/></svg></span><span><b>ScholiNexus</b><small>Study &amp; Research</small></span></a>
     <div class="top-actions">
       <a class="toplink" href="/"><svg class="ico"><use href="#i-home"/></svg><span class="lbl">Library home</span></a>
       <button class="toplink" type="button" id="topBasket" aria-label="Open research basket"><svg class="ico"><use href="#i-bag"/></svg><span class="lbl">Basket</span><span class="count" data-count hidden>0</span></button>
@@ -249,13 +249,13 @@ footer strong{color:var(--navy)}
 
 <section class="panel tab hidden" id="curriculum" role="tabpanel" aria-labelledby="t-curriculum">
   <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-cap"/></svg></span><div><h2>Curriculum subject assistant</h2></div></div>
-  <p class="hint">Ask for an explanation, worked example, or study guidance. Scholi adapts the response to the grade level.</p>
+  <p class="hint">Ask for an explanation, worked example, or study guidance. ScholiNexus adapts the response to the grade level.</p>
   <div class="grid">
     <div class="field"><label for="grade">Grade level</label><select id="grade"><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Junior High School</option><option selected>Senior High School</option><option>College</option></select></div>
     <div class="field"><label for="subject">Subject</label><select id="subject"><option>English</option><option>Filipino</option><option>Mathematics</option><option>Science</option><option>Araling Panlipunan</option><option>Christian Living Education</option><option>Computer Science</option><option>EPP / TLE</option><option>Research</option><option>Robotics</option><option>General</option></select></div>
   </div>
   <div class="field"><label for="question">Your question</label><textarea id="question" placeholder="Explain photosynthesis in simple terms, with an example..."></textarea></div>
-  <div class="actions"><button class="primary" id="currGo">Ask Scholi</button></div>
+  <div class="actions"><button class="primary" id="currGo">Ask ScholiNexus</button></div>
   <div class="result" id="currOut"></div>
 </section>
 
@@ -276,7 +276,7 @@ footer strong{color:var(--navy)}
     <div class="class"><b>Library of Congress</b><p class="muted">Digitized collections and catalog discovery</p><a href="https://www.loc.gov/" target="_blank" rel="noopener">Visit LOC</a></div>
     <div class="class"><b>WorldCat / OCLC</b><p class="muted">Global library catalog discovery</p><a href="https://search.worldcat.org/" target="_blank" rel="noopener">Search WorldCat</a></div>
   </div>
-  <p class="note-box">OCLC/WorldCat links support discovery. Direct OCLC API integration is subscription- and credential-dependent; Scholi will not pretend that a public search page is an API connection. Library of Congress digitized-collection search and its catalog/SRU services are separate services.</p>
+  <p class="note-box">OCLC/WorldCat links support discovery. Direct OCLC API integration is subscription- and credential-dependent; ScholiNexus will not pretend that a public search page is an API connection. Library of Congress digitized-collection search and its catalog/SRU services are separate services.</p>
 </section>
 
 <section class="panel tab hidden" id="search" role="tabpanel" aria-labelledby="t-search">
@@ -303,7 +303,7 @@ footer strong{color:var(--navy)}
 
 <section class="panel tab hidden" id="apa" role="tabpanel" aria-labelledby="t-apa">
   <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-quote"/></svg></span><div><h2>APA 7 reference formatter</h2></div></div>
-  <p class="hint">Paste a plain-text citation (for example: <em>John Smith and Maria Cruz. 2022. Title of the article. Journal Name, Volume 15, Issue 2, pages 45-60. https://doi.org/10.1234/example</em>). Separate several citations with a blank line. A JSON array of metadata also works. Scholi reads the fields it can find, formats them in APA 7 and lists anything it could not detect. It cannot verify the source, so always check the result against the original.</p>
+  <p class="hint">Paste a plain-text citation (for example: <em>John Smith and Maria Cruz. 2022. Title of the article. Journal Name, Volume 15, Issue 2, pages 45-60. https://doi.org/10.1234/example</em>). Separate several citations with a blank line. A JSON array of metadata also works. ScholiNexus reads the fields it can find, formats them in APA 7 and lists anything it could not detect. It cannot verify the source, so always check the result against the original.</p>
   <div class="field"><label for="apaInput">Citation(s): plain text or JSON</label><textarea id="apaInput" style="min-height:190px" placeholder="John Smith and Maria Cruz. 2022. The effects of parental involvement on student academic performance. Journal of Educational Research, Volume 15, Issue 2, pages 45-60. https://doi.org/10.1234/example"></textarea></div>
   <div class="actions"><button class="primary" id="apaGo">Format APA 7 references</button></div>
   <div class="result" id="apaOut"></div>
@@ -319,7 +319,7 @@ footer strong{color:var(--navy)}
 
 <section class="panel tab hidden" id="basket" role="tabpanel" aria-labelledby="t-basket">
   <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-bag"/></svg></span><div><h2>Research basket</h2></div></div>
-  <p class="hint">Sources you save while searching are kept here, in this browser only. Add your own annotations, then export an alphabetical APA bibliography. Write annotations in your own words; Scholi does not write them for you.</p>
+  <p class="hint">Sources you save while searching are kept here, in this browser only. Add your own annotations, then export an alphabetical APA bibliography. Write annotations in your own words; ScholiNexus does not write them for you.</p>
   <div id="basketBody"></div>
 </section>
 
@@ -344,7 +344,7 @@ footer strong{color:var(--navy)}
 </div>
 
 <footer>
-  <strong>Scholi</strong> · St. Scholastica's Academy of Marikina · Learning Resource Center<br>
+  <strong>ScholiNexus</strong> · St. Scholastica's Academy of Marikina · Learning Resource Center<br>
   Research discovery and AI explanations require the school's configured API credentials. Results can be copied, downloaded as TXT, Markdown, Word, HTML, BibTeX, RIS or CSV, or printed and saved as PDF. Verify sources and follow academic-integrity rules.
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -356,7 +356,7 @@ const callTo=async(url,payload)=>{const r=await fetch(url,{method:'POST',headers
 const call=async(payload)=>{const r=await fetch('/api/academic',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const j=await r.json().catch(()=>({error:'The server returned an unreadable response.'}));if(!r.ok||j.ok===false)throw Error(j.error||'Request failed');return j};
 function busy(el,msg='Working...'){el.innerHTML=`<div class="loading" role="status"><span class="spin" aria-hidden="true"></span><span>${esc(msg)}</span></div>`}function fail(el,e){el.innerHTML=`<p class="error" role="alert">${esc(e.message||e)}</p>`}
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
-function attachExport(el){if(!el||el.querySelector(':scope > .exportbar')||!el.innerHTML.trim()||el.dataset.exporting)return;el.dataset.exporting='1';ScholiExport.attach(el,{name:'scholi-research-'+new Date().toISOString().slice(0,10),title:'Scholi Research Output',records:(el._records||[])});ScholiExport.addSectionCopy(el);delete el.dataset.exporting}
+function attachExport(el){if(!el||el.querySelector(':scope > .exportbar')||!el.innerHTML.trim()||el.dataset.exporting)return;el.dataset.exporting='1';ScholiExport.attach(el,{name:'scholi-research-'+new Date().toISOString().slice(0,10),title:'ScholiNexus Research Output',records:(el._records||[])});ScholiExport.addSectionCopy(el);delete el.dataset.exporting}
 const exportObserver=new MutationObserver(()=>document.querySelectorAll('.result').forEach(el=>{if(el.innerHTML.trim()&&!el.querySelector(':scope > .exportbar'))attachExport(el)}));exportObserver.observe(document.body,{childList:true,subtree:true});
 
 const safeHref=u=>/^https?:\/\//i.test(String(u||''))?String(u):'#';const doiHref=d=>'https://doi.org/'+String(d).split('/').map(encodeURIComponent).join('/');

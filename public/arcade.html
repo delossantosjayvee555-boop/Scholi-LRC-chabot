@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Information Literacy Arcade | Scholi</title>
+<title>Information Literacy Arcade | ScholiNexus</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Baloo+2:wght@500;700;800&family=Cinzel:wght@600;700&family=Great+Vibes&family=Playfair+Display:ital@0;1&display=swap" rel="stylesheet">
@@ -169,12 +169,12 @@ body.fs .cov img{max-height:40vh}
 <body>
 <nav class="noprint" aria-label="Main">
 <b class="px">IL ARCADE</b>
-<a href="/">← Scholi</a><a href="#home" data-r="home">Home</a><a href="#badges" data-r="badges">Badges</a><a href="#board" data-r="board">Leaderboard</a><a href="#cert" data-r="cert">Certificate</a>
+<a href="/">← ScholiNexus</a><a href="#home" data-r="home">Home</a><a href="#badges" data-r="badges">Badges</a><a href="#board" data-r="board">Leaderboard</a><a href="#cert" data-r="cert">Certificate</a>
 <button id="mute" aria-label="Toggle sound">🔊</button>
 </nav>
 <a id="fsx" class="btn pk" href="#home">✖ Exit</a>
 <main id="app"></main>
-<footer class="noprint" style="text-align:center;padding:14px;font-size:14px;opacity:.8">Scholi · Information Literacy Arcade</footer>
+<footer class="noprint" style="text-align:center;padding:14px;font-size:14px;opacity:.8">ScholiNexus · Information Literacy Arcade</footer>
 
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -756,7 +756,7 @@ async cert(a){
   const prev=a&&a.startsWith('preview'),box=(h)=>`<div class="card hero">${h}<p><a class="btn pk" href="#home">Choose a game</a></p></div>`;
   const draw=c=>{app.innerHTML=`<div class="card noprint" style="margin-bottom:14px"><h2 class="px">📝 HOW TO PRINT YOUR CERTIFICATE</h2><ol><li>Check the name in the box below. You can type a different name if needed.</li><li>Check the spelling on the certificate preview.</li><li>Click <b>Print</b>, choose <b>Landscape</b> and tick <b>Background graphics</b>.</li></ol>
   <p><input id="cn" maxlength="40" value="${esc(c.n)}" placeholder="Name on certificate" aria-label="Name on certificate"> <button class="btn pk" data-a="print">🖨️ Print certificate</button> <a class="btn" href="#cert">All winners</a></p></div>
-  <div class="certw"><div class="cert2"><div class="in"><div class="k">Scholi · Information Literacy Arcade</div>
+  <div class="certw"><div class="cert2"><div class="in"><div class="k">ScholiNexus · Information Literacy Arcade</div>
   <div class="t">Certificate of Achievement</div><div class="k2">is proudly presented to</div><div class="nm" id="cnm">${esc(c.n)}</div>
   <p class="b">in recognition of outstanding performance in <b>${esc(c.gn)}</b>, finishing <b>${ord(c.pos)} place</b> on the leaderboard with <b>${c.s}</b> points.</p><p class="d">Given this ${esc(c.d)}.</p>
   <div class="sig2"><div><b>&nbsp;</b><span>Librarian / Teacher</span></div><div class="seal">❖</div><div><b>&nbsp;</b><span>School / Library</span></div></div><div class="ft">Information Literacy Arcade</div></div></div></div>`;

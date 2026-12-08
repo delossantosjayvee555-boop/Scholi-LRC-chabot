@@ -36,7 +36,7 @@
   const TOOLS = {
     opac: (out, btn) => run(out, btn, 'Searching the library catalog…', async () => {
       const q = val('opacQ'); const j = await api({ action: 'opac', query: q, by: val('opacBy'), library: val('opacLib') }); remember(q);
-      const p = j.plan, read = j.understood ? note('Scholi understood: ' + [p.title && 'title "' + p.title + '"', p.author && 'author ' + p.author, p.subject && 'subject ' + p.subject, p.keywords && p.keywords.length && 'keywords ' + p.keywords.join(', ')].filter(Boolean).join('; ')) : '';
+      const p = j.plan, read = j.understood ? note('ScholiNexus understood: ' + [p.title && 'title "' + p.title + '"', p.author && 'author ' + p.author, p.subject && 'subject ' + p.subject, p.keywords && p.keywords.length && 'keywords ' + p.keywords.join(', ')].filter(Boolean).join('; ')) : '';
       show(out, '<h2>' + j.books.length + ' catalog result' + (j.books.length === 1 ? '' : 's') + ' for “' + esc(q) + '”</h2>' + read + (j.books.map((b) => bookCard(b)).join('') || '<p>No matching title is listed. Try other words or ask the librarian.</p>') + note('From the accession record' + (j.asof ? ' of ' + j.asof : '') + '. Please confirm shelf availability with the librarian.'), 'Catalog search results');
     }),
     recommend: (out, btn) => run(out, btn, 'Choosing books from our collection…', async () => {
