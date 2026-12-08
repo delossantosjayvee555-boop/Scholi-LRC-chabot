@@ -12,6 +12,10 @@ import {nativeSimilarity} from '../lib/native-similarity.mjs';
 import {supabaseHealth} from '../lib/supabase-health.mjs';
 import {deep} from '../lib/pilot/deep.mjs';
 import {providerOrder,hasOpenAIText} from '../lib/ai-text.mjs';
+import {teacherPolish} from '../lib/teacher.mjs';
+import {teacherResources} from '../lib/teacher-resources.mjs';
+import {teacherMicrosoft} from '../lib/teacher-microsoft.mjs';
+import {teacherWorkspace} from '../lib/teacher-workspace.mjs';
 export const config = { maxDuration: 60 };
 
 export function restore(request) {
@@ -32,6 +36,10 @@ const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
  if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.7.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);
+ if(p==='/api/teacher/polish')return teacherPolish(r);
+ if(p==='/api/teacher/resources')return teacherResources(r);
+ if(p==='/api/teacher/microsoft')return teacherMicrosoft(r);
+ if(p==='/api/teacher/workspace')return teacherWorkspace(r);
  if(p==='/api/research/writing')return writing(r);
  if(p==='/api/research/native-similarity')return nativeSimilarity(r);
  if(p==='/api/supabase/health')return supabaseHealth(r);
