@@ -56,9 +56,9 @@ test('gateway serves /api/deep-research and reports providers without secrets',a
 });
 
 import {readFileSync} from 'node:fs';
-test('index.html has unique ids for the dialog and admin date, the deep-research hook and the owl logo',()=>{
+test('index.html has unique ids for the dialog and admin date, the deep-research hook and the lecturing owl',()=>{
  const h=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  assert.equal((h.match(/id="rd"/g)||[]).length,1);assert.match(h,/id="rdate"/);
- assert.match(h,/\/api\/deep-research/);assert.match(h,/owl-glasses/);
+ assert.match(h,/\/api\/deep-research/);assert.match(h,/owl-glasses/);assert.match(h,/owl-pointer/);
  for(const f of ['framework.html','scholi-pro.css'])assert.ok(readFileSync(new URL('../public/'+f,import.meta.url),'utf8').length>500);
 });

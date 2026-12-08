@@ -9,7 +9,8 @@
   const page = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, '') || 'index';
   let scene = (document.currentScript && document.currentScript.dataset.scene) || MAP[page] || 'library', prev = scene, fade = 1;
   let night = ls('scholi_nexus_theme') ? ls('scholi_nexus_theme') === 'night' : (new Date().getHours() >= 18 || new Date().getHours() < 6);
-  let scenic = ls('scholi_nexus_scenic') === 'on';
+  // The homepage opens with the animated library scene; the dock's first button switches it off.
+  let scenic = ls('scholi_nexus_scenic') ? ls('scholi_nexus_scenic') === 'on' : page === 'index';
   let on = ls('scholi_motion') ? ls('scholi_motion') === 'on' : !reduce;
   let W = 0, H = 0, mx = .5, my = .5, sx = 0, sy = 0, px = -999, py = -999, cv, x, raf = 0, last = 0;
   const R = (i, k) => { const v = Math.sin(i * 127.1 + (k || 0) * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -19,8 +20,18 @@
   function rays(t, c) { for (let i = 0; i < 5; i++) { const X = W * (.1 + i * .2) + Math.sin(t / 3 + i) * 30; x.fillStyle = c; x.globalAlpha = .07 + .03 * Math.sin(t + i); x.beginPath(); x.moveTo(X, 0); x.lineTo(X + 60, 0); x.lineTo(X - W * .12, H); x.lineTo(X - W * .2, H); x.fill(); } x.globalAlpha = 1; }
   function net(t, p, n, dist) { x.lineWidth = 1; const pos = []; for (let i = 0; i < n; i++) pos.push([(R(i, 1) + Math.sin(t / 4 + i) * .02) * W + sx * 30, (R(i, 2) + Math.cos(t / 5 + i) * .02) * H + sy * 30]); for (let i = 0; i < n; i++) { for (let j = i + 1; j < n; j++) { const d = Math.hypot(pos[i][0] - pos[j][0], pos[i][1] - pos[j][1]); if (d < dist) { x.strokeStyle = p.b; x.globalAlpha = (1 - d / dist) * .45; x.beginPath(); x.moveTo(pos[i][0], pos[i][1]); x.lineTo(pos[j][0], pos[j][1]); x.stroke(); } } x.globalAlpha = 1; x.fillStyle = i % 5 ? p.b : p.a; x.beginPath(); x.arc(pos[i][0], pos[i][1], 2.5 + R(i, 3) * 2.5 * (1 + .3 * Math.sin(t * 2 + i)), 0, 7); x.fill(); } }
   function tree(X, Y, l, a, d, t, p) { if (d > 8) return; const nx = X + Math.cos(a) * l, ny = Y + Math.sin(a) * l; x.strokeStyle = night ? '#6b5a2a' : '#7a5a2a'; x.lineWidth = (9 - d) * 1.1; x.beginPath(); x.moveTo(X, Y); x.lineTo(nx, ny); x.stroke(); if (d > 5) { x.fillStyle = d % 2 ? p.a : p.b; x.beginPath(); x.arc(nx, ny, 3 + 1.4 * Math.sin(t * 2 + nx), 0, 7); x.fill(); } const sw = Math.sin(t / 2 + d) * .04; tree(nx, ny, l * .78, a - .38 + sw, d + 1, t, p); tree(nx, ny, l * .78, a + .38 + sw, d + 1, t, p); }
+  function flying(t, p) {
+    for (let i = 0; i < 14; i++) {
+      const s = 12 + R(i, 21) * 16, span = H + 120, Y = H + 60 - ((R(i, 22) * span + t * (18 + R(i, 23) * 30)) % span), X = R(i, 24) * W + Math.sin(t / 2 + i) * 36 + sx * 40, flap = .35 + .3 * Math.sin(t * 3 + i * 2);
+      x.save(); x.translate(X, Y); x.rotate(Math.sin(t / 3 + i) * .35); x.globalAlpha = .8;
+      x.fillStyle = [p.a, p.b, '#c0367a', '#1f9d6b'][i % 4]; x.beginPath(); x.moveTo(0, 0); x.lineTo(-s, -s * flap); x.lineTo(-s, s * (.7 - flap)); x.lineTo(0, s * .7); x.lineTo(s, s * (.7 - flap)); x.lineTo(s, -s * flap); x.closePath(); x.fill();
+      x.fillStyle = '#fffdf6'; x.beginPath(); x.moveTo(0, 3); x.lineTo(-s * .85, -s * flap + 3); x.lineTo(-s * .85, s * (.6 - flap)); x.lineTo(0, s * .6); x.lineTo(s * .85, s * (.6 - flap)); x.lineTo(s * .85, -s * flap + 3); x.closePath(); x.fill(); x.restore();
+    }
+    for (let i = 0; i < 26; i++) { const X = R(i, 31) * W, Y = R(i, 32) * H, k = Math.max(0, Math.sin(t * 1.6 + i * 1.7)), r = 2 + k * 7; x.strokeStyle = night ? '#ffd966' : '#c98f00'; x.globalAlpha = k * .9; x.lineWidth = 1.6; x.beginPath(); x.moveTo(X - r, Y); x.lineTo(X + r, Y); x.moveTo(X, Y - r); x.lineTo(X, Y + r); x.stroke(); }
+    x.globalAlpha = 1;
+  }
   const SC = {
-    library: (t, p) => { bg(p.d, p.m); rays(t, p.a); books(H * .62, H * .3, 1, sx * 10, [p.m, '#16294d', '#1d3560'], .7); books(H * .82, H * .4, 5, sx * 30, night ? ['#0a1330', '#13244a', '#0e1a3a'] : ['#8a5a2b', '#a9783f', '#6b4423'], .85); books(H * 1.02, H * .5, 9, sx * 60, night ? ['#050b1f', '#0a1330'] : ['#4a2e14', '#3a2410'], .95); },
+    library: (t, p) => { bg(p.d, p.m); rays(t, p.a); books(H * .62, H * .3, 1, sx * 10, [p.m, '#16294d', '#1d3560'], .7); books(H * .82, H * .4, 5, sx * 30, night ? ['#0a1330', '#13244a', '#0e1a3a'] : ['#8a5a2b', '#a9783f', '#6b4423'], .85); books(H * 1.02, H * .5, 9, sx * 60, night ? ['#050b1f', '#0a1330'] : ['#4a2e14', '#3a2410'], .95); flying(t, p); },
     network: (t, p) => { bg(p.d, p.m); net(t, p, 36, 170); },
     manuscripts: (t, p) => { bg(p.d, p.m); for (let i = 0; i < 16; i++) { const X = R(i, 1) * W + sx * (20 + i * 3), Y = ((R(i, 2) * H - t * (12 + i * 2)) % (H + 140) + H + 140) % (H + 140) - 70, w = 70 + R(i, 3) * 40; x.save(); x.translate(X, Y); x.rotate(Math.sin(t / 3 + i) * .4); x.globalAlpha = .5; x.fillStyle = night ? '#e8eefc' : '#fffdf6'; x.fillRect(-w / 2, -w * .65, w, w * 1.3); x.fillStyle = p.a; for (let k = 0; k < 6; k++) x.fillRect(-w / 2 + 8, -w * .65 + 10 + k * 11, w * (.5 + R(k, i) * .4), 3); x.restore(); } x.globalAlpha = 1; },
     shelves: (t, p) => { bg(night ? '#1a1208' : '#ecd2a6', night ? '#2e1e0e' : '#b98a55'); for (let r = 0; r < 4; r++) books(H * (.28 + r * .22), H * .17, r * 3 + 2, sx * (8 + r * 6), ['#6e2b2b', '#2b4a6e', '#2b6e4a', '#a8822b', '#4a2b6e', '#7a4a2b'], 1); },

@@ -78,4 +78,5 @@ const sv=$('sv');function build(){sv.setAttribute('viewBox','0 0 800 500');let h
 $('bk').onclick=()=>$('cons').classList.add('show');$('cx').onclick=()=>$('cons').classList.remove('show');
 const shots=[[0,'In every library, a story waits…'],[3,'Shelves hold centuries of wisdom.'],[2,'Ideas drift beyond the pages.'],[1,'Then intelligence awakens.'],[4,'Knowledge grows — organized, connected.'],[5,'Every source, verified.'],[7,'Learning becomes wonder.'],[0,'']];
 $('bf').onclick=()=>{if(film)return;film=true;document.body.classList.add('film');$('ui').classList.add('hide');night=true;document.documentElement.dataset.t='night';const cap=$('cap'),tt=$('title');let k=0;function next(){if(k>=shots.length){setTimeout(()=>{film=false;document.body.classList.remove('film');$('ui').classList.remove('hide');tt.style.opacity=0;$('bf').textContent='↻ Replay Film'},5500);tt.style.opacity=1;cap.style.opacity=0;return}const[s,c]=shots[k];go(s);cap.style.opacity=0;setTimeout(()=>{cap.textContent=c;cap.style.opacity=c?1:0},900);if(k===shots.length-1){setTimeout(()=>{cap.style.opacity=0;tt.style.opacity=1},2500)}k++;setTimeout(next,k===shots.length?4500:5000)}next()};
-</script></body></html>
+</script><script src="/scholi-filmfx.js"></script>
+</body></html>
