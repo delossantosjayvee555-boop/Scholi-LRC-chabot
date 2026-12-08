@@ -52,10 +52,10 @@
   if (typeof document === 'undefined') return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function build() {
-    const hero = document.getElementById('hero'); if (!hero || document.getElementById('dailyquote')) return;
+    const slot = document.getElementById('dqSlot'), hero = document.getElementById('hero'); if (!(slot || hero) || document.getElementById('dailyquote')) return;
     const s = document.createElement('section'); s.id = 'dailyquote'; s.className = 'dq'; s.setAttribute('aria-label', 'Quote of the day');
     s.innerHTML = '<canvas class="dq-cv" aria-hidden="true"></canvas><div class="dq-in"><p class="dq-kicker">\u2726 Quote of the day \u00b7 <span id="dqDate"></span></p><blockquote class="dq-q"><span class="dq-mark" aria-hidden="true">\u201c</span><span id="dqText"></span><i class="dq-caret" aria-hidden="true"></i></blockquote><p class="dq-by" id="dqBy"></p><div class="dq-foot"><svg class="dq-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="dqArc" cx="18" cy="18" r="15"/></svg><span id="dqNext"></span></div></div>';
-    hero.insertAdjacentElement('afterend', s); return s;
+    slot ? slot.appendChild(s) : hero.insertAdjacentElement('afterend', s); return s;
   }
   let typing = 0;
   function render() {
