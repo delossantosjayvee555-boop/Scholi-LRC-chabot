@@ -1,0 +1,73 @@
+# Copy these into Vercel -> Project Settings -> Environment Variables. Never commit real values.
+ADMIN_PIN=
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
+OPENCHEAP_API_KEY=
+OPENCHEAP_MODEL=
+# Optional AI provider (the bot also works without one in free mode)
+AI_PROVIDER=free
+OPENAI_API_KEY=
+OPENAI_MODEL=
+# Opt in to automatic failover only after configuring your own OpenAI API billing and model.
+# Default: prefer OpenCheap. Set openai only to make OpenAI primary.
+SCHOLI_AI_PRIMARY=opencheap
+SCHOLI_AI_FALLBACK=off
+# Optional openai for raster generation; default uses the text-to-diagram provider.
+SCHOLI_IMAGE_PROVIDER=diagram
+ANTHROPIC_API_KEY=
+# Optional
+LIVE_CHAT=off
+BOTPRESS_CHAT_URL=
+# Article requests (learners ask the librarian to email them articles)
+# Requests are stored in Upstash Redis for 90 days. The email alert is optional.
+RESEND_API_KEY=
+LIBRARIAN_EMAIL=
+# Optional: verified sender, e.g. "Scholi Library <library@yourdomain.edu.ph>". Default is Resend's test sender.
+REQUEST_FROM_EMAIL=
+# Optional: only accept these learner email domains, comma separated, e.g. ssam.edu.ph
+REQUEST_EMAIL_DOMAINS=
+# Optional: set to on to email learners a "we got your request" message (needs a verified sender domain)
+REQUEST_CONFIRM_STUDENT=off
+# Visual learning (all optional)
+# Wikimedia Commons, Openverse and NASA need no key. Free keys switch on two more repositories:
+SMITHSONIAN_API_KEY=
+EUROPEANA_API_KEY=
+# Set to on only if you accept non-commercial (CC BY-NC) images
+IMAGE_ALLOW_NC=off
+VISUALS_RATE_PER_MIN=
+
+# --- Scholi Nexus (all optional; baseline features work without them). Placeholders only; set server-side in Vercel, never in the browser. ---
+OPENALEX_API_KEY=
+CROSSREF_CONTACT_EMAIL=
+UNPAYWALL_EMAIL=
+NCBI_API_KEY=
+SEMANTIC_SCHOLAR_API_KEY=
+CORE_API_KEY=
+# Authorized similarity providers: not integrated yet (see IMPLEMENTATION_PROGRESS.md). Do not fill until an adapter exists and your institution has authorized it.
+COPYLEAKS_API_KEY=
+PLAGIARISMSEARCH_API_KEY=
+TURNITIN_API_BASE=
+TURNITIN_API_KEY=
+RESEARCH_MAX_PROVIDERS_PER_QUERY=5
+RESEARCH_PROVIDER_TIMEOUT_MS=5000
+SIMILARITY_MAX_UPLOAD_BYTES=10485760
+
+# Optional research providers (unverified against live services; see RESEARCH_SOURCE_REGISTRY.md)
+# SCHOLI_EXTRA_PROVIDERS=1   # adds DataCite and Zenodo to retrieval
+# UNPAYWALL_EMAIL=           # contact email required by Unpaywall
+
+# --- Capacity (see DEPLOYMENT.md). A school lab shares ONE public IP, so per-IP limits are lab-wide limits. ---
+# DAILY_LIMIT=20000              # chat answers per day, whole site. Built-in default is 5000: too low for ~3000 students. Decides AI spend.
+# RATE_PER_HOUR=6000
+# SCHOLI_IP_RATE_PER_MIN=400
+# SCHOLI_GLOBAL_RATE_PER_MIN=1500
+# SCHOLI_INSTANCE_CONCURRENCY=48
+
+# Optional server comparison on the Writing page. Use server-side settings only.
+SCHOLI_SIMILARITY_WORKER_URL=
+SCHOLI_SIMILARITY_WORKER_TOKEN=
+
+# Optional librarian metadata repository (server-side only).
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+SCHOLI_METADATA_ADMIN_TOKEN=

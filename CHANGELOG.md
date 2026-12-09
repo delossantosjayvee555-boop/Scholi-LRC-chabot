@@ -1,3 +1,16 @@
+## Unreleased — embedding + arcade touch/motion (branch `feature/commercial-edition-demo-hardened`)
+- Merged `feature/commercial-edition-demo` (tenant foundation, commercial demo site) onto the hardening work; fixed its failing test (`Institutional data flow` casing, look preserved with CSS).
+- Embedding: `frame-ancestors` allowlist for Microsoft Teams / Microsoft 365 / Outlook hosts plus `scripts/set-embed-origins.mjs` for your own site; admin pages and API stay non-embeddable; `public/scholi-embed.js` + vendored TeamsJS 2.60.0 initialize Teams tabs. Replaces the blanket `X-Frame-Options`.
+- Arcade: new additive `public/arcade-fx.css` / `arcade-fx.js` (no game code changed; `arcade.html` gained 3 lines in `<head>`): compositor-only motion, staggered card entrance, press ripple, answer sparks and haptics on touch devices, hold-to-repeat on the Block Stacker D-pad, ambient background paused while a canvas game runs, finger-sized targets on coarse pointers, scroll-gesture opt-out for swipe/flap games, one-row mobile nav, fix for a 10px horizontal overflow in the word-board lobby, full `prefers-reduced-motion` / data-saver support.
+- Tests: `tests/embedding.test.mjs`, `tests/arcade-fx.test.mjs`. Suite 390/390.
+
+## Unreleased — commercial security hardening, phase 1–2 (branch `feature/commercial-security-hardening`)
+- Fix: `busyResponse()` no longer returns HTTP 200 for a denied admission without a status; it fails closed to 429 (fixes 2 failing baseline tests).
+- Security: new `lib/security/admin-gate.mjs`. Wrong-PIN lockout for `/api/backup`, `/api/requests` and `/api/visual-admin` is now shared across serverless instances through Redis (per-client and global caps), with a local fallback that never fails open. Prefers the platform-set `x-vercel-forwarded-for` over caller-controlled `x-forwarded-for`.
+- Security: `vercel.json` adds HSTS, `X-Frame-Options: SAMEORIGIN`, a restrictive `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and `Cache-Control: no-store` on `/api/*`. No global CSP yet (inline scripts must be removed first).
+- Tests: `tests/admin-gate.test.mjs` (10), `tests/security-headers.test.mjs` (4). Full suite 378/378.
+- Docs: `docs/REPOSITORY_SECURITY_ASSESSMENT.md`. Tenancy, patron sessions, licensing, AI credits, edition split and load testing are NOT implemented.
+
 ## Unreleased: similarity engine, capacity, test coverage
 - Similarity: added RapidFuzz-style fuzzy scoring (`public/scholi-fuzzy.mjs`), Datasketch-style MinHash + LSH (`public/scholi-minhash.mjs`) and Textreuse-style Jaccard, containment and local alignment (`public/scholi-reuse.mjs`), combined in `public/scholi-sentences.mjs` and wired into `analyzeSimilarity` (lightly edited sentences are now reported as near matches; per-source Jaccard/containment and the longest aligned passage are added). Ports of the documented algorithms in JavaScript, not the Python/R packages. Parity with real RapidFuzz 3.14.7 (136 score comparisons) and Datasketch 2.0.0 (15 LSH parameter sets) is tested from fixtures in `tests/fixtures/`.
 - Capacity: raised shared-IP defaults (see DEPLOYMENT.md); added `scripts/load-test.mjs`.
