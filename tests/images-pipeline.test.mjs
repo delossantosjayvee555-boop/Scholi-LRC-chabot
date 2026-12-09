@@ -109,3 +109,10 @@ test('all classroom diagram templates are labelled and self-contained',async()=>
   const svg=Buffer.from(d.image_data,'base64').toString();assert.match(svg,/<svg.*<\/svg>/s);assert.doesNotMatch(svg,/<script|<foreignObject|<image/i);
  }
 });
+test('explicit open image requests retrieve attributed external visuals without paid AI', async () => {
+  await saveSettings({...DEFAULTS});
+  let generationCalls=0;
+  const r=await buildVisuals({text:'Show photos of photosynthesis',noAI:true,preferOpen:true,fetchImpl:fakeFetch({'commons.wikimedia.org':wikiFixture,'openverse.org':openverseFixture}),generationStatusFn:async()=>{generationCalls++;return {available:true}}});
+  assert.ok(r.visuals.length>=1);assert.equal(r.diagram,undefined);assert.equal(r.generate,null);assert.equal(generationCalls,0);
+  assert.ok(r.visuals.every(v=>v.attribution_text&&v.verification_status==='license_verified'));
+});

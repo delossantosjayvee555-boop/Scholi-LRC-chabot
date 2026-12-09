@@ -1,5 +1,5 @@
 /* Explicit opt-in. Only these public, same-origin static assets may be stored. */
-const CACHE='scholi-public-guide-v9';
+const CACHE='scholi-public-guide-v10';
 const FILES=['/research-toolkit.html','/scholi-pages.css','/scholi-rtk.css','/scholi-copy.js','/scholi-basket.js','/scholi-rtk-data.js','/scholi-rtk.js','/scholi-metadata-library.js','/scholi-metadata-harvest.js','/scholi-semantic.js','/scholi-index-client.js','/scholi-index-worker.js','/scholi-home-retrieval.js','/scholi-home-presentation.js','/scholi-presentation-core.js','/scholi-offline-diagrams.js','/','/favicon.svg','/study-studio.svg','/scholi-theme.css','/scholi-nexus.css','/scholi-quote.css','/scholi-pro.css','/scholi-learning.css','/scholi-layout.css','/scholi-effects.css','/scholi-mobile.css','/scholi-nexus.js','/scholi-motion.js','/scholi-embed.js','/scholi-answer.js','/scholi-export.js','/scholi-references.js','/scholi-companion.js','/scholi-visuals.js','/scholi-learning.js','/scholi-response.js','/scholi-showcase.js','/scholi-quote.js','/scholi-home.js','/scholi-mobile.js','/scholi-offline-lessons.js','/scholi-local-knowledge.js','/scholi-offline.js'];
 const allowed=new Set(FILES);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(url=>new Request(url,{cache:'reload',credentials:'omit'})))).then(()=>self.skipWaiting())));

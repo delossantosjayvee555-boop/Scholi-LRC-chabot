@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const explicit=/^(?:please\s+)?(?:find|search(?: for)?|locate|list|show(?: me)?|give(?: me)?)\s+(?:some\s+)?(?:scholarly |academic |research |peer[- ]reviewed )?(?:papers|articles|studies|references|sources|journals)\s+(?:on|about|for|regarding)\s+(.+)$/i;
- const excluded=/\b(?:latest|recent|newest|current|published|since|between|from\s+\d{4}|20\d{2}|19\d{2}|synthesi[sz]e|review|summary|summari[sz]e|full text|peer[- ]reviewed)\b/i;
+ const excluded=/\b(?:philippines?|philippine|filipiniana|local (?:research|studies|journals|literature)|open[- ]access|latest|recent|newest|current|published|since|between|from\s+\d{4}|20\d{2}|19\d{2}|synthesi[sz]e|review|summary|summari[sz]e|full text|peer[- ]reviewed)\b/i;
  function plan(text){const q=String(text||'').trim();const local=/^\/local(?:\s+(.+))?$/i.exec(q),live=/^\/live\s+(.+)$/i.exec(q);if(local)return {mode:'local',query:(local[1]||'').trim(),original:q};if(live)return {mode:'live',query:explicit.exec(live[1])?.[1]||live[1],original:live[1]};const m=explicit.exec(q);return {mode:m&&!excluded.test(q)?'lookup':'normal',query:m?m[1].trim():q,original:q};}
  function create({lesson,search}){
   async function metadata(query){if(!query||query.length>300)return null;try{
