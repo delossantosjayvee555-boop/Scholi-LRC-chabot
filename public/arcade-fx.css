@@ -102,3 +102,6 @@ html.scholi-embedded body{background-attachment:scroll}
   .grid>.game,#app.fx-route,.opt.ok,.hud span.fx-bump,.bar::after,.fx-spark,.fx-rp{animation:none!important}
 }
 @media print{#fx-bg,.fx-spark,.fx-rp{display:none!important}}
+
+/* Use the shared SCHOLINEXUS owl without touching game code. */
+nav[aria-label="Main"] > a[href="/"]::before{content:"";display:inline-block;width:28px;height:28px;vertical-align:middle;margin-inline-end:7px;background:url("/favicon.svg") center/contain no-repeat}

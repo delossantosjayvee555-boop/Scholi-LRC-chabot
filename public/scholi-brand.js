@@ -45,8 +45,8 @@
     if (!document.title.includes(NAME)) document.title += ' | ' + NAME;
     let icon = $('link[rel="icon"]'); if (!icon) { icon = el('link'); icon.rel = 'icon'; document.head.append(icon); } icon.href = '/favicon.svg';
     const home = $('header nav a[href="/"]');
-    if (home) { home.innerHTML = LOGO.replace('<svg', '<svg class="sn-logo"') + NAME; }
-    else if (!$('header .logo')) { const h = $('header') || document.body; const a = el('a'); a.href = '/'; a.innerHTML = LOGO.replace('<svg', '<svg class="sn-logo"') + NAME; h.prepend(a); }
+    if (home) { home.innerHTML = '<img class="sn-logo" src="/favicon.svg" width="30" height="30" alt="">' + NAME; }
+    else if (!$('header .logo')) { const h = $('header') || document.body; const a = el('a'); a.href = '/'; a.innerHTML = '<img class="sn-logo" src="/favicon.svg" width="30" height="30" alt="">' + NAME; h.prepend(a); }
     rename(document.body);
   }
 
