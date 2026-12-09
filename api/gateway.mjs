@@ -8,6 +8,7 @@ import visualAdmin from '../lib/pilot/visual-admin.mjs';
 import images from './images.mjs';
 import {ask} from '../lib/pilot/ask.mjs';
 import {writing} from '../lib/writing.mjs';
+import {rrlEvidence} from '../lib/rrl-evidence.mjs';
 import {nativeSimilarity} from '../lib/native-similarity.mjs';
 import {supabaseHealth} from '../lib/supabase-health.mjs';
 import {deep} from '../lib/pilot/deep.mjs';
@@ -41,6 +42,7 @@ const run = (method) => async (request) => {
  if(p==='/api/teacher/microsoft')return teacherMicrosoft(r);
  if(p==='/api/teacher/workspace')return teacherWorkspace(r);
  if(p==='/api/research/writing')return writing(r);
+ if(p==='/api/research/rrl-evidence')return rrlEvidence(r);
  if(p==='/api/research/native-similarity')return nativeSimilarity(r);
  if(p==='/api/supabase/health')return supabaseHealth(r);
  if(p==='/api/visuals')return adapt(r,visuals);
