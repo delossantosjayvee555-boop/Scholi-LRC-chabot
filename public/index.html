@@ -677,9 +677,9 @@ async function send(text, already) {
     else {
       const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
       try {
-        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
+        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:(localLessonTopic&&/^\s*(?:why|how)\s+(?:does|do|is|are|can)\s+(?:it|this|that|they)\b/i.test(text)?[{role:"user",content:localLessonTopic},...msgs.slice(-1)]:msgs.slice(-8)),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
         try{j=await res.json();}catch{j={};}
-        if(res.status>=500||res.ok&&/no matching records|no usable sources|insufficient supporting evidence|no supported synthesis/i.test(j.answerStatus||"")){
+        if(res.status>=500||res.ok&&/no matching records|no usable sources|insufficient supporting evidence|no supported synthesis|Sources retrieved · AI synthesis unavailable|no matching reviewed lesson/i.test(j.answerStatus||"")){
           const local=await localEngine?.localResult(route,{...options,fallback:true});
           if(local){j=res.ok&&j.reply&&local.savedMetadata?.length?{...j,savedMetadata:local.savedMetadata,conceptRelationships:local.conceptRelationships,chips:local.chips,local:true,answerStatus:(j.answerStatus||"Live retrieval")+" · saved metadata available separately"}:local;res=Response.json(j);}
         }

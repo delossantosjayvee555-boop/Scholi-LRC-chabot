@@ -15,7 +15,7 @@
   const rows=parts.map((detail,i)=>({label:i===0?'Overview':'Key point '+i,detail}));
   let reply=result.reply;
   if(/\btable\b/i.test(question)&&rows.length&&!reply.includes('| ---'))reply+='\n\n## Summary table\n| Topic | Explanation |\n| --- | --- |\n'+rows.map(r=>'| '+r.label+' | '+r.detail.replace(/\|/g,' / ')+' |').join('\n');
-  const p={...result,reply};
+  const p={...result,reply,suggestions:root.ScholiPresentation?.enrichAnswer({...result,text:question,topicLabel:result.lessonTitle}).suggestions||[]};
   const diagram=root.SCHOLI_OFFLINE_DIAGRAMS?.[result.lessonId];
   if(diagram)p.classroomDiagram=diagram;
   if(rows.length>=2&&/\b(?:concept map|mind map|flowchart|diagram)\b/i.test(question))p.presentation={kind:'diagram',layout:'concept',title:'Concept map',topic:result.lessonTitle,nodes:rows,notice:'Conceptual overview of reviewed teaching notes; not a scale model.'};
