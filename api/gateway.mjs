@@ -16,6 +16,7 @@ import {teacherPolish} from '../lib/teacher.mjs';
 import {teacherResources} from '../lib/teacher-resources.mjs';
 import {teacherMicrosoft} from '../lib/teacher-microsoft.mjs';
 import {teacherWorkspace} from '../lib/teacher-workspace.mjs';
+import {filipiniana,synthesis as rtkSynthesis,outline as rtkOutline} from '../lib/research/rtk-api.mjs';
 export const config = { maxDuration: 60 };
 
 export function restore(request) {
@@ -41,6 +42,9 @@ const run = (method) => async (request) => {
  if(p==='/api/teacher/microsoft')return teacherMicrosoft(r);
  if(p==='/api/teacher/workspace')return teacherWorkspace(r);
  if(p==='/api/research/writing')return writing(r);
+ if(p==='/api/research/filipiniana')return filipiniana(r);
+ if(p==='/api/research/synthesis')return rtkSynthesis(r);
+ if(p==='/api/research/outline')return rtkOutline(r);
  if(p==='/api/research/native-similarity')return nativeSimilarity(r);
  if(p==='/api/supabase/health')return supabaseHealth(r);
  if(p==='/api/visuals')return adapt(r,visuals);

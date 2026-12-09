@@ -1,3 +1,13 @@
+# Changelog
+
+## Unreleased — Research Toolkit and Filipiniana Repository (not live-verified)
+- New page `public/research-toolkit.html`: Filipiniana repository (OpenAlex, DOAJ, Wikimedia Commons, Internet Archive; PH open access only), knowledge-gap meter, per-study synthesis, chapter-by-chapter guide, outline builder, RRL basket with synthesis matrix, and quick references. Shares the RRL basket with Study & Research.
+- New routes `/api/research/filipiniana|synthesis|outline` (gateway, admission control, `guardedFetch`). `PUBLIC_API_HOSTS` gains wikimedia.org and archive.org.
+- AI synthesis fields are kept only when the quoted passage is found in the abstract; otherwise "Not stated in the abstract." Without AI, labelled extractive/template fallbacks are used.
+- `?diagnostics=1` on the filipiniana route checks each source live. Live source behaviour was not testable in the build sandbox.
+- Optional env: `ALLOW_SHARE_ALIKE`, `OPENALEX_MAILTO`, `OPENALEX_API_KEY`.
+- Homepage and chatbot bundle untouched.
+
 ## Unreleased — embedding + arcade touch/motion (branch `feature/commercial-edition-demo-hardened`)
 - Merged `feature/commercial-edition-demo` (tenant foundation, commercial demo site) onto the hardening work; fixed its failing test (`Institutional data flow` casing, look preserved with CSS).
 - Embedding: `frame-ancestors` allowlist for Microsoft Teams / Microsoft 365 / Outlook hosts plus `scripts/set-embed-origins.mjs` for your own site; admin pages and API stay non-embeddable; `public/scholi-embed.js` + vendored TeamsJS 2.60.0 initialize Teams tabs. Replaces the blanket `X-Frame-Options`.
