@@ -310,9 +310,6 @@ body.chatting #hero{max-height:0}
         <nav aria-label="Browse the catalog"><span>Browse:</span><a class="pill-btn" href="/catalog.html?by=title">🔤 Title</a><a class="pill-btn" href="/catalog.html?by=author">✍️ Author</a><a class="pill-btn" href="/catalog.html?by=call">🔢 Call number</a></nav>
         <div class="who" role="group" aria-label="Who are you?"><span>I'm a:</span><button type="button" class="pill-btn" data-who="learner">Learner</button><button type="button" class="pill-btn" data-who="teacher">Teacher</button><button type="button" class="pill-btn" data-who="parent">Parent</button></div>
       <div class="scholi-study-settings" aria-label="Learning preferences">
-        <label for="study-level">Lesson level <select id="study-level"><option value="standard">Standard</option><option value="primary">Grades 1–3</option><option value="intermediate">Grades 4–6</option><option value="junior-high">Junior high (7–10)</option><option value="senior-high">Senior high (11–12)</option><option value="undergraduate">College undergraduate</option><option value="faculty">Faculty</option><option value="masters">Master’s</option><option value="doctoral">Doctoral / postgraduate</option><option value="advanced">Challenge</option></select></label>
-        <label for="study-subject">Subject <select id="study-subject"><option value="auto">Any subject</option><option value="mathematics">Mathematics</option><option value="natural-sciences">Natural sciences</option><option value="health">Health sciences</option><option value="engineering-technology">Engineering & technology</option><option value="social-sciences">Social sciences</option><option value="history">History</option><option value="languages-literature">Languages & literature</option><option value="arts">Arts</option><option value="business-economics">Business & economics</option><option value="education">Education</option><option value="law-policy">Law & policy</option><option value="library-information-science">Library & information science</option><option value="research-methods">Research methods</option><option value="other">Other discipline</option></select></label>
-        <label for="study-approach">Study approach <select id="study-approach"><option value="auto">Automatic</option><option value="visual">Visual</option><option value="worked-example">Worked example</option><option value="inquiry">Inquiry</option><option value="reading">Reading & reflection</option><option value="application">Practical application</option></select></label>
         <label for="study-language">Language <select id="study-language"><option value="english">English</option><option value="filipino">Filipino</option><option value="taglish">Taglish</option></select></label>
         <label><input type="checkbox" id="no-ai"> No paid AI in chat</label><button type="button" class="pill-btn" id="offline-download">Download offline guide</button><span id="offline-status" role="status"></span><a href="/research-toolkit.html#repo">Manage scholarly metadata &amp; harvest</a><span class="small">Use /local topic for saved studies or /live question to search online.</span><a href="/study-studio.html"><img src="/study-studio.svg" alt="" width="18" height="18" style="vertical-align:-3px"> SCHOLI Study Studio</a>
       </div>
@@ -391,7 +388,7 @@ body.chatting #hero{max-height:0}
   </div>
 </div>
 
-<script src="/scholi-offline-lessons.js"></script><script src="/scholi-offline-diagrams.js" defer></script><script src="/scholi-presentation-core.js" defer></script><script src="/scholi-home-presentation.js" defer></script><script src="/scholi-local-knowledge.js" defer></script><script src="/scholi-offline.js" defer></script><script src="/scholi-metadata-library.js" defer></script><script src="/scholi-semantic.js" defer></script><script src="/scholi-index-client.js" defer></script><script src="/scholi-home-retrieval.js" defer></script><script src="/scholi-answer.js"></script>
+<script src="/scholi-offline-lessons.js"></script><script src="/scholi-offline-diagrams.js" defer></script><script src="/scholi-presentation-core.js" defer></script><script src="/scholi-home-presentation.js" defer></script><script src="/scholi-local-knowledge.js" defer></script><script src="/scholi-offline.js" defer></script><script src="/scholi-metadata-library.js" defer></script><script src="/scholi-semantic.js" defer></script><script src="/scholi-index-client.js" defer></script><script src="/scholi-academic.js" defer></script><script src="/scholi-home-retrieval.js" defer></script><script src="/scholi-answer.js"></script>
 <script src="/scholi-export.js"></script>
 <script src="/scholi-references.js"></script>
 <script src="/scholi-companion.js"></script>
@@ -667,7 +664,7 @@ async function send(text, already) {
   if (cmd) return runDeep(/^framework$/i.test(cmd[1]) ? "framework" : "deep", cmd[2].trim());
   const home=window.ScholiHomeRetrieval;
   const route=home?.plan(text)||{mode:"normal",query:text,original:text};
-  const options={level:$("study-level").value,language:$("study-language").value,subject:$("study-subject").value,approach:$("study-approach").value,online:navigator.onLine,noAI:$("no-ai").checked};
+  const options={level:window.ScholiAcademic?.inferAcademicLevel(text)||"standard",language:$("study-language").value,online:navigator.onLine,noAI:$("no-ai").checked};
   const visualFollow=/^(?:please\s+)?(?:(?:show(?: me)?|draw|make|give(?: me)?|create)\s+(?:a\s+)?)(diagram|concept map|mind map|flowchart|summary table|table)(?:\s+(?:of it|for it|of this|for this))?[.!?]*$/i.exec(text);
   if(localLessonTopic&&visualFollow&&route.mode==="normal"){route.query=localLessonTopic+" with a "+visualFollow[1];options.noAI=true;}
   const localEngine=home?.create({lesson:(q,l)=>window.ScholiOffline?.answer(q,l),search:(mode,q)=>window.ScholiIndexClient.search(mode,q)});
@@ -680,7 +677,7 @@ async function send(text, already) {
     else {
       const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
       try {
-        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:(localLessonTopic&&/^\s*(?:why|how)\s+(?:does|do|is|are|can)\s+(?:it|this|that|they)\b/i.test(text)?[{role:"user",content:localLessonTopic},...msgs.slice(-1)]:msgs.slice(-8)),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language,subject:options.subject,approach:options.approach}}),signal:ac.signal});
+        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:(localLessonTopic&&/^\s*(?:why|how)\s+(?:does|do|is|are|can)\s+(?:it|this|that|they)\b/i.test(text)?[{role:"user",content:localLessonTopic},...msgs.slice(-1)]:msgs.slice(-8)),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
         try{j=await res.json();}catch{j={};}
         if(res.status>=500||res.ok&&/no matching records|no usable sources|insufficient supporting evidence|no supported synthesis|Sources retrieved · AI synthesis unavailable|no matching reviewed lesson/i.test(j.answerStatus||"")){
           const local=await localEngine?.localResult(route,{...options,fallback:true});
@@ -777,7 +774,7 @@ function starters(kind) {
   addBot("<p>" + (kind === "learner" ? "Super! 🎉 Here are some things kids like to ask. Tap one, or type your own question in English, Filipino or Taglish." : "Thank you. Here are common questions from " + label + "s. Tap one, or type your own.") + "</p>", chipRow(list.map((q) => ({ label: q, alt: true, run: () => ask(q) }))));
 }
 function welcome() {
-  $("log").innerHTML = ""; msgs = []; localLessonTopic = ""; AUD = ""; $("study-level").value="standard"; $("study-language").value="english"; $("study-subject").value="auto"; $("study-approach").value="auto"; if(window.ScholiLearning)ScholiLearning.stopReading();
+  $("log").innerHTML = ""; msgs = []; localLessonTopic = ""; AUD = ""; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
   addBot("<p>Hello! I am <b>ScholiNexus</b>, your AI learning, research and discovery companion. 🦉 Ask me about any subject, explore evidence, learn with diagrams and charts, or use your school resources.</p><p>Please do not tell me your name or other personal details. Who am I talking to today?</p>",
     chipRow([["learner", "I'm a learner"], ["teacher", "I'm a teacher"], ["parent", "I'm a parent"]].map(([k, l]) => ({ label: l, run: () => { addMe(l); starters(k); } }))));
 }

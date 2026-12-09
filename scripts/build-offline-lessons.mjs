@@ -10,3 +10,6 @@ const diagrams=Object.fromEntries(lessons.map(l=>[l.id,classroomDiagram(l.id)]).
 await writeFile(new URL('../public/scholi-offline-diagrams.js',import.meta.url),'/* Generated original classroom diagrams. */\nwindow.SCHOLI_OFFLINE_DIAGRAMS = '+JSON.stringify(diagrams)+';\n');
 const presentation=await readFile(new URL('../lib/pipeline/presentation.mjs',import.meta.url),'utf8');
 await writeFile(new URL('../public/scholi-presentation-core.js',import.meta.url),'/* Generated from shared presentation rules. */\n(function(root){\n'+presentation.replace(/^export /gm,'')+'\nroot.ScholiPresentation={suppliedChart,enrichAnswer};\n})(typeof window==="undefined"?globalThis:window);\n');
+
+const academic=await readFile(new URL('../lib/pipeline/academic-profile.mjs',import.meta.url),'utf8');
+await writeFile(new URL('../public/scholi-academic.js',import.meta.url),'/* Generated from shared academic inference rules. */\n(function(root){\n'+academic.replace(/^export /gm,'')+'\nroot.ScholiAcademic={inferAcademicLevel};\n})(typeof window==="undefined"?globalThis:window);\n');
