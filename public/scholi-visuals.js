@@ -82,5 +82,5 @@
       }
     } catch { /* the text answer stands on its own */ }
   }
-  root.ScholiVisuals = { attach };
+  root.ScholiVisuals = { attach, attachLocal(row,diagram){const bub=row?.querySelector(".bub");if(bub&&diagram?.kind==="classroom-diagram"&&!bub.querySelector("[data-local-classroom]")){const fig=classroomFigure(diagram);fig.dataset.localClassroom="1";place(bub,fig);}} };
 })(typeof self !== 'undefined' ? self : globalThis);

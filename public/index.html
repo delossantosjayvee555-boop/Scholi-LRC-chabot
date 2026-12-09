@@ -247,7 +247,7 @@ body.chatting #hero{max-height:0}
 <header>
   <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="ScholiNexus owl logo"><use href="#owl"/></svg>
   <div><h1 class="brand">SCHOLINEXUS</h1><p>The Intelligent Learning Ecosystem</p></div>
-  <div class="tools"><button id="fxBtn" type="button" aria-pressed="false" title="Change the background scenery">✨<span>Display</span></button><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
+  <div class="tools"><a class="pill-btn" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer" title="Open Microsoft Teams">Teams</a><button id="fxBtn" type="button" aria-pressed="false" title="Change the background scenery">✨<span>Display</span></button><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
   <div id="clock" aria-label="Current time in the Philippines"><time id="clockTime">--:--</time><span id="clockDate"></span></div>
 </header>
 <div id="banners" aria-live="polite"></div>
@@ -389,7 +389,7 @@ body.chatting #hero{max-height:0}
   </div>
 </div>
 
-<script src="/scholi-offline-lessons.js"></script><script src="/scholi-local-knowledge.js" defer></script><script src="/scholi-offline.js" defer></script><script src="/scholi-metadata-library.js" defer></script><script src="/scholi-semantic.js" defer></script><script src="/scholi-index-client.js" defer></script><script src="/scholi-home-retrieval.js" defer></script><script src="/scholi-answer.js"></script>
+<script src="/scholi-offline-lessons.js"></script><script src="/scholi-offline-diagrams.js" defer></script><script src="/scholi-presentation-core.js" defer></script><script src="/scholi-home-presentation.js" defer></script><script src="/scholi-local-knowledge.js" defer></script><script src="/scholi-offline.js" defer></script><script src="/scholi-metadata-library.js" defer></script><script src="/scholi-semantic.js" defer></script><script src="/scholi-index-client.js" defer></script><script src="/scholi-home-retrieval.js" defer></script><script src="/scholi-answer.js"></script>
 <script src="/scholi-export.js"></script>
 <script src="/scholi-references.js"></script>
 <script src="/scholi-companion.js"></script>
@@ -405,6 +405,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":
 const safe = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }, sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } } };
 const FALLBACK = { email: "gslibrary@ssam.edu.ph", location: "Near Gate 3", hours: [{ days: "Monday to Friday", time: "7:00 AM to 4:30 PM" }, { days: "Saturday", time: "8:00 AM to 12:00 NN" }], links: [], notices: [], announcements: [], reservation_url: "", pda_url: "" };
 let CFG = Object.assign({}, FALLBACK);
+let localLessonTopic = "";
 let msgs = [];          // conversation context for this session only
 let busy = false;
 let AUD = "";            // learner | teacher | parent (chosen by the visitor, kept for this chat only)
@@ -664,6 +665,8 @@ async function send(text, already) {
   const home=window.ScholiHomeRetrieval;
   const route=home?.plan(text)||{mode:"normal",query:text,original:text};
   const options={level:$("study-level").value,language:$("study-language").value,online:navigator.onLine,noAI:$("no-ai").checked};
+  const visualFollow=/^(?:please\s+)?(?:(?:show(?: me)?|draw|make|give(?: me)?|create)\s+(?:a\s+)?)(diagram|concept map|mind map|flowchart|summary table|table)(?:\s+(?:of it|for it|of this|for this))?[.!?]*$/i.exec(text);
+  if(localLessonTopic&&visualFollow&&route.mode==="normal"){route.query=localLessonTopic+" with a "+visualFollow[1];options.noAI=true;}
   const localEngine=home?.create({lesson:(q,l)=>window.ScholiOffline?.answer(q,l),search:(mode,q)=>window.ScholiIndexClient.search(mode,q)});
   msgs.push({ role: "user", content: route.original }); busy = true; $("send").disabled = true;
   const typing = addBot('<span class="typing" aria-label="ScholiNexus is typing"><i></i><i></i><i></i></span>');
@@ -687,9 +690,11 @@ async function send(text, already) {
       }finally{clearTimeout(to);}
     }
     j=j||{};
+    if(j.local&&window.ScholiHomePresentation)j=ScholiHomePresentation.enrich(route.original,j);
     typing.remove();
     if (!res.ok || !j.reply) { msgs.pop(); const wait = res.status === 429; const rr = addBot("<p>" + esc(j.message || "ScholiNexus cannot answer right now.") + "</p>" + (j.error === "unavailable" || !j.message ? contactHtml() : "")); if (!wait && res.status !== 400) retryBtn(rr, text); }
     else {
+      localLessonTopic=j.local&&j.lessonTitle?j.lessonTitle:"";
       if(j.local)msgs.pop();else msgs.push({ role: "assistant", content: j.reply });
       let extra = null;
       if (j.suggest) {
@@ -718,6 +723,7 @@ async function send(text, already) {
         row.querySelector(".bub").append(ScholiMetadataLibrary.saveButton(records));
       }
       if (window.ScholiResponse) ScholiResponse.attach(row,j,q=>send(q));
+      if(j.classroomDiagram&&window.ScholiVisuals)ScholiVisuals.attachLocal(row,j.classroomDiagram);
       if (window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
       if (!j.local && !$("no-ai").checked && window.ScholiCompanion) ScholiCompanion.attach(row, text);
       if(!j.local) addFeedback(row, j.intent || "", text);
@@ -767,7 +773,7 @@ function starters(kind) {
   addBot("<p>" + (kind === "learner" ? "Super! 🎉 Here are some things kids like to ask. Tap one, or type your own question in English, Filipino or Taglish." : "Thank you. Here are common questions from " + label + "s. Tap one, or type your own.") + "</p>", chipRow(list.map((q) => ({ label: q, alt: true, run: () => ask(q) }))));
 }
 function welcome() {
-  $("log").innerHTML = ""; msgs = []; AUD = ""; $("study-level").value="standard"; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
+  $("log").innerHTML = ""; msgs = []; localLessonTopic = ""; AUD = ""; $("study-level").value="standard"; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
   addBot("<p>Hello! I am <b>ScholiNexus</b>, your AI learning, research and discovery companion. 🦉 Ask me about any subject, explore evidence, learn with diagrams and charts, or use your school resources.</p><p>Please do not tell me your name or other personal details. Who am I talking to today?</p>",
     chipRow([["learner", "I'm a learner"], ["teacher", "I'm a teacher"], ["parent", "I'm a parent"]].map(([k, l]) => ({ label: l, run: () => { addMe(l); starters(k); } }))));
 }

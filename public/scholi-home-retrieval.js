@@ -13,6 +13,7 @@
   }catch{return null;}}
   async function localResult(p,{level='standard',language='english',online=true,noAI=false,fallback=false}={}){
    if(p.mode==='live'&&!fallback&&online)return null;
+   if(p.mode==='normal'){const chart=root.ScholiHomePresentation?.supplied(p.original);if(chart)return chart;}
    if(p.mode==='local'||p.mode==='lookup'){const found=await metadata(p.query);if(found)return found;if(p.mode==='local')return {reply:'No matching saved scholarly metadata. Search live or save records from the Research Toolkit.',answerStatus:'Local scholarly metadata · no match',local:true,references:[],chips:p.query?[{label:'Search live scholarly sources',q:'/live Find research papers on '+p.query}]:[]};}
    if((p.mode==='normal'||p.mode==='live'&&fallback)&&(!online||noAI&&language==='english'||fallback&&language==='english')){const reviewed=lesson(p.query,level);if(reviewed?.references?.length)return reviewed;}
    if(!online||fallback){const found=await metadata(p.query);if(found)return {...found,reply:'Live evidence is unavailable. '+found.reply};if(!online){const reviewed=lesson(p.query,level);return reviewed||{reply:'No downloaded material matches this question. Reconnect for live research.',local:true,references:[],answerStatus:'Offline · no match'};}}
