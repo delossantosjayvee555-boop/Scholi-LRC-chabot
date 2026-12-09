@@ -17,6 +17,7 @@ import {teacherResources} from '../lib/teacher-resources.mjs';
 import {teacherMicrosoft} from '../lib/teacher-microsoft.mjs';
 import {teacherWorkspace} from '../lib/teacher-workspace.mjs';
 import {filipiniana,synthesis as rtkSynthesis,outline as rtkOutline} from '../lib/research/rtk-api.mjs';
+import {GET as lookup} from '../lib/lookup.mjs';
 export const config = { maxDuration: 60 };
 
 export function restore(request) {
@@ -42,6 +43,7 @@ const run = (method) => async (request) => {
  if(p==='/api/teacher/microsoft')return teacherMicrosoft(r);
  if(p==='/api/teacher/workspace')return teacherWorkspace(r);
  if(p==='/api/research/writing')return writing(r);
+ if(p==='/api/lookup')return method==='GET'?lookup(r):Response.json({error:'Use GET'},{status:405});
  if(p==='/api/research/filipiniana')return filipiniana(r);
  if(p==='/api/research/synthesis')return rtkSynthesis(r);
  if(p==='/api/research/outline')return rtkOutline(r);

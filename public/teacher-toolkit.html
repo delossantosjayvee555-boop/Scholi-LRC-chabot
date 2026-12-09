@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/scholi-tools.css"><script src="/scholi-brand.js"></script><title>Teacher toolkit | SCHOLINEXUS</title><script defer src="/scholi-embed.js"></script></head><body><header><nav><a href="/">SCHOLINEXUS</a><a href="/teacher-toolkit.html">Teacher toolkit</a><a href="/librarian-catalog.html">Cataloging</a><a href="/privacy.html">Privacy</a></nav></header>
+<main><h1>Teacher toolkit: curriculum map</h1><p>Paste a competency from your official DepEd curriculum guide, find open resources, then export the map.</p>
+<div class="g"><label>Grade<select id="grade"></select></label><label>Subject<input id="subject"></label><label>Term<select id="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label><label>Week<input id="week" type="number" min="1" max="20" value="1"></label></div>
+<label>Pick from the loaded curriculum<select id="pick"></select></label><p><a href="/curriculum-import.html">Load a curriculum guide</a></p><label>Learning competency (with code)<textarea id="comp" rows="2"></textarea></label><label>Search words for resources<input id="q" placeholder="e.g. photosynthesis"></label>
+<button id="find">Find resources</button><div id="found" aria-live="polite"></div><button id="add">Add to map</button>
+<h2>Lesson plan</h2><label>Minutes<input id="mins" type="number" value="50" min="20" max="120"></label><button id="plan">Create lesson framework</button><textarea id="lesson" rows="16" aria-label="Lesson plan draft"></textarea><button id="lword">Download lesson (Word)</button><button id="lcopy">Copy lesson</button>
+<h2>My curriculum map (saved on this device)</h2><div id="map"></div>
+<button id="word">Download Word</button><button id="csv">Download CSV</button><button id="teams">Copy and open Teams</button><p id="msg" role="status"></p></main>
+<script>
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const n=document.createElement(t);n.textContent=x||'';if(c)n.className=c;return n};
+['Kindergarten',...Array.from({length:12},(_,i)=>'Grade '+(i+1))].forEach(g=>$('grade').add(new Option(g)));
+const m=new Date().getMonth()+1;$('term').value=m>=6&&m<=8||m===9&&new Date().getDate()<16?'Term 1':m>=9?'Term 2':'Term 3';
+let rows=[];try{rows=JSON.parse(localStorage.getItem('sn_map'))||[]}catch{}
+const get=u=>fetch(u,{signal:AbortSignal.timeout(9000)}).then(r=>r.ok?r.json():Promise.reject());
+const src={
+ 'Open Library (free to read)':q=>get('https://openlibrary.org/search.json?limit=5&fields=key,title&q='+q+'+ebook_access%3Apublic').then(j=>j.docs.map(d=>[d.title,'https://openlibrary.org'+d.key])),
+ 'DOAJ open articles':q=>get('https://doaj.org/api/search/articles/'+q+'?pageSize=5').then(j=>j.results.map(r=>[r.bibjson.title,'https://doaj.org/article/'+r.id])),
+ 'Library of Congress':q=>get('https://www.loc.gov/search/?fo=json&c=5&q='+q).then(j=>j.results.map(r=>[r.title,r.id.replace(/^http:/,'https:')]))};
+$('find').onclick=async()=>{const q=encodeURIComponent($('q').value.trim());if(!q)return;$('found').textContent='Searching…';
+ const names=Object.keys(src),res=await Promise.allSettled(names.map(n=>src[n](q)));$('found').textContent='';
+ res.forEach((r,i)=>{$('found').append(el('h2',names[i]));if(!r.value?.length){$('found').append(el('p',r.status==='rejected'?'This source did not respond.':'No results.'));return}
+  r.value.forEach(([t,u])=>{if(!String(u).startsWith('https://'))return;const l=el('label','','item'),c=el('input'),a=el('a',t);c.type='checkbox';c.value=t+' | '+u;a.href=u;a.target='_blank';a.rel='noopener';l.append(c,' ',a);$('found').append(l)})})};
+const draw=()=>{try{localStorage.setItem('sn_map',JSON.stringify(rows))}catch{}$('map').textContent='';rows.forEach((r,i)=>{const d=el('div',r.slice(0,5).join(' · '),'item'),b=el('button','Remove');b.onclick=()=>{rows.splice(i,1);draw()};d.append(el('br'),el('small',r[5]),el('br'),b);$('map').append(d)})};draw();
+$('add').onclick=()=>{if(!$('comp').value.trim()){$('msg').textContent='Add the competency first.';return}rows.push([$('grade').value,$('subject').value,$('term').value,'Week '+$('week').value,$('comp').value.trim(),[...document.querySelectorAll('#found input:checked')].map(c=>c.value).join('\n')]);draw()};
+const H=['Grade','Subject','Term','Week','Competency','Resources'];
+const save=(text,name,type)=>{const a=el('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type}));a.download=name;a.click()};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+$('csv').onclick=()=>save([H,...rows].map(r=>r.map(c=>'"'+String(c).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'curriculum-map.csv','text/csv');
+$('word').onclick=()=>save('<html><meta charset="utf-8"><h1>Curriculum map</h1><table border="1" cellpadding="5">'+[H,...rows].map(r=>'<tr>'+r.map(c=>'<td>'+esc(c).replace(/\n/g,'<br>')+'</td>').join('')+'</tr>').join('')+'</table></html>','curriculum-map.doc','application/msword');
+$('teams').onclick=()=>{if(!rows.length){$('msg').textContent='The map is empty.';return}const p=navigator.clipboard.writeText(rows.map(r=>r.slice(0,4).join(' · ')+'\n'+r[4]+'\n'+r[5]).join('\n\n'));window.open('https://teams.microsoft.com/','_blank','noopener');p.then(()=>$('msg').textContent='Copied. Paste into your class channel, or upload the Word file under Files.',()=>$('msg').textContent='Copy was blocked. Download the Word file instead.')};
+</script><script src="/scholi-lesson.js"></script></body></html>

@@ -1,0 +1,96 @@
+/* SCHOLINEXUS homepage layer. Loaded after scholi-layout.css.
+   - brand wordmark and logo
+   - the original card design and motion restored on the feature cards
+   - lesson level, language and Private document study visible again
+   - right column: looping film, research tip, institutional announcements */
+
+/* ---------- brand ---------- */
+.owl-wrap svg.nx,header .logo.nx{background:#0e2240;border-color:var(--gold)}
+header .logo.nx{padding:3px}
+.greet .owl-wrap{width:96px;height:96px}
+.greet .wordmark{margin:3px 0 2px;font-size:clamp(26px,3.1vw,44px);font-weight:700;letter-spacing:.2em;line-height:1.05;background:linear-gradient(90deg,#ffe48a,#d4a62a 55%,#ffd966);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:uppercase}
+.greet .tag{margin:0;font-size:15px;font-weight:700;color:#fff3c4;letter-spacing:.02em}
+.greet .sub{margin:3px 0 0;font-size:14px;line-height:1.35;opacity:.9}
+.greet .eyebrow{letter-spacing:.14em}
+
+/* ---------- more room: wide centre, roomy side columns ---------- */
+@media(min-width:1100px){
+  main#main{grid-template-columns:minmax(230px,300px) minmax(0,1fr) minmax(290px,390px);gap:18px;padding:12px 18px}
+}
+#stage{padding:18px 24px}
+.left>*{flex:1 1 auto}
+.left #dqSlot{display:flex}.left #dqSlot .dq{flex:1;display:flex}.left #dqSlot .dq-in{display:flex;flex-direction:column;justify-content:center;flex:1}
+.left .panel-card{display:flex;flex-direction:column;justify-content:center}
+.left .panel-card.info-card{justify-content:space-evenly}
+
+/* ---------- feature cards: original design and motion back ---------- */
+#homeTiles .cards{margin-top:0}
+#homeTiles .tabpan{padding:4px}
+#homeTiles .cards.tiles-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#homeTiles .group.lively{margin-top:0}
+#homeTiles .group.lively .cards.tiles-grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+#homeTiles .card{min-height:104px;text-decoration:none}
+#homeTiles .card .badge{font-size:1.35em}
+@media(min-width:900px) and (max-height:720px){#homeTiles .card{min-height:84px;padding:9px 12px}#homeTiles .card small{display:none}}
+@media(max-width:899px){#homeTiles .cards.tiles-grid,#homeTiles .group.lively .cards.tiles-grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}#homeTiles .card{min-height:92px}#homeTiles .card small{display:none}}
+
+/* ---------- lesson level, language and Private document study ---------- */
+#dock .scholi-study-settings{display:flex;flex:1 1 100%;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:2px 0 0;color:#fff;font-size:13px;font-weight:700}
+#dock .scholi-study-settings label{display:inline-flex;align-items:center;gap:6px}
+#dock .scholi-study-settings select{background:rgba(255,255,255,.95);color:#10213f;border:1px solid #d4a62a;border-radius:999px;padding:3px 8px;font:inherit;font-size:13px}
+body #dock .scholi-study-settings a.docpill{margin-left:auto;background:#ffd966;color:#0b2a5b!important;border-radius:999px;padding:4px 14px;font-weight:700;text-decoration:none;box-shadow:0 6px 14px -8px rgba(0,0,0,.7);transition:transform .2s}
+body #dock .scholi-study-settings a.docpill:hover{transform:translateY(-2px);background:#fff}
+
+/* ---------- right column ---------- */
+.right{gap:12px}
+.right .film{padding:8px 8px 10px;border-radius:18px}
+.film-screen{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#050c1f;box-shadow:inset 0 0 0 1px rgba(255,217,102,.35)}
+.film-screen canvas{display:block;width:100%;height:100%}
+.film-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(120% 120% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%);mix-blend-mode:multiply;animation:nxFlicker 5s steps(1) infinite}
+@keyframes nxFlicker{0%,92%,100%{opacity:1}93%{opacity:.82}95%{opacity:1}97%{opacity:.88}}
+.film-hud{position:absolute;top:6px;font:700 11px/1 "Courier New",monospace!important;letter-spacing:.12em;color:#fff;text-shadow:0 0 6px #38bdf8;display:flex;align-items:center;gap:5px}
+.film-hud.l{left:9px}.film-hud.r{right:9px}
+.film-hud i{width:7px;height:7px;border-radius:50%;background:#ff4d6d;animation:nxRec 1.2s steps(1) infinite}
+@keyframes nxRec{50%{opacity:0}}
+.film .film-cap{position:absolute;left:10px;bottom:8px;text-align:left;text-shadow:0 2px 10px #000}
+.film .film-cap small{display:block;margin:0;font-size:10px;letter-spacing:.3em;color:#ffd966;font-weight:700}
+.film .film-cap b{display:block;margin:0;font-size:22px;letter-spacing:.08em;color:#fff;text-transform:uppercase;animation:nxCap .9s ease both}
+@keyframes nxCap{from{opacity:0;transform:translateX(-10px)}}
+.film .film-meta b{display:block;font-size:18px;color:#ffd966;margin-top:7px}
+.film .film-meta span{display:block;font-size:13px;font-weight:700}
+
+.tip-card{border-left:5px solid var(--gold);background:linear-gradient(180deg,var(--card),#fff9e6)}
+html.nx-night .tip-card{background:var(--card)}
+.tip-card h3{display:flex;align-items:center;gap:6px}
+.tip-card p{margin:2px 0 6px;font-size:15px;line-height:1.4;color:var(--ink);transition:opacity .35s}
+.tip-card p.fade{opacity:0}
+
+.ann-card{flex:1 1 auto;min-height:170px;display:flex;flex-direction:column;padding:0;overflow:hidden;border-top:4px solid var(--gold)}
+.ann-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 14px 6px;background:linear-gradient(120deg,#0b2a5b,#143a7a);color:#fff}
+.ann-head h3{margin:0;color:#ffd966!important;font-size:12px}
+.ann-head small{font-size:11px;opacity:.85;font-style:italic}
+#annList{flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 12px 10px;scrollbar-width:thin}
+.ann-item{border-left:3px solid var(--gold);padding:2px 0 2px 10px;margin:0 0 10px}
+.ann-item p{margin:0;font-size:15px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.ann-item small{display:block;margin-top:2px;font-size:12px;color:var(--mute);font-weight:700}
+.ann-empty{margin:6px 0;font-size:14px;line-height:1.4;color:var(--mute);font-style:italic}
+
+@media(max-width:1099px){.right{display:flex}}
+@media(max-width:899px){.right .film{max-width:520px}}
+@media (prefers-reduced-motion:reduce){.film-scan,.film-hud i,.film .film-cap b{animation:none}}
+
+/* smaller screens keep the brand block compact */
+@media(min-width:900px) and (max-height:760px){.greet .owl-wrap{width:70px;height:70px}.greet .sub{display:none}.greet .wordmark{font-size:28px}}
+@media(max-width:899px){.greet .owl-wrap{width:60px;height:60px}.greet .wordmark{letter-spacing:.12em;font-size:24px}}
+
+/* polish */
+.left #dqSlot{flex:1.5 1 auto;min-height:190px}
+#dock .scholi-study-settings label{gap:8px;white-space:nowrap}
+#dock .scholi-study-settings select{margin:0}
+@media(min-width:900px){
+  #homeTiles .tabpan:not([hidden]){display:flex;flex-direction:column}
+  #homeTiles .tabpan>.cards,#homeTiles .tabpan>.group{flex:1 0 auto;max-height:none}
+  #homeTiles .tabpan>.group>.cards{height:100%}
+  #homeTiles .cards.tiles-grid{grid-auto-rows:minmax(92px,1fr)}
+  #homeTiles .tabpan>.group>.cards{height:auto;min-height:100%}
+}
