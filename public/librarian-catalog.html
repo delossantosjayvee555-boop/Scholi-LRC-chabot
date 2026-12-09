@@ -1,11 +1,13 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/scholi-tools.css"><script src="/scholi-brand.js"></script><title>Cataloging | SCHOLINEXUS</title><script defer src="/scholi-embed.js"></script></head><body><header><nav><a href="/">SCHOLINEXUS</a><a href="/teacher-toolkit.html">Teacher toolkit</a><a href="/librarian-catalog.html">Cataloging</a><a href="/privacy.html">Privacy</a></nav></header>
-<main><h1>Copy cataloging by ISBN</h1><p>One book per line: <b>ISBN</b>, or <b>ISBN, barcode, call number</b>. Records come from the Library of Congress, then Open Library. Export MARC 21 for Follett Destiny, Koha or any system that imports MARC.</p>
-<textarea id="in" rows="7"></textarea><button id="go">Get records</button><button id="mrc">Download MARC (.mrc)</button><button id="csv">Download CSV</button><p id="msg" role="status"></p><div id="out"></div></main>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/scholi-tools.css"><link rel="stylesheet" href="/scholi-catalog-motion.css"><title>Cataloging | SCHOLINEXUS</title><script defer src="/scholi-embed.js"></script></head><body class="catalog-motion"><div class="catalog-aurora" aria-hidden="true"></div><header><nav><a class="catalog-home" href="/"><img src="/favicon.svg" width="28" height="28" alt="">SCHOLINEXUS</a><a href="/teacher-toolkit.html">Teacher toolkit</a><a href="/librarian-catalog.html">Cataloging</a><a href="/privacy.html">Privacy</a></nav></header>
+<main><div class="catalog-heading"><span class="catalog-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="34" height="34" rx="7"/><path d="M14 17h20M14 24h20M14 31h12M30 31h4"/></svg></span><div><span class="catalog-kicker">LIBRARIAN WORKSPACE</span><h1>Copy cataloging by ISBN</h1></div></div><p>One book per line: <b>ISBN</b>, or <b>ISBN, barcode, call number</b>. Records come from the Library of Congress, then Open Library. Export MARC 21 for Follett Destiny, Koha or any system that imports MARC.</p>
+<label class="catalog-label" for="in">ISBN records</label><textarea id="in" rows="7" placeholder="9780140328721, barcode, call number"></textarea><button id="go">Get records</button><button id="mrc">Download MARC (.mrc)</button><button id="csv">Download CSV</button><p id="msg" role="status"></p><div id="out"></div></main>
 <script src="/scholi-marc.js"></script>
 <script>
 const $=i=>document.getElementById(i);let recs=[],busy=false;
+const updateMotion=()=>document.body.classList.toggle('catalog-paused',document.hidden||busy);
+document.addEventListener('visibilitychange',updateMotion);updateMotion();
 const sub=(f,t,c)=>f.find(x=>x[0]===t)?.[2].find(s=>s[0]===c)?.[1]||'';
-$('go').onclick=async()=>{if(busy)return;busy=true;recs=[];$('out').textContent='';
+$('go').onclick=async()=>{if(busy)return;busy=true;updateMotion();recs=[];$('out').textContent='';
  const lines=$('in').value.split('\n').map(l=>l.split(',').map(s=>s.trim())).filter(l=>l[0]).slice(0,100);
  for(let i=0;i<lines.length;i++){const [isbn,bar,call]=lines[i],d=document.createElement('div');d.className='item';$('msg').textContent='Looking up '+(i+1)+' of '+lines.length+'…';
   try{const r=await fetch('/api/lookup?isbn='+encodeURIComponent(isbn)),j=await r.json();if(!r.ok)throw new Error(j.error||j.message);
@@ -14,7 +16,7 @@ $('go').onclick=async()=>{if(busy)return;busy=true;recs=[];$('out').textContent=
    const w=document.createElement('a');w.href='https://search.worldcat.org/search?q=bn%3A'+encodeURIComponent(isbn);w.target='_blank';w.rel='noopener';w.textContent=' Compare in WorldCat';d.append(w)}
   catch(e){d.textContent='✗ '+isbn+' · '+e.message}
   $('out').append(d);await new Promise(r=>setTimeout(r,700))}
- $('msg').textContent=recs.length+' of '+lines.length+' records ready. Review them before importing.';busy=false};
+ $('msg').textContent=recs.length+' of '+lines.length+' records ready. Review them before importing.';busy=false;updateMotion()};
 const save=(data,name,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()};
 $('mrc').onclick=()=>recs.length&&save(new Blob(recs.map(r=>toMarc(r.fields))),'records.mrc','application/marc');
 $('csv').onclick=()=>recs.length&&save('\ufeff'+[['ISBN','Title','Author','Publisher','Year','Call number','Barcode'],...recs.map(r=>[r.isbn,sub(r.fields,'245','a'),sub(r.fields,'100','a'),sub(r.fields,'264','b')||sub(r.fields,'260','b'),sub(r.fields,'264','c')||sub(r.fields,'260','c'),r.call||'',r.bar||''])].map(r=>r.map(c=>'"'+String(c).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'records.csv','text/csv');
