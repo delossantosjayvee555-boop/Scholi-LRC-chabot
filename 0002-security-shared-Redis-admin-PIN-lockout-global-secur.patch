@@ -1,0 +1,522 @@
+From a8b8570a73cf532d4a3aaa8c7b5a264d8d50b02a Mon Sep 17 00:00:00 2001
+From: "SCHOLI hardening (Claude-assisted)" <noreply@scholi.invalid>
+Date: Wed, 9 Dec 2026 01:14:53 +0000
+Subject: [PATCH 2/2] security: shared Redis admin-PIN lockout, global security
+ headers, Phase 1 assessment doc, tests
+
+---
+ CHANGELOG.md                           |   7 ++
+ api/backup.mjs                         |  15 +---
+ api/requests.mjs                       |  13 ++--
+ docs/REPOSITORY_SECURITY_ASSESSMENT.md |  65 ++++++++++++++++
+ lib/pilot/visual-admin.mjs             |  11 ++-
+ lib/security/admin-gate.mjs            | 103 +++++++++++++++++++++++++
+ tests/admin-gate.test.mjs              | 103 +++++++++++++++++++++++++
+ tests/security-headers.test.mjs        |  30 +++++++
+ vercel.json                            |  25 ++++++
+ 9 files changed, 348 insertions(+), 24 deletions(-)
+ create mode 100644 docs/REPOSITORY_SECURITY_ASSESSMENT.md
+ create mode 100644 lib/security/admin-gate.mjs
+ create mode 100644 tests/admin-gate.test.mjs
+ create mode 100644 tests/security-headers.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1a52a4e..1a366d4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,10 @@
++## Unreleased — commercial security hardening, phase 1–2 (branch `feature/commercial-security-hardening`)
++- Fix: `busyResponse()` no longer returns HTTP 200 for a denied admission without a status; it fails closed to 429 (fixes 2 failing baseline tests).
++- Security: new `lib/security/admin-gate.mjs`. Wrong-PIN lockout for `/api/backup`, `/api/requests` and `/api/visual-admin` is now shared across serverless instances through Redis (per-client and global caps), with a local fallback that never fails open. Prefers the platform-set `x-vercel-forwarded-for` over caller-controlled `x-forwarded-for`.
++- Security: `vercel.json` adds HSTS, `X-Frame-Options: SAMEORIGIN`, a restrictive `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and `Cache-Control: no-store` on `/api/*`. No global CSP yet (inline scripts must be removed first).
++- Tests: `tests/admin-gate.test.mjs` (10), `tests/security-headers.test.mjs` (4). Full suite 378/378.
++- Docs: `docs/REPOSITORY_SECURITY_ASSESSMENT.md`. Tenancy, patron sessions, licensing, AI credits, edition split and load testing are NOT implemented.
++
+ ## Unreleased: similarity engine, capacity, test coverage
+ - Similarity: added RapidFuzz-style fuzzy scoring (`public/scholi-fuzzy.mjs`), Datasketch-style MinHash + LSH (`public/scholi-minhash.mjs`) and Textreuse-style Jaccard, containment and local alignment (`public/scholi-reuse.mjs`), combined in `public/scholi-sentences.mjs` and wired into `analyzeSimilarity` (lightly edited sentences are now reported as near matches; per-source Jaccard/containment and the longest aligned passage are added). Ports of the documented algorithms in JavaScript, not the Python/R packages. Parity with real RapidFuzz 3.14.7 (136 score comparisons) and Datasketch 2.0.0 (15 LSH parameter sets) is tested from fixtures in `tests/fixtures/`.
+ - Capacity: raised shared-IP defaults (see DEPLOYMENT.md); added `scripts/load-test.mjs`.
+diff --git a/api/backup.mjs b/api/backup.mjs
+index 27ce72a..efb4564 100644
+--- a/api/backup.mjs
++++ b/api/backup.mjs
+@@ -1,5 +1,5 @@
+ /** Backup and restore of the shared Scholi database (Upstash Redis). Librarian PIN required. */
+-import { createHash, timingSafeEqual } from 'node:crypto';
++import { createAdminGate } from '../lib/security/admin-gate.mjs';
+ export const config = { maxDuration: 60 };
+ 
+ const STORES = ['settings', 'repository', 'audit', 'synclogs', 'logs', 'suggestions', 'feedback'];
+@@ -21,7 +21,7 @@ function send(res, status, data) {
+   res.setHeader('cache-control', 'no-store');
+   res.end(JSON.stringify(data));
+ }
+-const hash = (s) => createHash('sha256').update(String(s)).digest();
++const gate = createAdminGate({ local: fails, maxFails: 5, scope: 'backup' });
+ 
+ async function main(body) {
+   if (body.action === 'status') return { connected: (await redis(['PING'])) === 'PONG' };
+@@ -43,15 +43,8 @@ async function main(body) {
+ 
+ export default async function handler(req, res) {
+   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
+-  const pin = process.env.ADMIN_PIN || '';
+-  if (!pin) return send(res, 503, { ok: false, error: 'ADMIN_PIN is not set in Vercel.' });
+-  const ip = String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+-  const recent = (fails.get(ip) || []).filter((t) => Date.now() - t < 600000);
+-  if (recent.length >= 5) return send(res, 429, { ok: false, error: 'Too many wrong PINs. Try again in 10 minutes.' });
+-  if (!timingSafeEqual(hash(req.headers['x-admin-pin'] || ''), hash(pin))) {
+-    recent.push(Date.now()); fails.set(ip, recent);
+-    return send(res, 401, { ok: false, error: 'Wrong PIN.' });
+-  }
++  const auth = await gate(req, process.env.ADMIN_PIN || '');
++  if (!auth.ok) return send(res, auth.status, { ok: false, error: auth.error });
+   if (!url() || !token()) return send(res, 503, { ok: false, error: 'The shared database is not connected. Add UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Vercel, then redeploy.' });
+   try {
+     let body = req.body;
+diff --git a/api/requests.mjs b/api/requests.mjs
+index a3150fa..3487320 100644
+--- a/api/requests.mjs
++++ b/api/requests.mjs
+@@ -9,7 +9,8 @@
+  * Storage: Upstash Redis (scholi:requests:<id>, auto-deleted after 90 days).
+  * Optional email alert to the librarian through Resend (RESEND_API_KEY + LIBRARIAN_EMAIL).
+  */
+-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
++import { createHash, randomBytes } from 'node:crypto';
++import { createAdminGate, trustedClientIp } from '../lib/security/admin-gate.mjs';
+ export const config = { maxDuration: 30 };
+ 
+ const TTL = 60 * 60 * 24 * 90;
+@@ -19,6 +20,7 @@ const ID = /^[a-z0-9-]{6,40}$/;
+ const MAX_SOURCES = 20;
+ const hits = new Map();
+ const fails = new Map();
++const gate = createAdminGate({ local: fails, maxFails: 5, scope: 'requests' });
+ const env = (a, b) => process.env[a] || (b && process.env[b]) || '';
+ const redisUrl = () => env('UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL');
+ const redisToken = () => env('UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN');
+@@ -150,18 +152,15 @@ async function admin(body) {
+ 
+ export default async function handler(req, res) {
+   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
+-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
++  const ip = trustedClientIp(req.headers, req.socket);
+   try {
+     let body = req.body;
+     if (typeof body === 'string') body = JSON.parse(body);
+     body = body && typeof body === 'object' ? body : {};
+     if (JSON.stringify(body).length > 30000) return send(res, 413, { ok: false, error: 'That request is too large.' });
+     if (body.action === 'submit') return send(res, 200, { ok: true, ...(await submit(body, ip)) });
+-    const pin = process.env.ADMIN_PIN || '';
+-    if (!pin) return send(res, 503, { ok: false, error: 'ADMIN_PIN is not set in Vercel.' });
+-    const recent = (fails.get(ip) || []).filter((t) => Date.now() - t < 600000);
+-    if (recent.length >= 5) return send(res, 429, { ok: false, error: 'Too many wrong PINs. Try again in 10 minutes.' });
+-    if (!timingSafeEqual(sha(req.headers['x-admin-pin'] || ''), sha(pin))) { recent.push(Date.now()); fails.set(ip, recent); return send(res, 401, { ok: false, error: 'Wrong PIN.' }); }
++    const auth = await gate(req, process.env.ADMIN_PIN || '');
++    if (!auth.ok) return send(res, auth.status, { ok: false, error: auth.error });
+     return send(res, 200, { ok: true, ...(await admin(body)) });
+   } catch (e) { return send(res, e.status || 400, { ok: false, error: String(e.message || 'Request failed').slice(0, 300) }); }
+ }
+diff --git a/docs/REPOSITORY_SECURITY_ASSESSMENT.md b/docs/REPOSITORY_SECURITY_ASSESSMENT.md
+new file mode 100644
+index 0000000..2237389
+--- /dev/null
++++ b/docs/REPOSITORY_SECURITY_ASSESSMENT.md
+@@ -0,0 +1,65 @@
++# SCHOLI Nexus — Repository Security Assessment (Phase 1)
++
++Branch: `feature/commercial-security-hardening` (from `main` @ `9221b3a`)
++Scope of this document: **Phase 1 (baseline) and the first Phase 2 fixes only.** Phases 3–7 of the master directive (tenancy, patron sessions, licensing, credits, edition split, load testing, ASVS matrix) are **not implemented yet**. Nothing here claims compliance, certification, or penetration-test status.
++
++How to read the evidence column: **Ran** = I executed it in this session. **Read** = I read the source but did not execute or attack it. **Not checked** = out of reach from this environment.
++
++## 1. Baseline
++
++| Item | Result | Evidence |
++|---|---|---|
++| Test suite on `main` | 362 pass / **2 fail** | Ran `npm test` (Node 22). |
++| Cause of the 2 failures | `busyResponse()` returned **HTTP 200** when an admission denial carried no `status`. A denied request must never look successful. | Ran; failing tests `teacher-teams` #301, `teacher-workspace` #311. |
++| Fix | `busyResponse` now fails closed to 429 (503 only when explicitly given). | `lib/admission.mjs`; suite 364/364. |
++| `npm audit --omit=dev` | 0 known vulnerabilities (only dependency: `pdfjs-dist`). | Ran. Does not cover the 11.6 MB prebuilt bundle's inlined code. |
++| Secret patterns in git history | No matches for OpenAI/JWT/AWS/GitHub-token patterns. | Ran a pattern scan over all branches. **Not exhaustive**: run `gitleaks`/GitHub secret scanning for a real answer. |
++| `.env` handling | `.gitignore` excludes `.env*`; only `*.example` files are tracked. | Read. |
++
++## 2. Capability classification (security-relevant subset)
++
++| Capability | Status | Priority | Notes |
++|---|---|---|---|
++| Shared `ADMIN_PIN` for backup / requests / visual-admin | **Partially hardened** (this branch) | High | Was per-instance lockout only. Now Redis-shared (see §4). Still a single shared secret; replacement by institution accounts is Phase 3 and needs your decision recorded in `docs/DECISION-TENANT-AUTH.md`. |
++| `api/backup.mjs` export/import | **Vulnerable surface, partly mitigated** | High | PIN-only. Import `MSET`s arbitrary `scholi:(settings\|repository\|audit\|synclogs\|logs\|suggestions\|feedback):*` keys, so a PIN compromise allows overwriting settings and **audit logs**. No same-origin check, no admission control. Not yet changed beyond the new lockout. |
++| Direct `/api/*.mjs` files vs gateway | **Partially implemented** | High | `academic`, `metadata`, `references`, `tools`, `browse` have per-instance `Map` limiters or none, and do not use the shared `admit()` Redis admission. On Vercel a file in `/api` is directly addressable and the filesystem route wins over the rewrite, so the gateway's controls cannot be assumed to apply (**Read**; routing precedence **not verified** against the live deployment). |
++| Rate limiting | **Partially implemented** | High | `lib/admission.mjs` is Redis-atomic with a documented local fallback (good). Other limiters are instance-local. |
++| SSRF guard (`lib/security/safe-url.mjs`) | **Partially implemented** | Medium | HTTPS-only, host allowlist, manual redirect re-validation, private-range checks. **No DNS-resolution / rebinding check** (the file says so). Allowlist limits exposure; IPv6 literal coverage is a prefix heuristic. |
++| Security headers | **Improved** (this branch) | Medium | Added HSTS, `X-Frame-Options`, `Permissions-Policy`, COOP, API `no-store`. **No global CSP**: `index.html` and others rely on inline script, so a strict CSP needs refactoring first. Only `/writing.html` has one. |
++| `public/knowledge_base.json` (12.6 MB) | **Data exposure** | High | Publicly downloadable; per `docs/GAP-REPORT.md` it holds ~49.6k copy records incl. accession numbers and apparent prices. Blocks the commercial edition outright. |
++| `api/[...path].mjs` (11.6 MB bundle) | **Maintainability blocker** | High | Prebuilt and minified, with the SSAM knowledge base embedded; source is not in the repo (`docs/GAP-REPORT.md`). Cannot be audited line-by-line, and cannot be refactored safely until source is recovered from you or an older build. |
++| Browser-held admin PIN | **Vulnerable by design** | Medium | `index.html` keeps the PIN in a JS variable seeded from `scholi_pin` in browser storage and sends it as `x-admin-pin`. XSS or a shared lab computer exposes it. Replaced only by real sessions (Phase 3). |
++| Multi-tenancy / institution accounts / patron codes / licensing / AI-credit ledger | **Missing** | Critical for commercial launch | No tenant column anywhere. Only migration (`202612070001_library_resources.sql`) has 1 table, RLS enabled, **0 policies**, no tenant key. The teacher workspace uses the Supabase service key from the server and scopes rows in application code (`owner_oid`), not RLS. |
++| Existing feature set (chatbot, deep research, teacher toolkit, writing integrity, etc.) | **Implemented and covered by the 378 tests** | — | Tests are mostly unit/mocked; **not** a live-provider or browser verification. |
++| 300-user capacity | **Unverified** | — | Prior report simulated 20 and 100 users only. Nothing here changes that claim. |
++| OWASP ASVS L2 / DPA 2012 readiness | **Not assessed** | — | Matrix not started. |
++
++## 3. Things I could not verify from here
++- Live behaviour of `https://scholi-nexus.vercel.app/` (no probing of the deployment; routing precedence, headers actually served, Vercel/Supabase/Upstash plan limits).
++- Whether any credential was ever committed outside the patterns scanned, or exists in Vercel env settings.
++- Provider (OpenAI etc.) behaviour under load; Supabase RLS behaviour (no database available).
++
++## 4. Changes made on this branch
++
++| Commit scope | Change | Verification |
++|---|---|---|
++| `lib/admission.mjs` | Fail closed on denial without status. | Suite 364/364 (was 362/364). |
++| `lib/security/admin-gate.mjs` (new) + `api/backup.mjs`, `api/requests.mjs`, `lib/pilot/visual-admin.mjs` | Wrong-PIN counters now live in Redis (per-client and global), so lockout holds across serverless instances; falls back to local counting if Redis is absent or fails (never to "allow"); platform-set `x-vercel-forwarded-for` preferred over caller-controlled `x-forwarded-for`; PIN and raw IP never sent to Redis; non-HTTPS/credentialed Redis URLs ignored. | `tests/admin-gate.test.mjs` (10 tests). **Mutation-checked**: removing the Redis lookup makes 3 of them fail. |
++| `vercel.json` | HSTS, `X-Frame-Options: SAMEORIGIN`, restrictive `Permissions-Policy` (kept `clipboard-write` and `fullscreen` because the app uses them), COOP, `no-store` on `/api/*`. | `tests/security-headers.test.mjs` (4 tests). Headers are **config-verified only**, not observed on a deployed response. |
++
++Full suite after changes: **378 / 378 passing** (Node 22.23.5).
++
++## 5. Behaviour changes you should know about
++1. **Lockout can now affect a legitimate librarian** who mistypes the PIN 5 times (8 for visual-admin) from the same address; it is shared across instances for 10 minutes. A global cap (200 wrong PINs/10 min across all clients) can lock everyone out during a guessing attack. That is a deliberate availability-for-security trade-off.
++2. **`X-Frame-Options: SAMEORIGIN`** will block embedding SCHOLI in another site or a Microsoft Teams tab if you use that. I found no iframes inside the app, but I do not know how you distribute it. Tell me if you embed it and I will switch to an explicit allowlist.
++3. **HSTS** is set without `preload`. Browsers will insist on HTTPS for `scholi-nexus.vercel.app` for a year once seen.
++
++## 6. Recommended immediate owner actions (not code)
++- Set `ADMIN_PIN` to a long passphrase (12+ characters). The code does not enforce length because that could lock you out of your current deployment.
++- Confirm `UPSTASH_REDIS_REST_URL` / `_TOKEN` are set in the production environment; without them the lockout is per-instance only.
++- Decide whether `public/knowledge_base.json` should stay public for SSAM.
++- Provide the source for `api/[...path].mjs` (or the build script/commit that generated it).
++- Enable GitHub secret scanning, Dependabot, and branch protection on `main`.
++
++## 7. Not started (honest status of the master directive)
++Phases 3–7: tenant schema + RLS and cross-tenant tests, institution admin accounts + MFA, patron access codes and sessions, subscription/entitlement enforcement, AI-credit ledger, SSAM/commercial edition split, isolated demo, load tests at 10–500 users, 13 further documents, ASVS matrix, CI security gates. These need decisions listed in the hand-off message and, for several, access I do not have (Supabase project, Vercel, a staging environment with cost limits).
+diff --git a/lib/pilot/visual-admin.mjs b/lib/pilot/visual-admin.mjs
+index 78fc093..969e30a 100644
+--- a/lib/pilot/visual-admin.mjs
++++ b/lib/pilot/visual-admin.mjs
+@@ -4,10 +4,12 @@
+  *   public (rate limited):  report { image_id, reason }
+  *   PIN (x-admin-pin):      get | save { settings } | queue | review { image_id, decision: approve|reject } | usage
+  */
+-import { send, limiter, readJson, pinMatches, clientIp } from '../images/http.mjs';
++import { send, limiter, readJson } from '../images/http.mjs';
++import { createAdminGate } from '../security/admin-gate.mjs';
+ import * as store from '../images/store.mjs';
+ export const config = { maxDuration: 15 };
+ const reportLimit = limiter('report', 10); const fails = new Map();
++const gate = createAdminGate({ local: fails, maxFails: 8, scope: 'visual-admin' });
+ const ID = /^img_[a-f0-9]{16}$/;
+ 
+ export default async function handler(req, res) {
+@@ -21,11 +23,8 @@ export default async function handler(req, res) {
+     const n = await store.reportImage(body.image_id, String(body.reason || 'flagged').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200), settings.reportsToHide);
+     return send(res, 200, { ok: true, reports: n, hidden: n >= settings.reportsToHide });
+   }
+-  const pin = process.env.ADMIN_PIN || '';
+-  if (!pin) return send(res, 503, { ok: false, error: 'ADMIN_PIN is not set in Vercel.' });
+-  const ip = clientIp(req), now = Date.now(); const recent = (fails.get(ip) || []).filter((t) => now - t < 600000);
+-  if (recent.length >= 8) return send(res, 429, { ok: false, error: 'Too many wrong PINs. Try again in 10 minutes.' });
+-  if (!pinMatches(req.headers['x-admin-pin'], pin)) { recent.push(now); fails.set(ip, recent); return send(res, 401, { ok: false, error: 'Wrong PIN.' }); }
++  const auth = await gate(req, process.env.ADMIN_PIN || '');
++  if (!auth.ok) return send(res, auth.status, { ok: false, error: auth.error });
+   if (action === 'get') return send(res, 200, { ok: true, settings: await store.getSettings(), persistent: store.hasRedis() });
+   if (action === 'save') return send(res, 200, { ok: true, settings: await store.saveSettings(body.settings || {}) });
+   if (action === 'usage') return send(res, 200, { ok: true, usage: await store.usage() });
+diff --git a/lib/security/admin-gate.mjs b/lib/security/admin-gate.mjs
+new file mode 100644
+index 0000000..b420974
+--- /dev/null
++++ b/lib/security/admin-gate.mjs
+@@ -0,0 +1,103 @@
++/**
++ * Shared gate for the librarian/admin PIN endpoints (backup, requests, visual-admin).
++ *
++ * Why this exists: each endpoint used to keep its own per-instance `Map` of wrong-PIN attempts.
++ * On serverless, every cold or parallel instance starts with an empty Map, so the "5 tries then
++ * 10-minute lock" could be multiplied by the number of instances. This gate keeps the failure
++ * counters in Upstash Redis (shared by all instances) and uses the in-memory Map only as a
++ * stricter-than-nothing fallback when Redis is not configured or not reachable.
++ *
++ * What it does NOT do: it does not replace the shared PIN with per-institution accounts. That is
++ * the commercial-edition work (see docs/DECISION-TENANT-AUTH.md). It only hardens the current PIN.
++ *
++ * Secrets: the PIN and the client IP are never written to Redis. Keys carry a truncated SHA-256 of the IP.
++ */
++import { createHash, timingSafeEqual } from 'node:crypto';
++
++const sha = (s) => createHash('sha256').update(String(s));
++const digest = (s) => sha(s).digest();
++
++/** Constant-time comparison of a presented PIN against the configured one. */
++export const pinEquals = (given, pin) => !!pin && timingSafeEqual(digest(given ?? ''), digest(pin));
++
++/**
++ * Best available client address. `x-vercel-forwarded-for` is set by the Vercel edge and cannot be
++ * supplied by the caller; `x-forwarded-for` is only a fallback for other hosts and for tests, where
++ * the first hop is caller-controlled and must not be treated as proof of identity.
++ */
++export function trustedClientIp(headers = {}, socket) {
++  const pick = (k) => { const v = headers?.[k]; return Array.isArray(v) ? v[0] : v; };
++  const raw = pick('x-vercel-forwarded-for') || pick('x-real-ip') || pick('x-forwarded-for') || socket?.remoteAddress || 'unknown';
++  return String(raw).split(',')[0].trim().slice(0, 128) || 'unknown';
++}
++
++const COUNT_AND_EXPIRE =
++  "local c=redis.call('INCR',KEYS[1]); if c==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; " +
++  "local g=redis.call('INCR',KEYS[2]); if g==1 then redis.call('EXPIRE',KEYS[2],ARGV[1]) end; return c";
++
++function redisConfig(env) {
++  const base = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL || '';
++  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN || '';
++  if (!base || !token) return null;
++  try {
++    const u = new URL(base);
++    if (u.protocol !== 'https:' || u.username || u.password) return null;
++    return { origin: u.origin, token };
++  } catch { return null; }
++}
++
++/**
++ * @param {object} o
++ * @param {Map}    [o.local]      per-endpoint in-memory attempts (ip -> timestamps); kept for compatibility and as fallback
++ * @param {number} [o.maxFails]   wrong PINs allowed per client per window
++ * @param {number} [o.globalMax]  wrong PINs allowed across ALL clients per window (distributed guessing)
++ * @param {number} [o.windowSec]  lock window, seconds
++ */
++export function createAdminGate({
++  env = process.env, fetchFn = (...a) => globalThis.fetch(...a), clock = Date.now,
++  local = new Map(), maxFails = 5, globalMax = 200, windowSec = 600, scope = 'admin',
++} = {}) {
++  let redisRetryAt = 0;
++  const redis = async (cmd) => {
++    const cfg = redisConfig(env);
++    if (!cfg || clock() < redisRetryAt) return { unavailable: true };
++    try {
++      const r = await fetchFn(cfg.origin, {
++        method: 'POST',
++        headers: { authorization: `Bearer ${cfg.token}`, 'content-type': 'application/json' },
++        body: JSON.stringify(cmd), signal: AbortSignal.timeout(1500),
++      });
++      const j = await r.json();
++      if (!r.ok || j.error || !('result' in j)) throw new Error('redis');
++      return { result: j.result };
++    } catch { redisRetryAt = clock() + 15000; return { unavailable: true }; }
++  };
++
++  /** @returns {Promise<{ok:true}|{ok:false,status:number,error:string}>} */
++  return async function check(req, pin) {
++    if (!pin) return { ok: false, status: 503, error: 'ADMIN_PIN is not set in Vercel.' };
++    const ip = trustedClientIp(req.headers, req.socket);
++    const id = sha(ip).digest('hex').slice(0, 24);
++    const keyIp = `scholi:adminfail:${scope}:${id}`, keyAll = `scholi:adminfail:${scope}:all`;
++    const now = clock();
++    const locked = { ok: false, status: 429, error: 'Too many wrong PINs. Try again in 10 minutes.' };
++
++    // 1. Shared counters first: these hold across instances.
++    const a = await redis(['GET', keyIp]);
++    if (!a.unavailable) {
++      const b = await redis(['GET', keyAll]);
++      const n = Number(a.result ?? 0), g = Number(b.result ?? 0);
++      if (Number.isFinite(n) && Number.isFinite(g) && (n >= maxFails || g >= globalMax)) return locked;
++    }
++
++    // 2. Local counters: fallback when Redis is absent/unreachable, and a cheap extra guard otherwise.
++    const recent = (local.get(ip) || []).filter((t) => now - t < windowSec * 1000);
++    if (recent.length >= maxFails) return locked;
++
++    if (pinEquals(req.headers?.['x-admin-pin'], pin)) return { ok: true };
++
++    recent.push(now); local.set(ip, recent);
++    await redis(['EVAL', COUNT_AND_EXPIRE, 2, keyIp, keyAll, windowSec]);
++    return { ok: false, status: 401, error: 'Wrong PIN.' };
++  };
++}
+diff --git a/tests/admin-gate.test.mjs b/tests/admin-gate.test.mjs
+new file mode 100644
+index 0000000..5d47b89
+--- /dev/null
++++ b/tests/admin-gate.test.mjs
+@@ -0,0 +1,103 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { createAdminGate, pinEquals, trustedClientIp } from '../lib/security/admin-gate.mjs';
++
++const PIN = 'correct-horse-battery-staple';
++const ENV = { UPSTASH_REDIS_REST_URL: 'https://redis.example.test', UPSTASH_REDIS_REST_TOKEN: 'tok' };
++
++/** Minimal Upstash REST fake: GET and the gate's own EVAL (two INCRs). Records every command. */
++function fakeRedis() {
++  const kv = new Map(), log = [];
++  const f = async (_url, init) => {
++    const cmd = JSON.parse(init.body); log.push(cmd);
++    if (cmd[0] === 'GET') return Response.json({ result: kv.has(cmd[1]) ? String(kv.get(cmd[1])) : null });
++    if (cmd[0] === 'EVAL') { for (const k of [cmd[3], cmd[4]]) kv.set(k, (kv.get(k) || 0) + 1); return Response.json({ result: kv.get(cmd[3]) }); }
++    return Response.json({ error: 'unsupported' }, { status: 400 });
++  };
++  return { f, kv, log };
++}
++const req = (pin, headers = {}) => ({ headers: { 'x-admin-pin': pin, ...headers } });
++
++test('correct PIN passes; wrong PIN is 401; missing server PIN is 503', async () => {
++  const gate = createAdminGate({ env: {} });
++  assert.equal((await gate(req(PIN, { 'x-forwarded-for': '1.1.1.1' }), PIN)).ok, true);
++  const bad = await gate(req('nope', { 'x-forwarded-for': '1.1.1.1' }), PIN);
++  assert.deepEqual([bad.ok, bad.status], [false, 401]);
++  assert.equal((await gate(req(PIN), '')).status, 503);
++});
++
++test('pinEquals is exact and never throws on odd input', () => {
++  assert.equal(pinEquals(PIN, PIN), true);
++  assert.equal(pinEquals(PIN + ' ', PIN), false);
++  assert.equal(pinEquals(undefined, PIN), false);
++  assert.equal(pinEquals(PIN, ''), false);
++  assert.equal(pinEquals({ toString() { return PIN; } }, PIN), true); // coerced like the old code; documented, not relied upon
++});
++
++test('local fallback locks after 5 wrong PINs, and then even the right PIN is refused', async () => {
++  const gate = createAdminGate({ env: {}, local: new Map(), maxFails: 5 });
++  const h = { 'x-forwarded-for': '2.2.2.2' };
++  for (let i = 0; i < 5; i++) assert.equal((await gate(req('x' + i, h), PIN)).status, 401);
++  assert.equal((await gate(req('x', h), PIN)).status, 429);
++  assert.equal((await gate(req(PIN, h), PIN)).status, 429, 'lock must not be bypassed by the right PIN');
++});
++
++test('LOCK IS SHARED ACROSS INSTANCES: failures on instance A lock instance B', async () => {
++  const r = fakeRedis();
++  const A = createAdminGate({ env: ENV, fetchFn: r.f, local: new Map() });
++  const B = createAdminGate({ env: ENV, fetchFn: r.f, local: new Map() }); // fresh Map = a cold serverless instance
++  const h = { 'x-vercel-forwarded-for': '3.3.3.3' };
++  for (let i = 0; i < 5; i++) assert.equal((await A(req('x' + i, h), PIN)).status, 401);
++  const onB = await B(req(PIN, h), PIN);
++  assert.deepEqual([onB.ok, onB.status], [false, 429]);
++});
++
++test('a spoofed x-forwarded-for cannot dodge the lock when the platform header is present', async () => {
++  const r = fakeRedis();
++  const gate = createAdminGate({ env: ENV, fetchFn: r.f, local: new Map() });
++  for (let i = 0; i < 5; i++) await gate(req('x' + i, { 'x-vercel-forwarded-for': '4.4.4.4', 'x-forwarded-for': `9.9.9.${i}` }), PIN);
++  const after = await gate(req(PIN, { 'x-vercel-forwarded-for': '4.4.4.4', 'x-forwarded-for': '8.8.8.8' }), PIN);
++  assert.equal(after.status, 429);
++  assert.equal(trustedClientIp({ 'x-vercel-forwarded-for': '4.4.4.4', 'x-forwarded-for': '1.2.3.4' }), '4.4.4.4');
++});
++
++test('distributed guessing from many addresses trips the global cap', async () => {
++  const r = fakeRedis();
++  const gate = createAdminGate({ env: ENV, fetchFn: r.f, local: new Map(), maxFails: 5, globalMax: 10 });
++  for (let i = 0; i < 10; i++) await gate(req('x', { 'x-vercel-forwarded-for': `10.0.0.${i}` }), PIN);
++  assert.equal((await gate(req(PIN, { 'x-vercel-forwarded-for': '10.0.1.1' }), PIN)).status, 429);
++});
++
++test('Redis outage does not fail open: local counting still locks', async () => {
++  const down = async () => { throw new Error('network'); };
++  const gate = createAdminGate({ env: ENV, fetchFn: down, local: new Map(), maxFails: 3 });
++  const h = { 'x-vercel-forwarded-for': '5.5.5.5' };
++  for (let i = 0; i < 3; i++) assert.equal((await gate(req('x', h), PIN)).status, 401);
++  assert.equal((await gate(req(PIN, h), PIN)).status, 429);
++});
++
++test('Redis returning garbage is treated as unavailable, not as "zero failures"', async () => {
++  const junk = async () => new Response('<html>oops</html>', { status: 200 });
++  const gate = createAdminGate({ env: ENV, fetchFn: junk, local: new Map(), maxFails: 2 });
++  const h = { 'x-vercel-forwarded-for': '6.6.6.6' };
++  await gate(req('x', h), PIN); await gate(req('x', h), PIN);
++  assert.equal((await gate(req(PIN, h), PIN)).status, 429);
++});
++
++test('neither the PIN nor the raw IP is ever sent to Redis', async () => {
++  const r = fakeRedis();
++  const gate = createAdminGate({ env: ENV, fetchFn: r.f, local: new Map() });
++  await gate(req('guess-123', { 'x-vercel-forwarded-for': '203.0.113.77' }), PIN);
++  const wire = JSON.stringify(r.log);
++  assert.ok(!wire.includes('guess-123') && !wire.includes(PIN) && !wire.includes('203.0.113.77'));
++  assert.ok(r.log.length >= 2);
++});
++
++test('plain-HTTP or credentialed Redis URLs are ignored (no token over cleartext)', async () => {
++  let called = 0; const f = async () => { called++; return Response.json({ result: null }); };
++  for (const url of ['http://redis.example.test', 'https://user:pw@redis.example.test']) {
++    const gate = createAdminGate({ env: { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: 't' }, fetchFn: f, local: new Map() });
++    await gate(req('x', {}), PIN);
++  }
++  assert.equal(called, 0);
++});
+diff --git a/tests/security-headers.test.mjs b/tests/security-headers.test.mjs
+new file mode 100644
+index 0000000..c80f672
+--- /dev/null
++++ b/tests/security-headers.test.mjs
+@@ -0,0 +1,30 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++
++const cfg = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
++const headersFor = (source) => Object.fromEntries((cfg.headers.find((h) => h.source === source)?.headers || []).map((h) => [h.key.toLowerCase(), h.value]));
++
++test('every page gets the baseline browser-security headers', () => {
++  const h = headersFor('/(.*)');
++  assert.equal(h['x-content-type-options'], 'nosniff');
++  assert.equal(h['referrer-policy'], 'strict-origin-when-cross-origin');
++  assert.match(h['strict-transport-security'], /max-age=\d{7,}/);
++  assert.equal(h['x-frame-options'], 'SAMEORIGIN');
++  assert.equal(h['cross-origin-opener-policy'], 'same-origin');
++});
++
++test('Permissions-Policy disables hardware features the app does not use and keeps the ones it does', () => {
++  const pp = headersFor('/(.*)')['permissions-policy'];
++  for (const f of ['camera', 'microphone', 'geolocation', 'payment']) assert.match(pp, new RegExp(`${f}=\\(\\)`));
++  assert.match(pp, /clipboard-write=\(self\)/, 'copy buttons use navigator.clipboard');
++  assert.match(pp, /fullscreen=\(self\)/, 'arcade uses requestFullscreen');
++});
++
++test('API responses are never cached by shared caches', () => {
++  assert.equal(headersFor('/api/(.*)')['cache-control'], 'no-store');
++});
++
++test('the existing strict CSP on /writing.html is still present', () => {
++  assert.match(headersFor('/writing.html')['content-security-policy'], /default-src 'self'/);
++});
+diff --git a/vercel.json b/vercel.json
+index 877108d..03c1282 100644
+--- a/vercel.json
++++ b/vercel.json
+@@ -35,6 +35,22 @@
+         {
+           "key": "Referrer-Policy",
+           "value": "strict-origin-when-cross-origin"
++        },
++        {
++          "key": "Strict-Transport-Security",
++          "value": "max-age=31536000; includeSubDomains"
++        },
++        {
++          "key": "X-Frame-Options",
++          "value": "SAMEORIGIN"
++        },
++        {
++          "key": "Permissions-Policy",
++          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-write=(self), fullscreen=(self), speaker-selection=()"
++        },
++        {
++          "key": "Cross-Origin-Opener-Policy",
++          "value": "same-origin"
+         }
+       ]
+     },
+@@ -46,6 +62,15 @@
+           "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+         }
+       ]
++    },
++    {
++      "source": "/api/(.*)",
++      "headers": [
++        {
++          "key": "Cache-Control",
++          "value": "no-store"
++        }
++      ]
+     }
+   ]
+ }
+-- 
+2.43.0
+
