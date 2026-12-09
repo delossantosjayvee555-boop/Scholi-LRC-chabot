@@ -24,6 +24,8 @@ public/
   scholi-layout.css  one-screen homepage layout (single ask/catalog bar, tabbed features)
   scholi-effects.css restored card colours and motion effects on the daily cards
   scholi-filmfx.js   extra motion graphics over film.html
+  scholi-mobile.css  phone, tablet and touch adjustments (tap sizes, safe areas, chat space)
+  scholi-mobile.js   short search hint on phones, lighter mode on weaker devices
   knowledge_base.json   catalog and library information (no prices)
 tests/              run with `npm test`
 ```
