@@ -1,5 +1,5 @@
 /**
- * Scholi metadata discovery and librarian curation.
+ * ScholiNexus metadata discovery and librarian curation.
  * Route: POST /api/metadata
  * Query-based harvesting of documented public APIs only. No recursive crawling.
  */

@@ -1,4 +1,4 @@
-/** Browse the GS Library catalog by title, author or call number. Prices are never returned. */
+/** Browse the library catalog by title, author or call number. Prices are never returned. */
 import { readFileSync } from 'node:fs';
 
 const STATUS = ['Available', 'Checked out', 'Lost', 'In processing', 'Out for repair'];

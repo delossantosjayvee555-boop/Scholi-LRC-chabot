@@ -1,5 +1,5 @@
 /**
- * Scholi APA 7 references.
+ * ScholiNexus APA 7 references.
  * Route: POST /api/references  { question, statements: [] }
  */
 import { createHash } from 'node:crypto';

@@ -67,7 +67,7 @@ export function markDraft(draft,sources,{phraseLength=6}={}){
  if(pos<text.length)segs.push({text:text.slice(pos),hit:false});return segs;
 }
 
-/* ---------- Scholi Nexus Similarity Analysis (research integrity review) ----------
+/* ---------- ScholiNexus Similarity Analysis (research integrity review) ----------
    Exact n-word shingles plus a separate near-match pass over the supplied corpus only. Not a plagiarism verdict and not a Turnitin score.
    Denominator = eligible words (all words minus excluded references, quotations and boilerplate). Overlaps are merged, so no word is counted twice. */
 const SW=new Set('a an and are as at be by for from in is it of on or that the this to was were with ang ng sa na at ay mga si ni kay para sa ito ay ko mo niya namin natin'.split(' '));
@@ -108,7 +108,7 @@ export function analyzeSimilarity(draft,corpus,{shingle=6,excludeQuotes=false,ex
 
 /* Plain-text report for an analyzeSimilarity result. Never prints a score when the scan was unavailable. */
 export function similarityReport(r,sources=[],{now=new Date()}={}){
- const head='SCHOLI similarity review\nGenerated: '+now.toISOString()+'\n';
+ const head='SCHOLINEXUS similarity review\nGenerated: '+now.toISOString()+'\n';
  if(!r||r.status!=='ok')return head+'\nResult: UNAVAILABLE\n'+((r&&r.reason)||'Scan unavailable.')+'\n\n'+((r&&r.limitations)||[]).join('\n');
  const st=r.settings||{},ex=r.excluded||{};
  const lines=[head,'Exact overlap: '+r.exactPercent+'% ('+r.exactWords+' words)','Near-match overlap: '+r.nearPercent+'% ('+r.nearWords+' words)','Total (merged, no double counting): '+r.totalPercent+'% of '+r.eligibleWords+' eligible words ('+r.totalWords+' total)','',

@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const LAB = { implemented: ['Searched by Scholi', 'ok'], 'link-only': ['Link only', 'link'], planned: ['Planned', 'plan'], blocked: ['Needs credentials or permission', 'block'] };
+  const LAB = { implemented: ['Searched by ScholiNexus', 'ok'], 'link-only': ['Link only', 'link'], planned: ['Planned', 'plan'], blocked: ['Needs credentials or permission', 'block'] };
   const SC = [['all', 'All'], ['philippines', '🇵🇭 Filipiniana'], ['international', 'International'], ['data', 'Data & statistics']];
   const requestedScope = new URLSearchParams(location.search).get('scope');
   let scope = SC.some(([key]) => key === requestedScope) ? requestedScope : 'all', data = [];

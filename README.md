@@ -22,6 +22,8 @@ public/
   library-studio.html, catalog.html, reading-list.html, reservation*.html
   arcade.html       Information Literacy Arcade games (leaderboards and live rooms use Firebase; test at /arcade.html#fbtest)
   scholi-layout.css  one-screen homepage layout (single ask/catalog bar, tabbed features)
+  scholi-effects.css restored card colours and motion effects on the daily cards
+  scholi-filmfx.js   extra motion graphics over film.html
   knowledge_base.json   catalog and library information (no prices)
 tests/              run with `npm test`
 ```

@@ -1,4 +1,4 @@
-/** Backup and restore of the shared Scholi database (Upstash Redis). Librarian PIN required. */
+/** Backup and restore of the shared ScholiNexus database (Upstash Redis). Librarian PIN required. */
 import { createHash, timingSafeEqual } from 'node:crypto';
 export const config = { maxDuration: 60 };
 
@@ -34,7 +34,7 @@ async function main(body) {
   if (body.action === 'import') {
     const items = Array.isArray(body.items) ? body.items : [];
     if (!items.length || items.length > 200) throw new Error('Send between 1 and 200 records at a time.');
-    if (!items.every((x) => x && typeof x.k === 'string' && KEY.test(x.k) && typeof x.v === 'string')) throw new Error('This is not a valid Scholi backup file.');
+    if (!items.every((x) => x && typeof x.k === 'string' && KEY.test(x.k) && typeof x.v === 'string')) throw new Error('This is not a valid ScholiNexus backup file.');
     await redis(['MSET', ...items.flatMap((x) => [x.k, x.v])]);
     return { restored: items.length };
   }

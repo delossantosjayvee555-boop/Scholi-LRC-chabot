@@ -1,5 +1,5 @@
 /**
- * Scholi article requests: learners ask the librarian to email them academic articles, journals
+ * ScholiNexus article requests: learners ask the librarian to email them academic articles, journals
  * or other research material. The librarian fulfils each request by hand (open-access links, or items
  * the library may lawfully share), so nothing is sent to a learner automatically.
  *
@@ -82,7 +82,7 @@ export function emailText(r) {
 async function mail(payload) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { authorization: `Bearer ${env('RESEND_API_KEY')}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env('REQUEST_FROM_EMAIL') || 'Scholi Library <onboarding@resend.dev>', ...payload }), signal: AbortSignal.timeout(15000)
+    body: JSON.stringify({ from: env('REQUEST_FROM_EMAIL') || 'ScholiNexus Library <onboarding@resend.dev>', ...payload }), signal: AbortSignal.timeout(15000)
   });
   if (!r.ok) throw new Error('Email service error.');
 }
@@ -113,9 +113,9 @@ async function submit(body, ip) {
   if (hasRedis()) { await redis(['SET', `scholi:requests:${rec.id}`, JSON.stringify(rec), 'EX', String(TTL)]); stored = true; }
   if (hasEmail()) {
     try {
-      await mail({ to: [env('LIBRARIAN_EMAIL')], reply_to: rec.email, subject: `Scholi request: ${oneLine(rec.name, 40)} (${oneLine(rec.grade_section, 20)})`, text: emailText(rec) });
+      await mail({ to: [env('LIBRARIAN_EMAIL')], reply_to: rec.email, subject: `ScholiNexus request: ${oneLine(rec.name, 40)} (${oneLine(rec.grade_section, 20)})`, text: emailText(rec) });
       emailed = true;
-      if (env('REQUEST_CONFIRM_STUDENT') === 'on') await mail({ to: [rec.email], subject: 'We received your Scholi library request', text: `Hello ${rec.name},\n\nYour library request (${rec.id}) was received. The librarian will reply by email, usually within a few school days.\n\nSt. Scholastica's Academy of Marikina - Learning Resource Center` }).catch(() => {});
+      if (env('REQUEST_CONFIRM_STUDENT') === 'on') await mail({ to: [rec.email], subject: 'We received your ScholiNexus library request', text: `Hello ${rec.name},\n\nYour library request (${rec.id}) was received. The librarian will reply by email, usually within a few school days.\n\nSt. Scholastica's Academy of Marikina - Learning Resource Center` }).catch(() => {});
     } catch { /* the request is already stored */ }
   }
   if (!stored && !emailed) throw Object.assign(new Error('We could not send your request. Please try again or ask the librarian.'), { status: 502 });

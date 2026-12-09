@@ -1,4 +1,4 @@
-/* Scholi answer layout: safe Markdown to sectioned HTML, plus small charts. Text is escaped before formatting. */
+/* ScholiNexus answer layout: safe Markdown to sectioned HTML, plus small charts. Text is escaped before formatting. */
 (function (root) {
   'use strict';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

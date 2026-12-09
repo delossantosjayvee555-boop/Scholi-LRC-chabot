@@ -123,7 +123,7 @@ function bibtex(r){const fam=((r.authors||[])[0]||'ref').split(',')[0].replace(/
 async function crossCheck(out,t){
  heading(out,'Open-access metadata cross-check');
  const dois=[...new Set((t.match(/10\.\d{4,9}\/[^\s"<>)\]]+/g)||[]).map(d=>d.replace(/[.,;:]+$/,'')))].slice(0,8);
- if(!dois.length){para(out,'No DOIs were found. Add DOIs to your reference entries so SCHOLI can verify them against Crossref open metadata.','privacy');return;}
+ if(!dois.length){para(out,'No DOIs were found. Add DOIs to your reference entries so SCHOLINEXUS can verify them against Crossref open metadata.','privacy');return;}
  para(out,'Verifying '+dois.length+' DOI(s) against Crossref open scholarly metadata. Only the DOIs are sent. Metadata is open, so you may copy it freely.','privacy');
  let ok=0;
  for(const doi of dois){
@@ -153,7 +153,7 @@ $('check-run').addEventListener('click',async()=>{const out=$('check-result'),t=
  heading(out,'Before you submit');const c=node('ol');for(const x of ['Put every borrowed phrase in quotation marks or paraphrase it fully, and cite it.','Match every in-text citation with a reference-list entry, and the reverse.','Check names, years and page numbers against the original source.','Run the Similarity review against sources you used.','Follow your school’s academic integrity policy and ask your teacher when unsure.'])c.append(node('li',x));out.append(c);
  para(out,'Automatic checks can miss problems and can flag correct writing. Use them to guide your own revision.','privacy');
  await crossCheck(out,t);
- report(out,'SCHOLI writing and integrity check\nGenerated: '+new Date().toLocaleString()+'\nWords: '+a.words+' | Sentences: '+a.sentences+' | Readability: '+a.flesch+' ('+flesch(a.flesch)+')\n\n'+a.findings.map(f=>'- '+f.text).join('\n')+'\n\nAutomatic learning aid, not a verdict.','scholi-writing-check');});
+ report(out,'SCHOLINEXUS writing and integrity check\nGenerated: '+new Date().toLocaleString()+'\nWords: '+a.words+' | Sentences: '+a.sentences+' | Readability: '+a.flesch+' ('+flesch(a.flesch)+')\n\n'+a.findings.map(f=>'- '+f.text).join('\n')+'\n\nAutomatic learning aid, not a verdict.','scholi-writing-check');});
 $('clear-similarity').addEventListener('click',()=>{for(const id of ['draft','source','similarity-topic'])$(id).value='';$('similarity-result').replaceChildren();nativeReview++;$('native-result').replaceChildren();});
 for(const mode of ['paraphrase','summarize']){
  const form=$(mode+'-form'),out=$(mode+'-result'),btn=form.querySelector('button[type=submit]');
