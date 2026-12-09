@@ -1,0 +1,91 @@
+/* Phones, tablets and touch screens: comfortable tap targets, notch safe areas, calmer effects on weaker devices. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,.tile,.pill-btn,[role=tab],select,summary{touch-action:manipulation}
+#log,.nx-menu{overscroll-behavior:contain}
+#q::placeholder{text-overflow:ellipsis}
+
+/* notches and rounded corners */
+header{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+footer{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+@media(max-width:899px){main#main{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}}
+
+/* fingers: at least 44px to tap */
+@media(pointer:coarse){
+ header .tools button{min-width:44px;min-height:44px}
+ .pill-btn,.textbtn{min-height:40px;display:inline-flex;align-items:center}
+ .pill-btn{padding:6px 14px}
+ .tabs-home [role=tab]{min-height:44px}
+ #quick button,#quick .pill{min-height:42px}
+ .fx-card .textbtn,.info-card a,#annManage{min-height:44px;display:inline-flex;align-items:center}
+ .nx-menu button{min-height:46px}
+ .nx-dock button{width:42px;height:42px}
+ #catBtn,#send{min-height:48px}
+ #showPause,.show-film,#admOpen{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+}
+/* a finger has no hover: show a press instead of a stuck lift */
+@media(hover:none){
+ .tile:hover,.tile:focus-visible{transform:none;box-shadow:none}.tile:hover::after{transform:none}
+ .tile:active{transform:scale(.97);transition-duration:.12s}.tile:active::after{transform:scale(2.2)}
+ .pill-btn:hover{background:#ffd966;color:#0b2a5b}.who .pill-btn:hover{background:rgba(255,255,255,.14);color:#fff}
+ .pill-btn:active{transform:scale(.96)}
+}
+
+/* tablets in portrait: use the width instead of one long column */
+@media(min-width:640px) and (max-width:899px){
+ .tiles-grid,.tiles-grid.four{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .left{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .left>#dqSlot,.left>.info-card{grid-column:1/-1}
+ .right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .right>.show{grid-column:1/-1}
+ .info-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+}
+@media(min-width:640px) and (max-width:899px) and (min-height:700px){.greet p{display:block}}
+
+/* phones */
+@media(max-width:560px){
+ #stage{border-radius:26px}
+ .greet h2{font-size:clamp(20px,6vw,26px)}
+ #dock #q{font-size:16px}
+ .row .bubble,.row .msg{max-width:92%}
+ .nx-menu{top:62px}
+ .show canvas{max-height:200px}
+}
+@media(max-width:480px){
+ header{gap:6px}header h1{font-size:11.5px!important;letter-spacing:.08em!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #tv{display:none}header .logo{width:38px;height:38px}header .tools{gap:4px}header .tools button{min-width:40px}
+ .greet .eyebrow{font-size:10px;letter-spacing:.08em;white-space:nowrap;padding:4px 10px}
+ .greet h2{font-size:clamp(19px,5.6vw,24px)}
+}
+@media(max-width:360px){.tabs-home [role=tab]{padding:5px 6px;font-size:12px}}
+
+/* phone chat: give the conversation the room */
+@media(max-width:560px){
+ .sm-toggle{display:none!important}
+ body.chatting footer{display:none}
+ body.chatting main#main{height:calc(100dvh - 72px)}
+ body.chatting #dock .hint{font-size:11px;line-height:1.3;margin:0}body.chatting #cnt{display:none}
+ body.chatting #dock .scholi-study-settings{gap:2px 12px;font-size:13px;padding:0}
+ body.chatting #dock .scholi-study-settings label{flex:1 1 40%;flex-direction:column;align-items:flex-start;gap:0;font-size:12px}
+ body.chatting #dock .scholi-study-settings select{width:100%}
+ body.chatting #dock .scholi-study-settings a{flex:1 0 100%;font-size:13px}
+ body.chatting #dock .scholi-study-settings select{min-height:34px;padding:2px 6px;font-size:13px}
+ body.chatting #log{max-height:none}
+ body.chatting #chatcard{min-height:0;flex:1}
+}
+
+/* phones held sideways: keep the search and the tools reachable */
+@media(max-height:500px) and (orientation:landscape){
+ header{padding-top:4px;padding-bottom:4px}header .logo{width:34px;height:34px}header p{display:none}
+ .greet .owl-wrap{width:48px;height:48px}.greet .eyebrow{display:none}.greet h2{font-size:18px}
+ body.chatting main#main{height:calc(100dvh - 60px);min-height:260px}
+ body.chatting #dock #quick,body.chatting #dock .scholi-study-settings,body.chatting #dock .hint,body.chatting footer{display:none}
+ body.chatting #log{max-height:none}body.chatting #chatcard{min-height:0;flex:1}
+}
+
+/* weaker or battery-saving devices (set by scholi-mobile.js): keep the look, drop the costly repaints */
+html.lite .ann-card{animation:none}
+html.lite .tip-card::after,html.lite .tip-card::before,html.lite .ann-card::after,html.lite .word::after{display:none}
+html.lite .word b{animation:none;background:none;color:var(--ink);-webkit-text-fill-color:currentColor}
+html.lite .fact-card::before{animation:none}
+html.lite .owl-orbit{animation-duration:14s}
+html.lite #stage>.fx i{animation-play-state:paused}
