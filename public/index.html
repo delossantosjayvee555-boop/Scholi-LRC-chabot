@@ -632,7 +632,7 @@ async function runDeep(kind, topic) {
   const typing = addBot('<span class="typing" aria-label="ScholiNexus is researching"><i></i><i></i><i></i></span><p class="small">' + (kind === "deep" ? "Searching library and web sources. This can take up to a minute." : "Drafting a framework.") + "</p>");
   try {
     const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 60000); let res;
-    try { res = await fetch("/api/deep-research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: topic, mode: kind }), signal: ac.signal }); } finally { clearTimeout(to); }
+    try { res = await fetch("/api/deep-research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: topic, mode: kind, noAI: $("no-ai").checked }), signal: ac.signal }); } finally { clearTimeout(to); }
     let j = {}; try { j = await res.json(); } catch (e) { }
     typing.remove();
     if (!res.ok) { addBot("<p>" + esc(j.message || "Deep research is not available right now.") + "</p>"); }
@@ -650,6 +650,7 @@ async function runDeep(kind, topic) {
         bub.append(d);
       }
       if (j.status) { const st = document.createElement("p"); st.className = "small"; st.textContent = j.status; bub.append(st); }
+      if(window.ScholiResponse)ScholiResponse.attach(row,{reply:j.reply,consulted:j.sources||[]},q=>send(q));
       bub.appendChild(chipRow([{ label: "Map this as a framework", alt: true, run: () => { busy = false; send("/framework " + topic); } }]));
     }
   } catch (e) { typing.remove(); addBot("<p>" + (e && e.name === "AbortError" ? "That took too long. Try a narrower topic." : "I cannot connect right now. Please check the internet.") + "</p>"); }
@@ -660,7 +661,7 @@ async function send(text, already) {
   text = String(text || "").trim(); if (!text || busy) return;
   if (!already) addMe(text);
   const cmd = /^\/(deep-research|deep|framework)\b\s*(.*)$/i.exec(text);
-  if (cmd && (!navigator.onLine || $("no-ai").checked)) { addBot("<p>Deep research requires a connection and may use AI. Turn off No paid AI in chat to use it, or open Study Studio.</p>");return; }
+  if (cmd && !navigator.onLine) { addBot("<p>Deep research requires a connection to retrieve sources. Your local learning guide and saved metadata remain available offline.</p>");return; }
   if (cmd) return runDeep(/^framework$/i.test(cmd[1]) ? "framework" : "deep", cmd[2].trim());
   const home=window.ScholiHomeRetrieval;
   const route=home?.plan(text)||{mode:"normal",query:text,original:text};
@@ -716,9 +717,9 @@ async function send(text, already) {
         row.querySelector(".bub").append(d);
       }
       if (j.consulted?.length) {const d=document.createElement("details");d.className="scholi-learning-card small";const h=document.createElement("summary");h.textContent="Further reading / retrieved materials ("+j.consulted.length+")";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
-      if (!j.answerStatus && window.ScholiRefs) ScholiRefs.attach(row, text);
+      if (!j.answerStatus && !j.sources?.length && !j.book && !j.books && !j.intent && window.ScholiRefs) ScholiRefs.attach(row, text);
       const explicitOpenVisual=/\b(?:photos?|photographs?|pictures?|images?|maps?|Wikimedia|open[- ]access visuals?)\b/i.test(text);
-      if (options.online && window.ScholiVisuals && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?[]:msgs.slice(0,-2), AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
+      if (options.online && window.ScholiVisuals && (j.answerStatus && !/^Institutional index/.test(j.answerStatus) || explicitOpenVisual) && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?[]:msgs.slice(0,-2), AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
       if (!j.local && j.research?.length && window.ScholiMetadataLibrary) {
         const records=j.research.map(r=>({...r,apa7:r.reference?.text||r.reference?.markdown||"",source:r.provider}));
         row.querySelector(".bub").append(ScholiMetadataLibrary.saveButton(records));
@@ -726,7 +727,7 @@ async function send(text, already) {
       if (window.ScholiResponse) ScholiResponse.attach(row,j,q=>send(q));
       if(j.classroomDiagram&&window.ScholiVisuals)ScholiVisuals.attachLocal(row,j.classroomDiagram);
       if (window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
-      if (!j.local && !$("no-ai").checked && window.ScholiCompanion) ScholiCompanion.attach(row, text);
+      if (options.online && window.ScholiCompanion) ScholiCompanion.attach(row, text);
       if(!j.local) addFeedback(row, j.intent || "", text);
       if (j.chips && j.chips.length) { const cr = chipRow(j.chips.map((c) => ({ label: c.label, alt: true, run: () => ask(c.q) }))); cr.classList.add("next"); row.querySelector(".bub").appendChild(cr); scroll(); }
     }

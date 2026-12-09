@@ -11,7 +11,8 @@
   const additional=(j.consulted||[]).filter(r=>r.title&&r.url&&!refs.some(t=>t.includes(r.url))).map(r=>r.title+' — '+r.url);
   const saved=(j.savedMetadata||[]).map(r=>[r.title,r.apa7||r.url,r.provider].filter(Boolean).join(' — '));
   const research=(j.research||[]).map(r=>[r.title,r.reference?.text||r.url,r.evidence].filter(Boolean).join(' — '));
-  return [j.reply,chart,diagram,saved.length?'Saved scholarly metadata (discovery only)\n'+saved.join('\n'):'',additional.length?'Further reading (consulted, not necessarily cited)\n'+additional.join('\n'):'',research.length?'Research discovery (candidate records)\n'+research.join('\n'):'',refs.length?'References (APA 7)\n'+refs.join('\n\n'):''].filter(Boolean).join('\n\n');
+  const institutional=(j.sources||[]).filter(x=>typeof x==='string');
+  return [j.reply,chart,diagram,institutional.length?'Institutional sources\n'+institutional.join('\n'):'',saved.length?'Saved scholarly metadata (discovery only)\n'+saved.join('\n'):'',additional.length?'Further reading (consulted, not necessarily cited)\n'+additional.join('\n'):'',research.length?'Research discovery (candidate records)\n'+research.join('\n'):'',refs.length?'References (APA 7)\n'+refs.join('\n\n'):''].filter(Boolean).join('\n\n');
  }
  async function copy(text){
   if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);return;}catch{}}
@@ -61,7 +62,22 @@
    root.open('https://teams.microsoft.com/','_blank','noopener,noreferrer');
    try{await pending;status.textContent='Copied! Paste into your chosen Teams chat or channel.';}catch{status.textContent='Copy blocked. Copy the answer manually before pasting into Teams.';}
   });
-  tools.append(copyBtn,teams,status);bub.append(tools);
+  tools.append(copyBtn,teams,status);
+  // Use the existing local exporters, never the old second citation/retrieval request.
+  const X=root.ScholiExport;
+  if(X){
+   const exported=()=>{const box=el('div');for(const part of copyText(j).split(/\n\n+/)){const p=el('p');part.split('\n').forEach((line,i)=>{if(i)p.append(el('br'));p.append(document.createTextNode(line));});box.append(p);}return box;};
+   const title='ScholiNexus answer';
+   const menu=el('details','','scholi-response-export');menu.append(el('summary','Export'));
+   menu.append(button('Word (.docx)',()=>X.download('scholi-answer.docx',X.toDocxBytes(exported(),title),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')),
+    button('Print / PDF',()=>X.printPdf(exported(),title)),
+    button('TXT',()=>X.download('scholi-answer.txt',copyText(j),'text/plain;charset=utf-8')),
+    button('Markdown',()=>X.download('scholi-answer.md',copyText(j),'text/markdown;charset=utf-8')),button('HTML',()=>X.download('scholi-answer.html',X.toHtmlDoc(exported(),title),'text/html;charset=utf-8')));
+   const records=(j.references||[]).map(r=>r.record).filter(r=>r?.title);
+   if(records.length)menu.append(button('BibTeX',()=>X.download('scholi-references.bib',X.toBibtex(records),'application/x-bibtex')),button('RIS',()=>X.download('scholi-references.ris',X.toRis(records),'application/x-research-info-systems')),button('CSV',()=>X.download('scholi-references.csv',X.toCsv(records),'text/csv;charset=utf-8')));
+   tools.append(menu);
+  }
+  bub.append(tools);
   try{visual(j.presentation,bub);if(j.visualNote)bub.append(el("p",j.visualNote,"scholi-visual-note small"));}catch{/* Sharing remains available if an optional visual fails. */}
   if(Array.isArray(j.suggestions)&&j.suggestions.length&&typeof ask==='function'){
    const section=el('section','','scholi-learning-card scholi-next-questions');section.append(el('h3',j.learning?.language==='filipino'?'Mga susunod na tanong':'Explore further'),el('p',j.learning?.language==='filipino'?'Pumili ng susunod na tanong.':'Continue the conversation with a deeper question.','small'));
