@@ -1,6 +1,6 @@
 /* Explicit opt-in. Only these public, same-origin static assets may be stored. */
-const CACHE='scholi-public-guide-v1';
-const FILES=['/','/favicon.svg','/study-studio.svg','/scholi-theme.css','/scholi-nexus.css','/scholi-quote.css','/scholi-pro.css','/scholi-learning.css','/scholi-layout.css','/scholi-effects.css','/scholi-mobile.css','/scholi-nexus.js','/scholi-motion.js','/scholi-embed.js','/scholi-answer.js','/scholi-export.js','/scholi-references.js','/scholi-companion.js','/scholi-visuals.js','/scholi-learning.js','/scholi-response.js','/scholi-showcase.js','/scholi-quote.js','/scholi-home.js','/scholi-mobile.js','/scholi-offline-lessons.js','/scholi-offline.js'];
+const CACHE='scholi-public-guide-v2';
+const FILES=['/','/favicon.svg','/study-studio.svg','/scholi-theme.css','/scholi-nexus.css','/scholi-quote.css','/scholi-pro.css','/scholi-learning.css','/scholi-layout.css','/scholi-effects.css','/scholi-mobile.css','/scholi-nexus.js','/scholi-motion.js','/scholi-embed.js','/scholi-answer.js','/scholi-export.js','/scholi-references.js','/scholi-companion.js','/scholi-visuals.js','/scholi-learning.js','/scholi-response.js','/scholi-showcase.js','/scholi-quote.js','/scholi-home.js','/scholi-mobile.js','/scholi-offline-lessons.js','/scholi-local-knowledge.js','/scholi-offline.js'];
 const allowed=new Set(FILES);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(url=>new Request(url,{cache:'reload',credentials:'omit'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('scholi-public-guide-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
