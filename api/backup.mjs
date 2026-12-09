@@ -1,5 +1,5 @@
 /** Backup and restore of the shared ScholiNexus database (Upstash Redis). Librarian PIN required. */
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createAdminGate } from '../lib/security/admin-gate.mjs';
 export const config = { maxDuration: 60 };
 
 const STORES = ['settings', 'repository', 'audit', 'synclogs', 'logs', 'suggestions', 'feedback'];
@@ -21,7 +21,7 @@ function send(res, status, data) {
   res.setHeader('cache-control', 'no-store');
   res.end(JSON.stringify(data));
 }
-const hash = (s) => createHash('sha256').update(String(s)).digest();
+const gate = createAdminGate({ local: fails, maxFails: 5, scope: 'backup' });
 
 async function main(body) {
   if (body.action === 'status') return { connected: (await redis(['PING'])) === 'PONG' };
@@ -43,15 +43,8 @@ async function main(body) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
-  const pin = process.env.ADMIN_PIN || '';
-  if (!pin) return send(res, 503, { ok: false, error: 'ADMIN_PIN is not set in Vercel.' });
-  const ip = String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
-  const recent = (fails.get(ip) || []).filter((t) => Date.now() - t < 600000);
-  if (recent.length >= 5) return send(res, 429, { ok: false, error: 'Too many wrong PINs. Try again in 10 minutes.' });
-  if (!timingSafeEqual(hash(req.headers['x-admin-pin'] || ''), hash(pin))) {
-    recent.push(Date.now()); fails.set(ip, recent);
-    return send(res, 401, { ok: false, error: 'Wrong PIN.' });
-  }
+  const auth = await gate(req, process.env.ADMIN_PIN || '');
+  if (!auth.ok) return send(res, auth.status, { ok: false, error: auth.error });
   if (!url() || !token()) return send(res, 503, { ok: false, error: 'The shared database is not connected. Add UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Vercel, then redeploy.' });
   try {
     let body = req.body;

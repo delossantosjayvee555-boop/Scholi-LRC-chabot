@@ -9,7 +9,8 @@
  * Storage: Upstash Redis (scholi:requests:<id>, auto-deleted after 90 days).
  * Optional email alert to the librarian through Resend (RESEND_API_KEY + LIBRARIAN_EMAIL).
  */
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { createAdminGate, trustedClientIp } from '../lib/security/admin-gate.mjs';
 export const config = { maxDuration: 30 };
 
 const TTL = 60 * 60 * 24 * 90;
@@ -19,6 +20,7 @@ const ID = /^[a-z0-9-]{6,40}$/;
 const MAX_SOURCES = 20;
 const hits = new Map();
 const fails = new Map();
+const gate = createAdminGate({ local: fails, maxFails: 5, scope: 'requests' });
 const env = (a, b) => process.env[a] || (b && process.env[b]) || '';
 const redisUrl = () => env('UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL');
 const redisToken = () => env('UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN');
@@ -150,18 +152,15 @@ async function admin(body) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  const ip = trustedClientIp(req.headers, req.socket);
   try {
     let body = req.body;
     if (typeof body === 'string') body = JSON.parse(body);
     body = body && typeof body === 'object' ? body : {};
     if (JSON.stringify(body).length > 30000) return send(res, 413, { ok: false, error: 'That request is too large.' });
     if (body.action === 'submit') return send(res, 200, { ok: true, ...(await submit(body, ip)) });
-    const pin = process.env.ADMIN_PIN || '';
-    if (!pin) return send(res, 503, { ok: false, error: 'ADMIN_PIN is not set in Vercel.' });
-    const recent = (fails.get(ip) || []).filter((t) => Date.now() - t < 600000);
-    if (recent.length >= 5) return send(res, 429, { ok: false, error: 'Too many wrong PINs. Try again in 10 minutes.' });
-    if (!timingSafeEqual(sha(req.headers['x-admin-pin'] || ''), sha(pin))) { recent.push(Date.now()); fails.set(ip, recent); return send(res, 401, { ok: false, error: 'Wrong PIN.' }); }
+    const auth = await gate(req, process.env.ADMIN_PIN || '');
+    if (!auth.ok) return send(res, auth.status, { ok: false, error: auth.error });
     return send(res, 200, { ok: true, ...(await admin(body)) });
   } catch (e) { return send(res, e.status || 400, { ok: false, error: String(e.message || 'Request failed').slice(0, 300) }); }
 }

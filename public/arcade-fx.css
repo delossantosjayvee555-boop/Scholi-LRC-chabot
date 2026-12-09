@@ -1,0 +1,104 @@
+/* IL Arcade — motion, touch and layout layer.
+   Purely additive: loaded after the arcade's own <style>, touches no game logic.
+   Rules of thumb used here: animate only transform/opacity (compositor-only), pause ambient motion while a
+   canvas game runs, keep every effect behind prefers-reduced-motion, and size touch targets for fingers. */
+
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth;overscroll-behavior-y:none}
+body{min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+nav{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-top:max(8px,env(safe-area-inset-top))}
+main{padding-bottom:max(40px,calc(24px + env(safe-area-inset-bottom)))}
+
+/* ---- touch: no 300ms delay, no accidental zoom/selection/callout on game controls ---- */
+.btn,.opt,.tile,.rt,.cl,.ctl,nav a,nav button,.game,select,summary{touch-action:manipulation}
+.btn,.opt,.tile,.rt,.cl,.ctl button,nav a,nav button,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* swipe/flap/hold games must not hand the gesture to page scrolling (it would cancel the pointer events) */
+#bc,#fc,#pcv,#snc,#rv,canvas.cv2{touch-action:none;overscroll-behavior:contain}
+
+@media (pointer:coarse){
+  .btn,.opt,.tile,.ctl .btn{min-height:48px}
+  nav a,nav button{min-height:44px;display:inline-flex;align-items:center}
+  .ctl{gap:12px}.ctl .btn{min-width:56px;padding:10px 16px;font-size:22px}
+  .tiles .opt{min-width:60px;min-height:60px}
+  .tile{min-height:52px}
+  .opt{padding:14px 16px}
+}
+
+/* ---- ambient background (3 blurred blobs, transform-only) ---- */
+#fx-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
+#fx-bg i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(60px);opacity:.38;will-change:transform;
+  background:radial-gradient(circle at 35% 35%,var(--p),transparent 65%);animation:fx-drift 26s ease-in-out infinite alternate}
+#fx-bg i:nth-child(1){left:-12vmax;top:-14vmax}
+#fx-bg i:nth-child(2){right:-14vmax;top:30vh;background:radial-gradient(circle at 60% 40%,var(--c),transparent 65%);animation-duration:32s;animation-delay:-9s}
+#fx-bg i:nth-child(3){left:20vw;bottom:-22vmax;background:radial-gradient(circle at 50% 50%,var(--y),transparent 65%);opacity:.26;animation-duration:38s;animation-delay:-17s}
+@keyframes fx-drift{to{transform:translate3d(9vw,6vh,0) scale(1.14)}}
+html.fx-still #fx-bg i{animation-play-state:paused}
+
+/* ---- screen change + card entrance ---- */
+#app.fx-route{animation:fx-route .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes fx-route{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+.grid>.game{animation:fx-rise .5s cubic-bezier(.2,.9,.25,1) backwards}
+.grid>.game:nth-child(1){animation-delay:.02s}.grid>.game:nth-child(2){animation-delay:.07s}.grid>.game:nth-child(3){animation-delay:.12s}
+.grid>.game:nth-child(4){animation-delay:.17s}.grid>.game:nth-child(5){animation-delay:.22s}.grid>.game:nth-child(6){animation-delay:.27s}
+.grid>.game:nth-child(n+7){animation-delay:.32s}
+@keyframes fx-rise{from{opacity:0;transform:translate3d(0,18px,0) scale(.96)}to{opacity:1;transform:none}}
+.game .ic{display:inline-block;transition:transform .35s cubic-bezier(.3,1.6,.5,1);will-change:transform}
+.game:active .ic{transform:scale(1.18) rotate(-6deg)}
+
+@media (hover:hover){
+  .game:not(.lock){transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+  .game:not(.lock):hover{transform:translate3d(0,-6px,0);box-shadow:5px 12px 0 #0006,0 0 26px color-mix(in srgb,var(--c) 45%,transparent)}
+  .game:not(.lock):hover .ic{transform:scale(1.14) rotate(-5deg)}
+}
+
+/* ---- press feedback + ripple ---- */
+.btn,.opt,.tile,.rt{position:relative;overflow:hidden;transition:transform .12s cubic-bezier(.2,.8,.2,1),box-shadow .12s,background-color .15s}
+.opt:active:not(:disabled),.tile:active:not(:disabled),.rt:active{transform:scale(.97)}
+.fx-rp{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.28;transform:scale(0);animation:fx-rp .5s ease-out forwards}
+@keyframes fx-rp{to{transform:scale(1);opacity:0}}
+
+/* ---- answer feedback ---- */
+.opt.ok{box-shadow:0 0 0 0 color-mix(in srgb,var(--g) 70%,transparent);animation:pop .4s,fx-ring .7s ease-out}
+@keyframes fx-ring{to{box-shadow:0 0 0 18px transparent}}
+.fx-spark{position:fixed;left:0;top:0;width:9px;height:9px;margin:-4px 0 0 -4px;border-radius:2px;pointer-events:none;z-index:25;will-change:transform,opacity;
+  animation:fx-spark .7s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes fx-spark{from{transform:translate3d(var(--x0),var(--y0),0) rotate(0) scale(1);opacity:1}
+  to{transform:translate3d(calc(var(--x0) + var(--dx)),calc(var(--y0) + var(--dy)),0) rotate(var(--rot)) scale(.2);opacity:0}}
+.hud span.fx-bump{animation:fx-bump .38s cubic-bezier(.3,1.6,.5,1)}
+@keyframes fx-bump{40%{transform:scale(1.18)}}
+
+/* ---- progress bars: moving sheen on a compositor layer ---- */
+.bar{position:relative}
+.bar::after{content:"";position:absolute;inset:0;pointer-events:none;transform:translate3d(-100%,0,0);
+  background:linear-gradient(90deg,transparent,#fff5,transparent);animation:fx-sheen 2.4s linear infinite}
+@keyframes fx-sheen{to{transform:translate3d(100%,0,0)}}
+html.fx-still .bar::after{animation-play-state:paused}
+
+/* ---- canvas games: static glow only (animated filters would repaint every frame) ---- */
+canvas{box-shadow:0 0 0 2px #fff3,0 10px 28px #0006}
+.cf{will-change:transform;contain:layout paint}
+
+/* ---- long lists of badges/leaderboard rows: skip off-screen rendering work ---- */
+.badges>.bd{content-visibility:auto;contain-intrinsic-size:auto 190px}
+
+/* ---- narrow / embedded frames (Teams tab, side panes) ---- */
+@media (max-width:520px){
+  /* one scrollable row instead of a 3-line wrapping bar: gives the game back ~100px of screen */
+  nav{flex-wrap:nowrap;overflow-x:auto;gap:2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  nav::-webkit-scrollbar{display:none}
+  nav b{flex:0 0 auto;margin:0 8px 0 0}nav a,nav button{flex:0 0 auto;white-space:nowrap}
+  main{padding-left:10px;padding-right:10px}
+  .grid{gap:12px}
+  /* word-board lobby: stack the side panel under the board so nothing overflows a 390px screen */
+  .sc{grid-template-columns:minmax(0,1fr);grid-template-areas:"bw" "sl" "sr";padding:10px}
+  .bd2{min-width:0;width:100%}
+}
+html.scholi-embedded nav b{display:none}
+html.scholi-embedded body{background-attachment:scroll}
+
+/* ---- accessibility: no decorative motion when the user asks for none ---- */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  #fx-bg{display:none}
+  .grid>.game,#app.fx-route,.opt.ok,.hud span.fx-bump,.bar::after,.fx-spark,.fx-rp{animation:none!important}
+}
+@media print{#fx-bg,.fx-spark,.fx-rp{display:none!important}}
