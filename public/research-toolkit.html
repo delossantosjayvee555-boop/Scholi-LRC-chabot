@@ -23,6 +23,7 @@
 <div class="row"><div class="f"><label for="rc">Collection</label><select id="rc"><option value="all">All holdings</option><option value="philippine_scholarship">Philippine scholarship</option><option value="historical_archive">Historical archive and images</option><option value="health_herdin">Health research</option></select></div>
 <div class="f"><label for="ryf">From year</label><input id="ryf" inputmode="numeric" maxlength="4" placeholder="2015"></div><div class="f"><label for="ryt">To year</label><input id="ryt" inputmode="numeric" maxlength="4" placeholder="2025"></div></div>
 <button type="submit" class="go">Search the repository</button> <button type="button" class="link" id="repoDiag">Check source status</button></form>
+<details class="note" id="metadata-library"><summary><b>Local scholarly metadata library</b></summary><p>Search saved Philippine and international bibliographic records without an AI API. Save records explicitly from repository results or Study &amp; Research. This browser retains them until cleared; do not save on shared computers. Source links may require internet.</p><div class="f"><label for="metadata-query">Search saved titles, authors, journals or DOI</label><input id="metadata-query" maxlength="300" autocomplete="off"></div><button type="button" data-clear>Clear saved metadata</button><p data-status role="status"></p><div data-results></div></details>
 <div id="repoOut" aria-live="polite"></div>
 <p class="note">Only records with an open licence or an open-access copy are shown, and every record links to its source so you can confirm the licence before reuse. <a href="/research-hub.html?scope=philippines">HERDIN Plus, PhilJOL, Tuklas and other Philippine sources</a> have no public search service and are provided as links.</p>
 </section>
@@ -55,5 +56,5 @@
 <div id="qkOut"></div>
 </section>
 </main></div>
-<script src="/scholi-export.js"></script><script src="/scholi-basket.js"></script><script src="/scholi-rtk-data.js"></script><script src="/scholi-rtk.js"></script>
+<script src="/scholi-export.js"></script><script src="/scholi-basket.js"></script><script src="/scholi-rtk-data.js"></script><script src="/scholi-metadata-library.js"></script><script src="/scholi-rtk.js"></script>
 </body></html>
