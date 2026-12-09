@@ -53,7 +53,8 @@ function enrichAnswer(result,requestedChart,requestedSuggestions){
   }
   if(!refs.length)return resultWithExtras;
   const paragraphs=String(result.reply).split(/\n\n+/).filter(p=>!p.includes('| ---')).map(p=>p.replace(/^#{1,6}\s+/gm,'').replace(/^>\s*/gm,'').replace(/^General knowledge: |^Learning guide: /,'').trim()).filter(Boolean);
-  const rows=claims.length?claims.slice(0,10).map(c=>({label:c.label||({mechanism:'Mechanism',comparison:'Comparison',example:'Example',importance:'Importance',steps:'Step',context:'Background',evidence:'Evidence',limitations:'Limitations',implications:'Implications'}[c.section]||'Concept'),detail:c.text+' '+(refs.find(r=>r.id===c.source)?.intext||'')})):paragraphs.slice(0,6).map((p,i)=>({label:i?'Explanation '+i:'Overview',detail:p}));
+  const evidenceRows=claims.length?claims.slice(0,10).map(c=>({label:c.label||({mechanism:'Mechanism',comparison:'Comparison',example:'Example',importance:'Importance',steps:'Step',context:'Background',evidence:'Evidence',limitations:'Limitations',implications:'Implications'}[c.section]||'Concept'),detail:c.text+' '+(refs.find(r=>r.id===c.source)?.intext||'')})):paragraphs.slice(0,6).map((p,i)=>({label:i?'Explanation '+i:'Overview',detail:p}));
+  const rows=result.curatedOverview?[{label:'Foundational explanation',detail:clean(result.curatedOverview,580)},...evidenceRows]:evidenceRows;
   if(/\btable\b/i.test(q)&&!result.reply.includes('| ---')&&rows.length){
     resultWithExtras.reply+='\n\n## Summary table\n| Topic | Explanation |\n| --- | --- |\n'+rows.map(r=>'| '+cell(r.label)+' | '+cell(r.detail)+' |').join('\n');
   }
