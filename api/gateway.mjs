@@ -18,6 +18,7 @@ import {teacherMicrosoft} from '../lib/teacher-microsoft.mjs';
 import {teacherWorkspace} from '../lib/teacher-workspace.mjs';
 import {filipiniana,synthesis as rtkSynthesis,outline as rtkOutline} from '../lib/research/rtk-api.mjs';
 import {GET as lookup} from '../lib/lookup.mjs';
+import {capabilities as nexusCapabilities} from '../lib/search/engine.mjs';
 export const config = { maxDuration: 60 };
 
 export function restore(request) {
@@ -36,7 +37,7 @@ async function adapt(request, handler) {
 }
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
- if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.7.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
+ if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.7.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);
  if(p==='/api/teacher/polish')return teacherPolish(r);
  if(p==='/api/teacher/resources')return teacherResources(r);
