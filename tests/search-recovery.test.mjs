@@ -73,3 +73,9 @@ test('real ask handler returns useful source-linked content when AI is unconfigu
   assert.match(j.reply,/rocks suddenly slip/);assert.equal(j.references.length,1);
  }finally{globalThis.fetch=saved;keys.forEach((k,i)=>{if(values[i]===undefined)delete process.env[k];else process.env[k]=values[i];});}
 });
+test('provider HTTP failure is displayed, but raw provider details are not leaked',async()=>{
+ const r=await answerQuestion({text:'What causes earthquakes?'},{...opts,ai:async()=>{throw Object.assign(Error('internal provider detail and private key'),{status:402});}});
+ assert.match(r.status,/AI synthesis unavailable \(provider HTTP 402\)/);
+ assert.doesNotMatch(JSON.stringify(r),/private key|internal provider detail/);
+ assert.equal(r.references.length,1);
+});
