@@ -11,3 +11,9 @@
 - A short lease (10 seconds, atomic SET NX) lets a neighboring instance reuse an in-flight result. Waiters poll for at most four 250 ms intervals, plus bounded Redis request times, then proceed independently rather than hanging. A Redis request has a 750 ms timeout and a 15-second local failure cooldown.
 - Source providers now have named failures, an instance-local breaker after three consecutive failures, and a 15-second cooldown with a recovery probe. Healthy sources continue to return results. The existing provider HTTP timeout still bounds underlying requests; the overall soft deadline does not itself cancel network calls.
 - Controlled tests use a mock Redis transport, including 100 requests distributed across ten simulated instances; they do not establish production throughput or Redis quota consumption. Redis requests may consume existing service quota, but no generative AI is invoked by the cache or breaker.
+
+## Stage 3: hybrid metadata relevance
+- The existing evidence gate and source selection remain in place. Candidate ranking blends the established overlap/authority score with title-weighted BM25 (15% weight), and a small Philippine metadata preference only when requested.
+- A bounded vocabulary repairs unique one-edit academic misspellings, preserving valid plurals and unknown terms. Selected Filipino/Taglish phrases map to established English retrieval keywords. This is a curated mapping, not general translation or semantic embeddings.
+- Explicitly retracted, metadata-only, insecure or irrelevant records cannot enter the evidence set. OpenAlex Philippine affiliation is derived from institution country codes, not author names. No new network requests or AI services are introduced by ranking.
+- Regression tests cover typo recovery, BM25 ranking, Filipino comparisons, affiliation preference and no-AI source excerpts. Live search relevance and broad multilingual coverage remain to be benchmarked.
