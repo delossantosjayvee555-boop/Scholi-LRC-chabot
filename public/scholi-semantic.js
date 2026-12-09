@@ -36,10 +36,12 @@
   for(const {id,alias} of aliases){const needle=' '+alias+' ';if(s.includes(needle)){concepts.add(id);s=s.split(needle).join(' ');}}
   return {concepts,terms:new Set(s.trim().split(/\s+/).filter(t=>t&&!stop.has(t)))};
  }
- function discover(records,query){
+ function createIndex(){
+  let docs=[];
+  function update(records){const old=new Map(docs.map(d=>[d.record.id,d]));docs=records.slice(0,300).map(record=>{const prior=old.get(record.id);return prior&&prior.record.title===record.title&&prior.record.venue===record.venue?{...prior,record}:{record,f:features(record.title),v:features(record.venue)};});}
+  function discover(query){
   const q=features(String(query||'').slice(0,300)),requested=[...q.concepts],terms=[...q.terms];
   if(!requested.length&&!terms.length)return {matches:[],concepts:[],relationships:[]};
-  const docs=records.slice(0,300).map(record=>({record,f:features(record.title),v:features(record.venue)}));
   const df=new Map(terms.map(t=>[t,docs.filter(d=>d.f.terms.has(t)||d.v.terms.has(t)).length]));
   const matches=[];
   for(const {record,f,v} of docs){
@@ -52,24 +54,31 @@
   const relationships=edges.filter(([a,b])=>requested.includes(a)||requested.includes(b)).map(([a,b,type])=>({from:byId.get(a).label,to:byId.get(b).label,type}));
   return {matches:matches.slice(0,30),concepts:requested.map(id=>byId.get(id).label),relationships};
  }
- root.ScholiSemantic={discover};
+  return {update,discover};
+ }
+ function discover(records,query){const index=createIndex();index.update(records);return index.discover(query);}
+ root.ScholiSemantic={discover,createIndex};
  if(typeof document==='undefined')return;
  document.addEventListener('DOMContentLoaded',()=>{
   const panel=document.getElementById('semantic-discovery');if(!panel)return;
   const q=panel.querySelector('input'),out=panel.querySelector('[data-semantic-results]');
-  function render(){
+  let revision=0;
+  async function render(){
+   const current=++revision;
    out.replaceChildren();
    if(!q.value.trim()){out.textContent='Enter a topic to explore saved metadata.';return;}
    try{
-    const result=discover(root.ScholiMetadataLibrary.createStore(root.localStorage).read(),q.value);
+    const result=root.ScholiIndexClient?await root.ScholiIndexClient.search("semantic",q.value):discover(root.ScholiMetadataLibrary.createStore(root.localStorage).read(),q.value);
+    if(current!==revision)return;
     const add=(tag,value)=>{const e=document.createElement(tag);e.textContent=value;out.append(e);return e;};
     add('p',result.concepts.length?'Recognized concepts: '+result.concepts.join(', '):'No controlled concept recognized; matching title and journal keywords.');
     if(result.relationships.length){add('h4','Related concepts · curated vocabulary, not research findings');for(const r of result.relationships)add('p',r.from+' → '+r.to+' · '+r.type);}
     add('h4',result.matches.length+' matching saved records (up to 30)');
     for(const {record,concepts,terms} of result.matches){const p=add('p',''),a=document.createElement('a');a.href=record.url;a.rel='noopener noreferrer';a.target='_blank';a.textContent=record.title;p.append(a,document.createTextNode(' — '+[record.year,record.provider].filter(Boolean).join(' · ')));const small=document.createElement('small');small.style.display='block';small.textContent='Matched: '+[...concepts,...terms].join(', ');p.append(small);}
     if(!result.matches.length)add('p','No matching saved metadata. Try a narrower query or harvest more records.');
-   }catch{out.textContent='Saved metadata unavailable.';}
+   }catch{if(current===revision)out.textContent='Saved metadata unavailable.';}
   }
+  q.addEventListener('input',()=>{revision++;out.textContent='Select Explore concepts to search.';});
   panel.querySelector('button').onclick=render;q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();render();}});
   root.addEventListener('scholi-metadata-change',render);root.addEventListener('scholi-metadata-cleared',render);root.addEventListener('storage',render);
  });
