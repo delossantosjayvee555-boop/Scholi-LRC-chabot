@@ -1,0 +1,25 @@
+/* Reviewed lessons only; never caches conversations, institutional records or private documents. */
+(function(){
+  const norm=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[?!.,]+$/,'').replace(/\s+/g,' ').trim();
+  function answer(question,level){
+    const q=norm(question).replace(/^(?:what (?:is|are)|explain|describe|define|tell me about|ano ang|ano ang ibig sabihin ng)\s+/,'').replace(/^(?:the|a|an)\s+/,'').replace(/\s+(?:in (?:simple|easy) (?:words|terms)|for grade [1-6])$/,'');
+    const lesson=(window.SCHOLI_OFFLINE_LESSONS||[]).find(l=>l.aliases.some(a=>norm(a)===q));
+    if(!lesson)return {reply:'This question is not covered by the downloaded learning guide. Reconnect for live research, or use Study Studio with your own documents.',answerStatus:'Local learning guide · no matching reviewed lesson',local:true,references:[]};
+    return {reply:level==='primary'&&lesson.simple?lesson.simple:lesson.text,answerStatus:'Local learning guide · reviewed teaching notes in English; sources not checked live',local:true,references:[lesson.source,lesson.secondary].filter(Boolean).map(s=>({text:s.reference,url:s.url,kind:'educational'}))};
+  }
+  window.ScholiOffline={answer};
+  const button=document.getElementById('offline-download'),status=document.getElementById('offline-status');
+  if(button&&status){
+    if(!('serviceWorker' in navigator)){button.disabled=true;status.textContent='Offline downloads are not supported by this browser.';return;}
+    button.addEventListener('click',async()=>{
+      button.disabled=true;status.textContent='Preparing the local learning guide…';
+      try{
+        const reg=await navigator.serviceWorker.register('/scholi-offline-sw.js');
+        const worker=reg.installing||reg.waiting||reg.active;
+        if(worker?.state!=='activated')await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('timeout')),30000);worker.addEventListener('statechange',()=>{if(worker.state==='activated'){clearTimeout(t);resolve()}else if(worker.state==='redundant'){clearTimeout(t);reject(Error('download'))}})});
+        status.textContent='Offline homepage and reviewed lessons are ready on this device.';
+      }catch{status.textContent='Offline download could not finish. Try again while connected.'}
+      finally{button.disabled=false;}
+    });
+  }
+})();
