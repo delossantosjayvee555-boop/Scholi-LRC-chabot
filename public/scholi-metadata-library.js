@@ -37,7 +37,7 @@
   const panel=document.getElementById('metadata-library');if(!panel)return;
   const q=panel.querySelector('input'),out=panel.querySelector('[data-results]'),status=panel.querySelector('[data-status]');
   function render(){try{const s=store();status.textContent=s.read().length+' saved records · metadata only; not checked live. Showing up to 50.';out.replaceChildren();for(const r of s.search(q.value)){const p=document.createElement('p'),a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=r.title;p.append(a,document.createTextNode(' — '+[r.year,r.provider,r.venue].filter(Boolean).join(' · ')));if(r.apa7){const cite=document.createElement('small');cite.style.display='block';cite.textContent=r.apa7;p.append(cite);}out.append(p);}if(!out.childNodes.length)out.textContent='No matching saved records.';}catch{status.textContent='Local storage unavailable or unreadable.';out.replaceChildren();}}
-  q.addEventListener('input',render);panel.querySelector('[data-clear]').onclick=()=>{if(root.confirm('Clear all saved scholarly metadata on this browser?'))try{store().clear();render();}catch{status.textContent='Could not clear local storage.';}};
+  q.addEventListener('input',render);panel.querySelector('[data-clear]').onclick=()=>{if(root.confirm('Clear all saved scholarly metadata on this browser?'))try{store().clear();root.dispatchEvent(new Event('scholi-metadata-cleared'));render();}catch{status.textContent='Could not clear local storage.';}};
   root.addEventListener('scholi-metadata-change',render);root.addEventListener('storage',render);render();
  }
  root.ScholiMetadataLibrary={normalize,search,createStore,saveButton};
