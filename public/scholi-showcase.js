@@ -98,7 +98,7 @@
   let paused = reduce, clock = reduce ? DUR * (SCENES.length - 1) + 3000 : 0, last = 0, shown = -1;
   function size() {
     const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return false;
-    const d = Math.min(2, window.devicePixelRatio || 1);
+    const d = Math.min(document.documentElement.classList.contains('lite') ? 1 : 1.5, window.devicePixelRatio || 1);
     if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
     W = r.width; H = r.height; g.setTransform(d, 0, 0, d, 0, 0); return true;
   }
@@ -115,14 +115,19 @@
     g.globalAlpha = .12; g.fillStyle = '#000'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1); g.globalAlpha = 1; /* retro scan lines */
     if (n !== shown) { shown = n; cap.innerHTML = '<b>' + SCENES[n][0] + '</b><span>' + SCENES[n][1] + '</span>'; }
   }
+  let raf = 0, visible = true;
+  const active = () => !paused && visible && !document.hidden && !document.body.classList.contains('chatting');
   function loop(ts) {
-    requestAnimationFrame(loop);
-    if (ts - last < 33) return;
-    const step = last ? Math.min(80, ts - last) : 33; last = ts;
-    if (!paused && !document.hidden) { clock += step; frame(); }
+    raf = 0; if (!active()) return;
+    if (!last || ts - last >= (document.documentElement.classList.contains('lite') ? 100 : 50)) { clock += last ? Math.min(100, ts - last) : 0; last = ts; frame(); }
+    raf = requestAnimationFrame(loop);
   }
+  function sync() { if (active()) { if (!raf) { last = 0; raf = requestAnimationFrame(loop); } } else { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; } }
   const label = () => { btn.textContent = paused ? '▶' : '❚❚'; btn.setAttribute('aria-label', paused ? 'Play the showcase' : 'Pause the showcase'); };
-  btn.onclick = () => { paused = !paused; label(); };
+  btn.onclick = () => { paused = !paused; label(); sync(); };
   addEventListener('resize', () => { if (paused) frame(); });
-  label(); frame(); requestAnimationFrame(loop);
+  label(); frame();
+  if ('IntersectionObserver' in window) { visible = false; new IntersectionObserver(entries => { visible = entries[0].isIntersecting; sync(); }).observe(cv); }
+  document.addEventListener('visibilitychange', sync);
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']}); sync();
 })();

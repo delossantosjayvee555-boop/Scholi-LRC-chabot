@@ -70,12 +70,13 @@
   let last = 0, frame = 0;
   function loop(t) {
     frame = 0;
-    if (!on || document.hidden) return;
-    if (t - last > 32) { last = t; scenes.forEach((s) => { if (s.size()) s.draw(t, true); }); }
+    if (!active()) return;
+    if (t - last > 66) { last = t; scenes.forEach((s) => { if (s.size()) s.draw(t, true); }); }
     frame = requestAnimationFrame(loop);
   }
   const still = () => scenes.forEach((s) => { if (s.size()) s.draw(0, false); });
-  const start = () => { if (on && !frame) frame = requestAnimationFrame(loop); else if (!on) still(); };
+  const active = () => on && !document.hidden && !document.documentElement.classList.contains('nx-scenic') && !document.body.classList.contains('chatting');
+  const start = () => { if (active()) { if (!frame) frame = requestAnimationFrame(loop); } else { if (frame) cancelAnimationFrame(frame); frame = 0; if (!document.hidden && !document.documentElement.classList.contains('nx-scenic')) still(); } };
 
   function init() {
     scene(document.body, { max: 70, line: '26,73,168', alpha: .38, dot: 'rgba(26,73,168,.55)', book: 'rgba(11,42,91,.3)' });
@@ -86,6 +87,8 @@
     b.onclick = () => { on = !on; write(on ? 'on' : 'off'); label(); start(); };
     label(); document.body.appendChild(b);
     document.addEventListener('visibilitychange', start);
+    let wasActive = active(); const observer = new MutationObserver(() => { const next = active(); if (next !== wasActive) { wasActive = next; start(); } });
+    observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']}); observer.observe(document.body,{attributes:true,attributeFilter:['class']});
     window.addEventListener('resize', () => { if (!on) still(); });
     start();
   }

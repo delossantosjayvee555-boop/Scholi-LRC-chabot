@@ -43,10 +43,10 @@
     writing: (t, p) => { bg(night ? '#10192e' : '#fbf6ea', night ? '#0b1224' : '#efe3c8'); const w = Math.min(W * .6, 420), X = W / 2 - w / 2 + sx * 12, Y = H * .16; x.globalAlpha = .6; x.fillStyle = night ? '#1a2744' : '#fffdf6'; x.fillRect(X, Y, w, H * .62); x.globalAlpha = 1; x.fillStyle = p.a; for (let k = 0; k < 9; k++) { const L = ((t * .8) % 12) - k; if (L > 0) x.fillRect(X + 24, Y + 34 + k * 28, Math.min(1, L) * (w - 48) * (.6 + R(k, 5) * .4), 3); } }
   };
   const pts = []; for (let i = 0; i < 70; i++) pts.push({ x: Math.random() * 1200, y: Math.random() * 800, vx: 0, vy: 0, r: Math.random() * 2 + .5 });
-  function parts(t) { const p = pal(), nt = scenic && night; pts.forEach((q) => { const dx = q.x - px, dy = q.y - py, d = Math.hypot(dx, dy); if (d < 130) { q.vx += dx / d * .4; q.vy += dy / d * .4; } q.vx *= .97; q.vy *= .97; q.x += q.vx + Math.sin(t + q.r) * .2; q.y += q.vy - .15; if (q.y < -5) q.y = H + 5; if (q.x < 0) q.x = W; if (q.x > W) q.x = 0; x.fillStyle = nt && q.r > 1.4 ? p.b : p.a; x.globalAlpha = nt ? .7 : .35; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.fill(); }); x.globalAlpha = 1; }
+  function parts(t) { const p = pal(), nt = scenic && night; pts.forEach((q) => { const dx = q.x - px, dy = q.y - py, d = Math.hypot(dx, dy); if (d > 0 && d < 130) { q.vx += dx / d * .4; q.vy += dy / d * .4; } q.vx *= .97; q.vy *= .97; q.x += q.vx + Math.sin(t + q.r) * .2; q.y += q.vy - .15; if (q.y < -5) q.y = H + 5; if (q.x < 0) q.x = W; if (q.x > W) q.x = 0; x.fillStyle = nt && q.r > 1.4 ? p.b : p.a; x.globalAlpha = nt ? .7 : .35; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.fill(); }); x.globalAlpha = 1; }
   function draw(t) { const p = pal(); sx += ((mx - .5) - sx) * .06; sy += ((my - .5) - sy) * .06; const rs = document.documentElement.style; rs.setProperty('--nx-x', sx.toFixed(3)); rs.setProperty('--nx-y', sy.toFixed(3)); if (!scenic) { x.clearRect(0, 0, W, H); parts(t); return; } if (fade < 1) { fade = Math.min(1, fade + .03); SC[prev](t, p); x.globalAlpha = fade; SC[scene](t, p); x.globalAlpha = 1; } else SC[scene](t, p); if (!night) { x.fillStyle = 'rgba(247,243,232,.38)'; x.fillRect(0, 0, W, H); } parts(t); }
-  function loop(ts) { raf = 0; if (!on || document.hidden) return; if (ts - last > (document.documentElement.classList.contains('lite') ? 66 : 33)) { last = ts; draw(ts / 1000); } raf = requestAnimationFrame(loop); }
-  function start() { if (!cv) return; if (on) { if (!raf) raf = requestAnimationFrame(loop); } else draw(2); }
+  function loop(ts) { raf = 0; if (!on || !scenic || document.hidden || document.body.classList.contains('chatting')) return; if (ts - last > (document.documentElement.classList.contains('lite') ? 100 : 50)) { last = ts; draw(ts / 1000); } raf = requestAnimationFrame(loop); }
+  function start() { if (!cv || document.hidden) return; if (on && scenic && !document.body.classList.contains('chatting')) { if (!raf) raf = requestAnimationFrame(loop); } else { if (raf) cancelAnimationFrame(raf); raf = 0; fade = 1; draw(2); } }
   function size() { W = cv.width = innerWidth; H = cv.height = innerHeight; if (!on) draw(2); }
   function setScene(s) { if (!SC[s] || s === scene) return; prev = scene; scene = s; fade = 0; sound.page(); start(); }
   function theme() { const c = document.documentElement.classList; c.toggle('nx-scenic', scenic); c.toggle('nx-night', scenic && night); c.toggle('nx-day', scenic && !night); if (cv && !on) draw(2); }
@@ -107,9 +107,10 @@
   function init() {
     cv = document.createElement('canvas'); cv.className = 'nx-canvas'; cv.setAttribute('aria-hidden', 'true'); document.body.insertBefore(cv, document.body.firstChild); x = cv.getContext('2d'); if (!x) return;
     { const sv = ls('scholi_nexus_scene_' + page); if (sv && SC[sv]) { scene = prev = sv; } } size(); theme(); dock(); owl(); start();
-    addEventListener('resize', size); document.addEventListener('visibilitychange', start);
+    addEventListener('resize', () => { size(); if (document.body.classList.contains('chatting')) draw(2); }); document.addEventListener('visibilitychange', start);
+    let chatting = document.body.classList.contains('chatting'); new MutationObserver(() => { const next = document.body.classList.contains('chatting'); if (next !== chatting) { chatting = next; start(); } }).observe(document.body, {attributes:true,attributeFilter:['class']});
     addEventListener('pointermove', (e) => { mx = e.clientX / W; my = e.clientY / H; px = e.clientX; py = e.clientY; }, { passive: true });
-    addEventListener('pointerdown', (e) => pts.forEach((q) => { const d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < 220) { q.vx += (q.x - e.clientX) / d * 6; q.vy += (q.y - e.clientY) / d * 6; } }), { passive: true });
+    addEventListener('pointerdown', (e) => pts.forEach((q) => { const d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d > 0 && d < 220) { q.vx += (q.x - e.clientX) / d * 6; q.vy += (q.y - e.clientY) / d * 6; } }), { passive: true });
   }
   window.ScholiNexus = { scene: setScene, scenes: Object.keys(SC) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

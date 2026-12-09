@@ -89,3 +89,7 @@ html.lite .word b{animation:none;background:none;color:var(--ink);-webkit-text-f
 html.lite .fact-card::before{animation:none}
 html.lite .owl-orbit{animation-duration:14s}
 html.lite #stage>.fx i{animation-play-state:paused}
+
+/* Keep decorative motion out of the active chat rendering path. */
+body.chatting::before,body.chatting::after,body.chatting .word b,body.chatting .word::after,body.chatting .fact-card::before,body.chatting .fact-card::after,body.chatting .tip-card::before,body.chatting .tip-card::after,body.chatting .ann-card,body.chatting .ann-card::after,body.chatting .owl-orbit,body.chatting #stage>.fx i{animation-play-state:paused!important}
+body.chatting header{backdrop-filter:none;-webkit-backdrop-filter:none}
