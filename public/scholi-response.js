@@ -8,8 +8,9 @@
   const v=j.presentation;
   const chart=v?.kind==='chart'?['\n'+v.title,...v.rows.map(r=>r.label+': '+r.value+(v.unit?' '+v.unit:'')+(r.citation?' '+r.citation:'')),v.notice].join('\n'):'';
   const additional=(j.consulted||[]).filter(r=>r.title&&r.url&&!refs.some(t=>t.includes(r.url))).map(r=>r.title+' — '+r.url);
+  const saved=(j.savedMetadata||[]).map(r=>[r.title,r.apa7||r.url,r.provider].filter(Boolean).join(' — '));
   const research=(j.research||[]).map(r=>[r.title,r.reference?.text||r.url,r.evidence].filter(Boolean).join(' — '));
-  return [j.reply,chart,additional.length?'Further reading (consulted, not necessarily cited)\n'+additional.join('\n'):'',research.length?'Research discovery (candidate records)\n'+research.join('\n'):'',refs.length?'References (APA 7)\n'+refs.join('\n\n'):''].filter(Boolean).join('\n\n');
+  return [j.reply,chart,saved.length?'Saved scholarly metadata (discovery only)\n'+saved.join('\n'):'',additional.length?'Further reading (consulted, not necessarily cited)\n'+additional.join('\n'):'',research.length?'Research discovery (candidate records)\n'+research.join('\n'):'',refs.length?'References (APA 7)\n'+refs.join('\n\n'):''].filter(Boolean).join('\n\n');
  }
  async function copy(text){
   if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);return;}catch{}}

@@ -4,7 +4,7 @@
  const KEY='scholi.metadata.library.v1', MAX=300;
  const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
  const safe=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}};
- const providerNames=new Map(['OpenAlex','Crossref','DOAJ','ERIC','Europe PMC','DataCite','Zenodo'].map(x=>[x.toLowerCase(),x]));
+ const providerNames=new Map(['OpenAlex','Crossref','OpenAlex + Crossref','DOAJ','ERIC','Europe PMC','DataCite','Zenodo'].map(x=>[x.toLowerCase(),x]));
  function normalize(r,now=Date.now()){
   if(!r||r.retracted===true||r.is_retracted===true||r.retractionStatus==='retracted'||r.kind&&r.kind!=='paper')return null;
   const label=str(r.provider||r.source,80).toLowerCase().replace(/ metadata$| — open-access indexed record$/,'');
