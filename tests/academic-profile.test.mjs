@@ -15,7 +15,7 @@ test('academic preferences accept each educational level, discipline and approac
 test('graduate requests retrieve evidence without AI while preserving reviewed foundation',async()=>{
  let calls=0;
  const r=await answerQuestion({text:'Explain photosynthesis',learning:{level:'masters',subject:'natural-sciences',approach:'inquiry'}},{autoLocal:true,retrieveFn:async()=>{calls++;return {sources:[],failed:[]}}});
- assert.equal(calls,1);assert.ok(r.references.length);assert.match(r.reply,/No additional sufficiently relevant passages/);assert.match(r.reply,/study methods/);
+ assert.equal(calls,1);assert.ok(r.references.length);assert.doesNotMatch(r.reply,/Supporting literature|related literature/i);assert.match(r.reply,/study methods/);
 });
 test('faculty, graduate, and secondary activities differ without model or fabricated claims',async()=>{
  for(const level of ['faculty','doctoral','junior-high','senior-high']){

@@ -19,3 +19,16 @@ test('requested map includes foundational explanation as well as supporting evid
  const r=await answerQuestion({text:'Explain photosynthesis with supporting research studies and a concept map'},{autoLocal:true,retrieveFn:async()=>({sources:[study]})});
  assert.equal(r.presentation.kind,'diagram');assert.ok(r.presentation.nodes.some(n=>n.label==='Foundational explanation'));
 });
+
+test('homepage general questions prefer educational knowledge and do not request RRL',async()=>{
+ const {prepare}=await import('../lib/pipeline/answer.mjs');
+ const {researchRequest}=await import('../lib/pipeline/research.mjs');
+ for(const q of ['How do research studies differ from experiments?','Explain the importance of journals','Why do scholarly articles have abstracts?']){
+  assert.equal(researchRequest(q),null,q);
+  assert.notEqual(prepare({text:q}).intent.type,'research',q);
+ }
+ const intro={id:'S2',type:'educational',title:'Volcanoes',text:'Volcanoes form when molten rock rises through openings in the crust. Volcanoes can erupt when pressure builds beneath the surface.',url:'https://example.org/volcanoes'};
+ const r=await answerQuestion({text:'How do volcanoes form?'},{autoLocal:true,retrieveFn:async plan=>{assert.equal(plan.includeScholarship,false);return {sources:[intro,{...study,title:'Volcanoes',text:'Research findings show volcanoes form under unusual conditions.'}]}}});
+ assert.match(r.reply,/molten rock/);assert.doesNotMatch(r.reply,/related literature|Research findings|abstract/i);assert.deepEqual(r.references.map(x=>x.id),['S2']);
+ assert.ok(researchRequest('Find research articles about volcanoes'));
+});
