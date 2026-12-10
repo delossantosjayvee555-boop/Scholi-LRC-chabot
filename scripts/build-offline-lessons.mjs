@@ -13,3 +13,6 @@ await writeFile(new URL('../public/scholi-presentation-core.js',import.meta.url)
 
 const academic=await readFile(new URL('../lib/pipeline/academic-profile.mjs',import.meta.url),'utf8');
 await writeFile(new URL('../public/scholi-academic.js',import.meta.url),'/* Generated from shared academic inference rules. */\n(function(root){\n'+academic.replace(/^export /gm,'')+'\nroot.ScholiAcademic={inferAcademicLevel};\n})(typeof window==="undefined"?globalThis:window);\n');
+
+const followup=await readFile(new URL('../lib/pipeline/followup-context.mjs',import.meta.url),'utf8');
+await writeFile(new URL('../public/scholi-followup-context.js',import.meta.url),'/* Generated from shared follow-up rules. */\n(function(root){\n'+followup.replace(/^export /gm,'')+'\nroot.ScholiFollowupContext={contextualFollowUp,contextualMessages};\n})(typeof window==="undefined"?globalThis:window);\n');

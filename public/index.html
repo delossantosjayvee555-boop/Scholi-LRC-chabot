@@ -388,7 +388,7 @@ body.chatting #hero{max-height:0}
   </div>
 </div>
 
-<script src="/scholi-offline-lessons.js"></script><script src="/scholi-offline-diagrams.js" defer></script><script src="/scholi-presentation-core.js" defer></script><script src="/scholi-home-presentation.js" defer></script><script src="/scholi-local-knowledge.js" defer></script><script src="/scholi-offline.js" defer></script><script src="/scholi-metadata-library.js" defer></script><script src="/scholi-semantic.js" defer></script><script src="/scholi-index-client.js" defer></script><script src="/scholi-academic.js" defer></script><script src="/scholi-home-retrieval.js" defer></script><script src="/scholi-answer.js"></script>
+<script src="/scholi-offline-lessons.js"></script><script src="/scholi-offline-diagrams.js" defer></script><script src="/scholi-presentation-core.js" defer></script><script src="/scholi-home-presentation.js" defer></script><script src="/scholi-local-knowledge.js" defer></script><script src="/scholi-offline.js" defer></script><script src="/scholi-metadata-library.js" defer></script><script src="/scholi-semantic.js" defer></script><script src="/scholi-index-client.js" defer></script><script src="/scholi-academic.js" defer></script><script src="/scholi-followup-context.js" defer></script><script src="/scholi-home-retrieval.js" defer></script><script src="/scholi-answer.js"></script>
 <script src="/scholi-export.js"></script>
 <script src="/scholi-references.js"></script>
 <script src="/scholi-companion.js"></script>
@@ -667,6 +667,7 @@ async function send(text, already) {
   const options={level:window.ScholiAcademic?.inferAcademicLevel(text)||"standard",language:$("study-language").value,online:navigator.onLine,noAI:$("no-ai").checked};
   const visualFollow=/^(?:please\s+)?(?:(?:show(?: me)?|draw|make|give(?: me)?|create)\s+(?:a\s+)?)(diagram|concept map|mind map|flowchart|summary table|table)(?:\s+(?:of it|for it|of this|for this))?[.!?]*$/i.exec(text);
   if(localLessonTopic&&visualFollow&&route.mode==="normal"){route.query=localLessonTopic+" with a "+visualFollow[1];options.noAI=true;}
+  if(localLessonTopic&&window.ScholiFollowupContext?.contextualFollowUp(text)&&!visualFollow&&route.mode==="normal")route.contextTopic=localLessonTopic;
   const localEngine=home?.create({lesson:(q,l)=>window.ScholiOffline?.answer(q,l),search:(mode,q)=>window.ScholiIndexClient.search(mode,q)});
   msgs.push({ role: "user", content: route.original }); busy = true; $("send").disabled = true;
   const typing = addBot('<span class="typing" aria-label="ScholiNexus is typing"><i></i><i></i><i></i></span>');
@@ -677,7 +678,7 @@ async function send(text, already) {
     else {
       const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
       try {
-        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:(localLessonTopic&&/^\s*(?:why|how)\s+(?:does|do|is|are|can)\s+(?:it|this|that|they)\b/i.test(text)?[{role:"user",content:localLessonTopic},...msgs.slice(-1)]:msgs.slice(-8)),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
+        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
         try{j=await res.json();}catch{j={};}
         if(res.status>=500||res.ok&&/no matching records|no usable sources|insufficient supporting evidence|no supported synthesis|Sources retrieved · AI synthesis unavailable|no matching reviewed lesson/i.test(j.answerStatus||"")){
           const local=await localEngine?.localResult(route,{...options,fallback:true});
@@ -694,6 +695,7 @@ async function send(text, already) {
     typing.remove();
     if (!res.ok || !j.reply) { msgs.pop(); const wait = res.status === 429; const rr = addBot("<p>" + esc(j.message || "ScholiNexus cannot answer right now.") + "</p>" + (j.error === "unavailable" || !j.message ? contactHtml() : "")); if (!wait && res.status !== 400) retryBtn(rr, text); }
     else {
+      if(!j.local&&localLessonTopic&&window.ScholiFollowupContext?.contextualFollowUp(text))msgs.splice(msgs.length-1,0,{role:"user",content:localLessonTopic});
       localLessonTopic=j.local&&j.lessonTitle?j.lessonTitle:"";
       if(j.local)msgs.pop();else msgs.push({ role: "assistant", content: j.reply });
       let extra = null;
