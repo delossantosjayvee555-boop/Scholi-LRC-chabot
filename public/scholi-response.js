@@ -81,7 +81,7 @@
   bub.append(tools);
   try{visual(j.presentation,bub);if(j.visualNote)bub.append(el("p",j.visualNote,"scholi-visual-note small"));}catch{/* Sharing remains available if an optional visual fails. */}
   if(Array.isArray(j.suggestions)&&j.suggestions.length&&typeof ask==='function'){
-   const section=el('section','','scholi-learning-card scholi-next-questions');section.append(el('h3',j.learning?.language==='filipino'?'Mga susunod na tanong':'Explore further'),el('p',j.learning?.language==='filipino'?'Pumili ng susunod na tanong.':'Continue the conversation with a deeper question.','small'));
+   const section=el('section','','scholi-learning-card scholi-next-questions');section.append(el('h3',j.learning?.language==='filipino'?'Mga susunod na tanong':'Explore further'),el('p',j.learning?.language==='filipino'?'Pumili ng susunod na tanong.':'Continue the conversation with a deeper question.','small'));section.querySelector('h3').setAttribute('aria-level','2');
    j.suggestions.slice(0,3).forEach(q=>{if(typeof q==='string'&&q.length<260)section.append(button(q,()=>ask(q)));});bub.append(section);
   }
  }

@@ -162,3 +162,7 @@ html body header h1.brand{color:#ffd966;letter-spacing:.24em;font-size:clamp(1re
 @media(min-width:900px) and (max-width:1250px){#pan-learn .tiles-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#pan-learn .tile small{display:none}}
 /* phones: keep announcement bars short so the ask bar stays high; the full text is in the card below */
 @media(max-width:899px){.banner.ann{font-size:13px;padding:5px 10px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}}
+/* WCAG 2.2 target size (minimum 24px) for small text buttons and links on desktop; mobile already uses 40-44px. */
+.textbtn,#admOpen,.info-card a,.touch-link{min-height:24px;display:inline-flex;align-items:center}
+/* Bare checkboxes were 13px; the label already wraps them, but a larger box is easier to hit and see. */
+#no-ai,#fbAv{width:24px;height:24px;vertical-align:middle;margin-right:6px}

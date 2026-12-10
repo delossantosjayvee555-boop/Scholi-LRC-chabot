@@ -108,7 +108,7 @@
     const first = intro[0] && intro[0].t === 'p' ? intro.shift() : null;
     if (first) out += '<div class="gk-summary">' + first.x + '</div>';
     if (intro.length) out += '<div class="gk-body">' + intro.map(html).join('') + '</div>';
-    out += sections.map((s) => '<section class="gk-card"><h3 class="gk-title">' + s.title + '</h3>' + s.body.map(html).join('') + '</section>').join('');
+    out += sections.map((s) => '<section class="gk-card"><h3 class="gk-title" role="heading" aria-level="2">' + s.title + '</h3>' + s.body.map(html).join('') + '</section>').join('');
     if (take) out += '<div class="gk-take"><span>Key takeaway</span><p>' + take.replace(/^\s*<strong>\s*Key takeaway\s*:?\s*<\/strong>\s*:?\s*/i, '').replace(/^\s*Key takeaway\s*:\s*/i, '') + '</p></div>';
     if (follow.length) out += '<div class="gk-follow">' + follow.map(html).join('') + '</div>';
     return '<div class="gk' + (lab ? ' gk-' + lab.type : '') + '">' + out + '</div>';

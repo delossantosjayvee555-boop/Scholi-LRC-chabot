@@ -8,7 +8,7 @@ test('general knowledge answers use the card layout', () => {
   const h = A.render(SAMPLE);
   assert.match(h, /class="gk-badge"/); assert.match(h, /class="gk-summary">Photosynthesis is how plants/);
   assert.equal((h.match(/class="gk-card"/g) || []).length, 3);
-  assert.match(h, /<h3 class="gk-title">Overview<\/h3>/); assert.match(h, /<li>Happens in the <strong>chloroplasts<\/strong><\/li>/);
+  assert.match(h, /<h3 class="gk-title" role="heading" aria-level="2">Overview<\/h3>/); assert.match(h, /<li>Happens in the <strong>chloroplasts<\/strong><\/li>/);
   assert.match(h, /class="gk-table"/); assert.match(h, /<ol>/);
   assert.match(h, /class="gk-take"><span>Key takeaway<\/span><p>Plants turn light into food\.<\/p>/);
   assert.match(h, /class="gk-follow"><p>Would you like me to find books/);
@@ -20,7 +20,7 @@ test('ordinary library replies keep the old layout', () => {
 });
 test('bold-only lines work as category headings', () => {
   const h = A.render('General knowledge: Rain is water falling from clouds.\n\n**Overview**\n- Part of the water cycle');
-  assert.match(h, /<h3 class="gk-title">Overview<\/h3>/);
+  assert.match(h, /<h3 class="gk-title" role="heading" aria-level="2">Overview<\/h3>/);
 });
 test('HTML and unsafe links are not executed', () => {
   const h = A.render('General knowledge: <img src=x onerror=alert(1)> [a](javascript:alert(1)) [b](https://x.test/"onmouseover="y)\n\n## T\n- <script>alert(1)</script>');
