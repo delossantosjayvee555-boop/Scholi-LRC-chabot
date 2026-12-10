@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Nexus skills inside the internal engine (branch `feature/nexus-internal-engine`)
+- The Nexus search skills now live in the engine the app already uses; no new page and no new chat. Source: `lib/search/` (query understanding, hybrid ranking, federated providers, passage safety, budgets), plus one facade, `lib/search/engine.mjs`.
+- Homepage chatbot, Study Studio and Deep Research (`lib/pipeline/answer.mjs`): Filipino/Taglish words, abbreviations (RRL, SHS, DepEd...) and misspellings become English index terms; instruction-like sentences in retrieved text are dropped before the model sees them and the model is told sources are untrusted; long chat history is trimmed to a token budget; `/api/ask` replies gain a `nexus` classification field.
+- Library tools (`lib/tools.mjs`): the OPAC and Recommend tools widen catalog searches with translations and synonyms (a search for "guro" also reaches "teacher" titles). Exact matches still rank first.
+- Research Toolkit (`lib/research/filipiniana.mjs`): a Filipino or abbreviated query is searched as English; the reply says `searchedAs` / `typedAs`.
+- Opt-in `SCHOLI_NEXUS_PROVIDERS=1` adds Semantic Scholar, PubMed and CORE (key) to normal retrieval. Written from public docs, **not verified against the live services**. `GET /api/ask?nexus=1` shows engine capabilities.
+- SSRF allowlist gains `api.semanticscholar.org`, `eutils.ncbi.nlm.nih.gov`, `wikidata.org`, `api.core.ac.uk`.
+- Deliberately not added from the zip: `nexus-search.html` + `scholi-nsearch.*` (separate page), the SSE route `/api/search/stream`, tenant JWT code (the repo already has `lib/tenant/`), the Supabase search migration, Dockerfile and `serve.mjs`. The zip's older copies of files the repo had since changed were not applied.
+- Tests: `tests/nexus-core.test.mjs` (40, ported) and `tests/nexus-integration.test.mjs` (10). Suite 486/486.
+
 ## Unreleased — Research Toolkit and Filipiniana Repository (not live-verified)
 - New page `public/research-toolkit.html`: Filipiniana repository (OpenAlex, DOAJ, Wikimedia Commons, Internet Archive; PH open access only), knowledge-gap meter, per-study synthesis, chapter-by-chapter guide, outline builder, RRL basket with synthesis matrix, and quick references. Shares the RRL basket with Study & Research.
 - New routes `/api/research/filipiniana|synthesis|outline` (gateway, admission control, `guardedFetch`). `PUBLIC_API_HOSTS` gains wikimedia.org and archive.org.
