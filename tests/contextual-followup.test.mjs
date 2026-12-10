@@ -25,3 +25,14 @@ test('offline followups label reviewed background instead of pretending to verif
  assert.equal(await engine.localResult(p),null);
  assert.match((await engine.localResult(p,{online:false})).reply,/cannot verify this specific follow-up/);
 });
+
+test('image follow-ups retain the reviewed topic without leaking stale conversation',()=>{
+ const messages=[{role:'user',content:'Unrelated earlier query'},{role:'assistant',content:'Earlier answer'},{role:'user',content:'Show me a photo of it'}];
+ for(const q of ['Show me a photo of it','Give me images of this','Create a chart of it']){
+  assert.ok(contextualFollowUp(q),q);
+  assert.equal(resolveFollowUp(q,history).topic,'Photosynthesis',q);
+ }
+ assert.deepEqual(contextualMessages(messages,'Photosynthesis','Show me a photo of it'),[...history,messages.at(-1)]);
+ assert.deepEqual(contextualMessages([...messages,{role:'user',content:'Explain gravity'}],'Photosynthesis','Explain gravity'),[{role:'user',content:'Explain gravity'}]);
+ assert.equal(contextualFollowUp('Show me images of volcanoes'),false);
+});

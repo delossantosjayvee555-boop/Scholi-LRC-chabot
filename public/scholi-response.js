@@ -6,13 +6,14 @@
  function copyText(j){
   const refs=(j.references||[]).map(r=>[r.text||(r.runs||[]).map(x=>x.t).join(''),r.url&&!String(r.text||'').includes(r.url)?r.url:'',r.openAccessUrl&&r.openAccessUrl!==r.url?r.openAccessUrl:''].filter(Boolean).join('\n'));
   const v=j.presentation;
+  const classroom=j.classroomDiagram?.kind==='classroom-diagram'?[j.classroomDiagram.alt||j.classroomDiagram.title,j.classroomDiagram.notice,j.classroomDiagram.source_url].filter(Boolean).join("\n"):"";
   const diagram=v?.kind==='diagram'?[v.title,...(v.nodes||[]).map(r=>r.label+': '+r.detail),v.notice].filter(Boolean).join('\n'):'';
   const chart=v?.kind==='chart'&&Array.isArray(v.rows)?['\n'+v.title,...v.rows.map(r=>r.label+': '+r.value+(v.unit?' '+v.unit:'')+(r.citation?' '+r.citation:'')),v.notice].join('\n'):'';
   const additional=(j.consulted||[]).filter(r=>r.title&&r.url&&!refs.some(t=>t.includes(r.url))).map(r=>r.title+' — '+r.url);
   const saved=(j.savedMetadata||[]).map(r=>[r.title,r.apa7||r.url,r.provider].filter(Boolean).join(' — '));
   const research=(j.research||[]).map(r=>[r.title,r.reference?.text||r.url,r.evidence].filter(Boolean).join(' — '));
   const institutional=(j.sources||[]).filter(x=>typeof x==='string');
-  return [j.reply,chart,diagram,institutional.length?'Institutional sources\n'+institutional.join('\n'):'',saved.length?'Saved scholarly metadata (discovery only)\n'+saved.join('\n'):'',additional.length?'Further reading (consulted, not necessarily cited)\n'+additional.join('\n'):'',research.length?'Research discovery (candidate records)\n'+research.join('\n'):'',refs.length?'References (APA 7)\n'+refs.join('\n\n'):''].filter(Boolean).join('\n\n');
+  return [j.reply,chart,diagram,classroom,institutional.length?'Institutional sources\n'+institutional.join('\n'):'',saved.length?'Saved scholarly metadata (discovery only)\n'+saved.join('\n'):'',additional.length?'Further reading (consulted, not necessarily cited)\n'+additional.join('\n'):'',research.length?'Research discovery (candidate records)\n'+research.join('\n'):'',refs.length?'References (APA 7)\n'+refs.join('\n\n'):''].filter(Boolean).join('\n\n');
  }
  async function copy(text){
   if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);return;}catch{}}

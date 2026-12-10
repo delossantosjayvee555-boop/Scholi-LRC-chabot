@@ -649,7 +649,7 @@ async function runDeep(kind, topic) {
         bub.append(d);
       }
       if (j.status) { const st = document.createElement("p"); st.className = "small"; st.textContent = j.status; bub.append(st); }
-      if(window.ScholiResponse)ScholiResponse.attach(row,{reply:j.reply,consulted:j.sources||[]},q=>send(q));
+      if(window.ScholiResponse)ScholiResponse.attach(row,{...j,consulted:j.consulted||j.sources||[]},q=>send(q));
       bub.appendChild(chipRow([{ label: "Map this as a framework", alt: true, run: () => { busy = false; send("/framework " + topic); } }]));
     }
   } catch (e) { typing.remove(); addBot("<p>" + (e && e.name === "AbortError" ? "That took too long. Try a narrower topic." : "I cannot connect right now. Please check the internet.") + "</p>"); }
@@ -669,6 +669,10 @@ async function send(text, already) {
   if(localLessonTopic&&visualFollow&&route.mode==="normal"){route.query=localLessonTopic+" with a "+visualFollow[1];options.noAI=true;}
   if(localLessonTopic&&window.ScholiFollowupContext?.contextualFollowUp(text)&&!visualFollow&&route.mode==="normal")route.contextTopic=localLessonTopic;
   const localEngine=home?.create({lesson:(q,l)=>window.ScholiOffline?.answer(q,l),search:(mode,q)=>window.ScholiIndexClient.search(mode,q)});
+  const previousReviewedTopic=localLessonTopic;
+  const publicHistory=localLessonTopic
+    ? (window.ScholiFollowupContext?.contextualFollowUp(text)?[{role:"user",content:localLessonTopic}]:[])
+    : msgs.slice(-8);
   msgs.push({ role: "user", content: route.original }); busy = true; $("send").disabled = true;
   const typing = addBot('<span class="typing" aria-label="ScholiNexus is typing"><i></i><i></i><i></i></span>');
   try {
@@ -695,9 +699,10 @@ async function send(text, already) {
     typing.remove();
     if (!res.ok || !j.reply) { msgs.pop(); const wait = res.status === 429; const rr = addBot("<p>" + esc(j.message || "ScholiNexus cannot answer right now.") + "</p>" + (j.error === "unavailable" || !j.message ? contactHtml() : "")); if (!wait && res.status !== 400) retryBtn(rr, text); }
     else {
-      if(!j.local&&localLessonTopic&&window.ScholiFollowupContext?.contextualFollowUp(text))msgs.splice(msgs.length-1,0,{role:"user",content:localLessonTopic});
+      if(!j.local&&localLessonTopic)msgs=[...publicHistory,{role:"user",content:route.original}];
       localLessonTopic=j.local&&j.lessonTitle?j.lessonTitle:"";
       if(j.local)msgs.pop();else msgs.push({ role: "assistant", content: j.reply });
+      if(j.local)msgs=[];
       let extra = null;
       if (j.suggest) {
         extra = document.createElement("div");
@@ -720,7 +725,7 @@ async function send(text, already) {
       if (j.consulted?.length) {const d=document.createElement("details");d.className="scholi-learning-card small";const h=document.createElement("summary");h.textContent="Further reading / retrieved materials ("+j.consulted.length+")";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
       if (!j.answerStatus && !j.sources?.length && !j.book && !j.books && !j.intent && window.ScholiRefs) ScholiRefs.attach(row, text);
       const explicitOpenVisual=/\b(?:photos?|photographs?|pictures?|images?|maps?|Wikimedia|open[- ]access visuals?)\b/i.test(text);
-      if (options.online && window.ScholiVisuals && (j.answerStatus && !/^Institutional index/.test(j.answerStatus) || explicitOpenVisual) && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?[]:msgs.slice(0,-2), AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
+      if (options.online && window.ScholiVisuals && (j.answerStatus && !/^Institutional index/.test(j.answerStatus) || explicitOpenVisual) && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?publicHistory.filter(m=>previousReviewedTopic&&m.content===previousReviewedTopic):publicHistory, AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
       if (!j.local && j.research?.length && window.ScholiMetadataLibrary) {
         const records=j.research.map(r=>({...r,apa7:r.reference?.text||r.reference?.markdown||"",source:r.provider}));
         row.querySelector(".bub").append(ScholiMetadataLibrary.saveButton(records));

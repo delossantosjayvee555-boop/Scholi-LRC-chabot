@@ -47,3 +47,12 @@ test('explicit no-paid-AI deep research excludes paid web and model adapters',as
   assert.ok(calls.every(h=>!/(opencheap|openai|perplexity|firecrawl|apify)/i.test(h)));
  }finally{globalThis.fetch=real;for(const k of keys)if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k];}
 });
+
+test('restored local classroom visual details travel with answer exports',async()=>{
+ await import('../public/scholi-response.js');
+ const text=globalThis.ScholiResponse.copyText({reply:'Lesson',classroomDiagram:{kind:'classroom-diagram',alt:'Photosynthesis: sunlight, water, oxygen',notice:'Not to scale',source_url:'https://example.org/lesson',image_data:'private-binary'}});
+ assert.match(text,/Photosynthesis: sunlight, water, oxygen/);
+ assert.match(text,/Not to scale/);
+ assert.match(text,/https:\/\/example.org\/lesson/);
+ assert.doesNotMatch(text,/private-binary/);
+});
