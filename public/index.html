@@ -247,7 +247,7 @@ body.chatting #hero{max-height:0}
 <header>
   <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="ScholiNexus owl logo"><use href="#owl"/></svg>
   <div><h1 class="brand">SCHOLINEXUS</h1><p>The Intelligent Learning Ecosystem</p></div>
-  <div class="tools"><button id="fxBtn" type="button" aria-pressed="false" title="Change the background scenery">✨<span>Display</span></button><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
+  <div class="tools"><a class="pill-btn" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer" title="Open Microsoft Teams">Teams</a><button id="fxBtn" type="button" aria-pressed="false" title="Change the background scenery">✨<span>Display</span></button><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
   <div id="clock" aria-label="Current time in the Philippines"><time id="clockTime">--:--</time><span id="clockDate"></span></div>
 </header>
 <div id="banners" aria-live="polite"></div>
@@ -273,7 +273,7 @@ body.chatting #hero{max-height:0}
 <main id="main">
   <aside class="side left" aria-label="Today in the library">
     <div id="dqSlot"></div>
-    <section class="panel-card word fx-card"><h3><i aria-hidden="true">📝</i> Word of the day</h3><b id="wodWord">Bibliophile</b><p id="wodMean">A person who loves books.</p><button type="button" class="textbtn" id="wodAsk">Ask ScholiNexus about it →</button></section>
+    <section class="panel-card word fx-card"><h3 role="heading" aria-level="2"><i aria-hidden="true">📝</i> Word of the day</h3><b id="wodWord">Bibliophile</b><p id="wodMean">A person who loves books.</p><button type="button" class="textbtn" id="wodAsk">Ask ScholiNexus about it →</button></section>
     <section class="panel-card fact-card fx-card"><h3><i aria-hidden="true">💡</i> Did you know?</h3><p id="factText" aria-live="polite">Octopuses have three hearts.</p><button type="button" class="textbtn" id="factNext">Another fact →</button></section>
     <section class="panel-card info-card" aria-label="Library information">
       <div><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>Hours</b><em id="infoHours" style="font-style:normal">Mon-Fri 7:00 AM to 4:30 PM</em></span></div>
@@ -310,9 +310,8 @@ body.chatting #hero{max-height:0}
         <nav aria-label="Browse the catalog"><span>Browse:</span><a class="pill-btn" href="/catalog.html?by=title">🔤 Title</a><a class="pill-btn" href="/catalog.html?by=author">✍️ Author</a><a class="pill-btn" href="/catalog.html?by=call">🔢 Call number</a></nav>
         <div class="who" role="group" aria-label="Who are you?"><span>I'm a:</span><button type="button" class="pill-btn" data-who="learner">Learner</button><button type="button" class="pill-btn" data-who="teacher">Teacher</button><button type="button" class="pill-btn" data-who="parent">Parent</button></div>
       <div class="scholi-study-settings" aria-label="Learning preferences">
-        <label for="study-level">Lesson level <select id="study-level"><option value="standard">Standard</option><option value="primary">Grades 1–3</option><option value="intermediate">Grades 4–6</option><option value="advanced">Challenge</option></select></label>
         <label for="study-language">Language <select id="study-language"><option value="english">English</option><option value="filipino">Filipino</option><option value="taglish">Taglish</option></select></label>
-        <label><input type="checkbox" id="no-ai"> No paid AI in chat</label><button type="button" class="pill-btn" id="offline-download">Download offline guide</button><span id="offline-status" role="status"></span><a href="/study-studio.html"><img src="/study-studio.svg" alt="" width="18" height="18" style="vertical-align:-3px"> SCHOLI Study Studio</a>
+        <label><input type="checkbox" id="no-ai"> No paid AI in chat</label><button type="button" class="pill-btn" id="offline-download">Download offline guide</button><span id="offline-status" role="status"></span><a href="/research-toolkit.html#repo" class="touch-link">Manage scholarly metadata &amp; harvest</a><span class="small">Use /local topic for saved studies or /live question to search online.</span><a href="/study-studio.html" class="touch-link"><img src="/study-studio.svg" alt="" width="18" height="18" style="vertical-align:-3px"> SCHOLI Study Studio</a>
       </div>
       </div>
       <div class="hint"><span>Please do not type your name, address, phone number or other personal details.</span><span id="cnt">0 / 500</span></div>
@@ -389,7 +388,7 @@ body.chatting #hero{max-height:0}
   </div>
 </div>
 
-<script src="/scholi-offline-lessons.js"></script><script src="/scholi-local-knowledge.js" defer></script><script src="/scholi-offline.js" defer></script><script src="/scholi-answer.js"></script>
+<script src="/scholi-offline-lessons.js"></script><script src="/scholi-offline-diagrams.js" defer></script><script src="/scholi-presentation-core.js" defer></script><script src="/scholi-home-presentation.js" defer></script><script src="/scholi-local-knowledge.js" defer></script><script src="/scholi-offline.js" defer></script><script src="/scholi-metadata-library.js" defer></script><script src="/scholi-semantic.js" defer></script><script src="/scholi-index-client.js" defer></script><script src="/scholi-academic.js" defer></script><script src="/scholi-followup-context.js" defer></script><script src="/scholi-home-retrieval.js" defer></script><script src="/scholi-answer.js"></script>
 <script src="/scholi-export.js"></script>
 <script src="/scholi-references.js"></script>
 <script src="/scholi-companion.js"></script>
@@ -405,6 +404,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":
 const safe = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }, sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } } };
 const FALLBACK = { email: "gslibrary@ssam.edu.ph", location: "Near Gate 3", hours: [{ days: "Monday to Friday", time: "7:00 AM to 4:30 PM" }, { days: "Saturday", time: "8:00 AM to 12:00 NN" }], links: [], notices: [], announcements: [], reservation_url: "", pda_url: "" };
 let CFG = Object.assign({}, FALLBACK);
+let localLessonTopic = "";
 let msgs = [];          // conversation context for this session only
 let busy = false;
 let AUD = "";            // learner | teacher | parent (chosen by the visitor, kept for this chat only)
@@ -631,7 +631,7 @@ async function runDeep(kind, topic) {
   const typing = addBot('<span class="typing" aria-label="ScholiNexus is researching"><i></i><i></i><i></i></span><p class="small">' + (kind === "deep" ? "Searching library and web sources. This can take up to a minute." : "Drafting a framework.") + "</p>");
   try {
     const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 60000); let res;
-    try { res = await fetch("/api/deep-research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: topic, mode: kind }), signal: ac.signal }); } finally { clearTimeout(to); }
+    try { res = await fetch("/api/deep-research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: topic, mode: kind, noAI: $("no-ai").checked }), signal: ac.signal }); } finally { clearTimeout(to); }
     let j = {}; try { j = await res.json(); } catch (e) { }
     typing.remove();
     if (!res.ok) { addBot("<p>" + esc(j.message || "Deep research is not available right now.") + "</p>"); }
@@ -649,6 +649,7 @@ async function runDeep(kind, topic) {
         bub.append(d);
       }
       if (j.status) { const st = document.createElement("p"); st.className = "small"; st.textContent = j.status; bub.append(st); }
+      if(window.ScholiResponse)ScholiResponse.attach(row,{...j,consulted:j.consulted||j.sources||[]},q=>send(q));
       bub.appendChild(chipRow([{ label: "Map this as a framework", alt: true, run: () => { busy = false; send("/framework " + topic); } }]));
     }
   } catch (e) { typing.remove(); addBot("<p>" + (e && e.name === "AbortError" ? "That took too long. Try a narrower topic." : "I cannot connect right now. Please check the internet.") + "</p>"); }
@@ -659,18 +660,49 @@ async function send(text, already) {
   text = String(text || "").trim(); if (!text || busy) return;
   if (!already) addMe(text);
   const cmd = /^\/(deep-research|deep|framework)\b\s*(.*)$/i.exec(text);
-  if (cmd && (!navigator.onLine || $("no-ai").checked)) { addBot("<p>Deep research requires a connection and may use AI. Turn off No paid AI in chat to use it, or open Study Studio.</p>");return; }
+  if (cmd && !navigator.onLine) { addBot("<p>Deep research requires a connection to retrieve sources. Your local learning guide and saved metadata remain available offline.</p>");return; }
   if (cmd) return runDeep(/^framework$/i.test(cmd[1]) ? "framework" : "deep", cmd[2].trim());
-  msgs.push({ role: "user", content: text }); busy = true; $("send").disabled = true;
+  const home=window.ScholiHomeRetrieval;
+  const route=home?.plan(text)||{mode:"normal",query:text,original:text};
+  const options={level:window.ScholiAcademic?.inferAcademicLevel(text)||"standard",language:$("study-language").value,online:navigator.onLine,noAI:$("no-ai").checked};
+  const visualFollow=/^(?:please\s+)?(?:(?:show(?: me)?|draw|make|give(?: me)?|create)\s+(?:a\s+)?)(diagram|concept map|mind map|flowchart|summary table|table)(?:\s+(?:of it|for it|of this|for this))?[.!?]*$/i.exec(text);
+  if(localLessonTopic&&visualFollow&&route.mode==="normal"){route.query=localLessonTopic+" with a "+visualFollow[1];options.noAI=true;}
+  if(localLessonTopic&&window.ScholiFollowupContext?.contextualFollowUp(text)&&!visualFollow&&route.mode==="normal")route.contextTopic=localLessonTopic;
+  const localEngine=home?.create({lesson:(q,l)=>window.ScholiOffline?.answer(q,l),search:(mode,q)=>window.ScholiIndexClient.search(mode,q)});
+  const previousReviewedTopic=localLessonTopic;
+  const publicHistory=localLessonTopic
+    ? (window.ScholiFollowupContext?.contextualFollowUp(text)?[{role:"user",content:localLessonTopic}]:[])
+    : msgs.slice(-8);
+  msgs.push({ role: "user", content: route.original }); busy = true; $("send").disabled = true;
   const typing = addBot('<span class="typing" aria-label="ScholiNexus is typing"><i></i><i></i><i></i></span>');
   try {
-    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
-    let res; try { if(!navigator.onLine && window.ScholiOffline) res=Response.json(ScholiOffline.answer(text,$("study-level").value)); else res = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-8), audience: AUD, noAI: $("no-ai").checked, learning: {level: $("study-level").value, language: $("study-language").value} }), signal: ac.signal }); } finally { clearTimeout(to); }
-    let j = {}; try { j = await res.json(); } catch (e) { }
+    let j = await localEngine?.localResult(route,options), res;
+    if(!j&&!options.online&&window.ScholiOffline)j=ScholiOffline.answer(text,options.level);
+    if(j){res=Response.json(j);}
+    else {
+      const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
+      try {
+        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
+        try{j=await res.json();}catch{j={};}
+        if(res.status>=500||res.ok&&/no matching records|no usable sources|insufficient supporting evidence|no supported synthesis|Sources retrieved · AI synthesis unavailable|no matching reviewed lesson/i.test(j.answerStatus||"")){
+          const local=await localEngine?.localResult(route,{...options,fallback:true});
+          if(local){j=res.ok&&j.reply&&local.savedMetadata?.length?{...j,savedMetadata:local.savedMetadata,conceptRelationships:local.conceptRelationships,chips:local.chips,local:true,answerStatus:(j.answerStatus||"Live retrieval")+" · saved metadata available separately"}:local;res=Response.json(j);}
+        }
+      }catch(e){
+        const local=await localEngine?.localResult(route,{...options,fallback:true});
+        if(!local)throw e;
+        j=local;res=Response.json(local);
+      }finally{clearTimeout(to);}
+    }
+    j=j||{};
+    if(j.local&&window.ScholiHomePresentation)j=ScholiHomePresentation.enrich(route.original,j);
     typing.remove();
     if (!res.ok || !j.reply) { msgs.pop(); const wait = res.status === 429; const rr = addBot("<p>" + esc(j.message || "ScholiNexus cannot answer right now.") + "</p>" + (j.error === "unavailable" || !j.message ? contactHtml() : "")); if (!wait && res.status !== 400) retryBtn(rr, text); }
     else {
-      msgs.push({ role: "assistant", content: j.reply });
+      if(!j.local&&localLessonTopic)msgs=[...publicHistory,{role:"user",content:route.original}];
+      localLessonTopic=j.local&&j.lessonTitle?j.lessonTitle:"";
+      if(j.local)msgs.pop();else msgs.push({ role: "assistant", content: j.reply });
+      if(j.local)msgs=[];
       let extra = null;
       if (j.suggest) {
         extra = document.createElement("div");
@@ -683,20 +715,31 @@ async function send(text, already) {
       if (j.books && j.books.items) row.querySelector(".bub").appendChild(renderBooks(j.books, text));
       if (j.answerStatus) { const st=document.createElement("p");st.className="small";st.textContent=j.answerStatus;row.querySelector(".bub").append(st); }
       if (j.references?.length) {const box=document.createElement("div");box.className="scholi-learning-card scholi-ref-list small";const h=document.createElement("h3");h.textContent="References (APA 7 style)";box.append(h);for(const r of j.references){const p=document.createElement("p");if(Array.isArray(r.runs)){for(const run of r.runs){const n=document.createElement(run.i?"em":"span");n.textContent=run.t;p.append(n);}}else p.textContent=r.text;if(r.kind){const n=document.createElement("small");n.textContent=" · "+({educational:"Educational source",encyclopedia:"Encyclopedia background",scholarly:"Scholarly reference (abstract evidence)"}[r.kind]||"Reference");p.append(n);}if(r.record?.source){const n=document.createElement("small");n.textContent=" · Retrieved via "+r.record.source;p.append(n);}if(typeof r.url==="string"&&/^https:\/\//i.test(r.url)){const a=document.createElement("a");a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · View source";p.append(a);}if(typeof r.openAccessUrl==="string"&&/^https:\/\//i.test(r.openAccessUrl)&&r.openAccessUrl!==r.url){const a=document.createElement("a");a.href=r.openAccessUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · Open-access copy";p.append(a);}box.append(p);}row.querySelector(".bub").append(box);}
+      if (j.savedMetadata?.length) {
+        const d=document.createElement("section");d.className="scholi-learning-card small";
+        const h=document.createElement("h3");h.textContent="Saved scholarly metadata — discovery only";d.append(h);
+        for(const r of j.savedMetadata){try{const u=new URL(r.url);if(u.protocol!=="https:"||u.username||u.password)continue;const p=document.createElement("p"),a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=r.title;p.append(a,document.createTextNode(" · "+[r.year,r.provider,r.venue].filter(Boolean).join(" · ")));if(r.apa7){const n=document.createElement("small");n.style.display="block";n.textContent=r.apa7;p.append(n);}d.append(p);}catch{}}
+        for(const r of j.conceptRelationships||[]){const p=document.createElement("p");p.textContent="Related concept (vocabulary only): "+r.from+" → "+r.to+" · "+r.type;d.append(p);}
+        row.querySelector(".bub").append(d);
+      }
       if (j.consulted?.length) {const d=document.createElement("details");d.className="scholi-learning-card small";const h=document.createElement("summary");h.textContent="Further reading / retrieved materials ("+j.consulted.length+")";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
-      if (!j.answerStatus && window.ScholiRefs) ScholiRefs.attach(row, text);
-      if (!j.local && !$("no-ai").checked && window.ScholiVisuals && j.intent !== "practice" && !j.research?.length && j.presentation?.kind !== "chart") ScholiVisuals.attach(row, text, msgs.slice(0,-2), AUD);
+      if (!j.answerStatus && !j.sources?.length && !j.book && !j.books && !j.intent && window.ScholiRefs) ScholiRefs.attach(row, text);
+      const explicitOpenVisual=/\b(?:photos?|photographs?|pictures?|images?|maps?|Wikimedia|open[- ]access visuals?)\b/i.test(text);
+      if (options.online && window.ScholiVisuals && (j.answerStatus && !/^Institutional index/.test(j.answerStatus) || explicitOpenVisual) && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?publicHistory.filter(m=>previousReviewedTopic&&m.content===previousReviewedTopic):publicHistory, AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
+      if (!j.local && j.research?.length && window.ScholiMetadataLibrary) {
+        const records=j.research.map(r=>({...r,apa7:r.reference?.text||r.reference?.markdown||"",source:r.provider}));
+        row.querySelector(".bub").append(ScholiMetadataLibrary.saveButton(records));
+      }
       if (window.ScholiResponse) ScholiResponse.attach(row,j,q=>send(q));
+      if(j.classroomDiagram&&window.ScholiVisuals)ScholiVisuals.attachLocal(row,j.classroomDiagram);
       if (window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
-      if (!j.local && !$("no-ai").checked && window.ScholiCompanion) ScholiCompanion.attach(row, text);
+      if (options.online && window.ScholiCompanion) ScholiCompanion.attach(row, text);
       if(!j.local) addFeedback(row, j.intent || "", text);
       if (j.chips && j.chips.length) { const cr = chipRow(j.chips.map((c) => ({ label: c.label, alt: true, run: () => ask(c.q) }))); cr.classList.add("next"); row.querySelector(".bub").appendChild(cr); scroll(); }
     }
   } catch (e) {
     typing.remove(); msgs.pop();
-    const local=window.ScholiOffline?.answer(text,$("study-level").value);
-    if(local?.references.length){msgs.push({role:"user",content:text},{role:"assistant",content:local.reply});const row=addBot(fmt(local.reply));const note=document.createElement("p");note.className="small";note.textContent=local.answerStatus;row.querySelector(".bub").append(note);for(const ref of local.references){const p=document.createElement("p");p.textContent=ref.text;row.querySelector(".bub").append(p);}}else {
-    const rr = addBot("<p>" + (e && e.name === "AbortError" ? "That is taking too long." : "I cannot connect right now. Please check the internet.") + "</p>" + contactHtml()); retryBtn(rr, text);}
+    const rr = addBot("<p>" + (e && e.name === "AbortError" ? "That is taking too long." : "I cannot connect right now. Please check the internet.") + "</p>" + contactHtml()); retryBtn(rr, text);
   }
   busy = false; $("send").disabled = false; $("q").focus();
 }
@@ -738,7 +781,7 @@ function starters(kind) {
   addBot("<p>" + (kind === "learner" ? "Super! 🎉 Here are some things kids like to ask. Tap one, or type your own question in English, Filipino or Taglish." : "Thank you. Here are common questions from " + label + "s. Tap one, or type your own.") + "</p>", chipRow(list.map((q) => ({ label: q, alt: true, run: () => ask(q) }))));
 }
 function welcome() {
-  $("log").innerHTML = ""; msgs = []; AUD = ""; $("study-level").value="standard"; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
+  $("log").innerHTML = ""; msgs = []; localLessonTopic = ""; AUD = ""; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
   addBot("<p>Hello! I am <b>ScholiNexus</b>, your AI learning, research and discovery companion. 🦉 Ask me about any subject, explore evidence, learn with diagrams and charts, or use your school resources.</p><p>Please do not tell me your name or other personal details. Who am I talking to today?</p>",
     chipRow([["learner", "I'm a learner"], ["teacher", "I'm a teacher"], ["parent", "I'm a parent"]].map(([k, l]) => ({ label: l, run: () => { addMe(l); starters(k); } }))));
 }
@@ -1031,5 +1074,6 @@ function deepLink() {
 </script>
 <script>if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelectorAll("#owl animate, #owl animateTransform").forEach((a) => a.remove());</script>
 <script src="/scholi-showcase.js"></script><script src="/scholi-quote.js" defer></script><script src="/scholi-home.js"></script><script src="/scholi-mobile.js" defer></script>
+<script src="/scholi-dialog.js" defer></script>
 </body>
 </html>

@@ -43,3 +43,5 @@
  body.chatting main{max-width:1230px}
 }
 @media(max-width:899px){.scholi-answer-layout{grid-template-columns:minmax(0,1fr)}.scholi-visual-rail{margin-top:2px}}
+
+.scholi-response-export{font-size:.85rem;max-width:100%}.scholi-response-export summary{cursor:pointer;font-weight:700;padding:6px 10px}.scholi-response-export button{margin:3px;white-space:normal}

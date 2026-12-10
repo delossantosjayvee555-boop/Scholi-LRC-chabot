@@ -146,7 +146,7 @@
     if (!gk || gk.querySelector('.apa-card')) return;
     const statements = statementsOf(gk); if (!statements.length) return;
     const card = el('section', 'gk-card apa-card');
-    card.appendChild(el('h3', 'gk-title', 'References (APA 7th Edition)'));
+    {const h=el('h3', 'gk-title', 'References (APA 7th Edition)');h.setAttribute('aria-level','2');card.appendChild(h);}
     const body = el('div'); body.setAttribute('aria-live', 'polite'); card.appendChild(body);
     gk.insertBefore(card, gk.querySelector('.gk-follow'));
     async function load() {

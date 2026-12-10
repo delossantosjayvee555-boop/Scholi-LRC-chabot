@@ -16,7 +16,7 @@ footer{padding-bottom:max(8px,env(safe-area-inset-bottom))}
  .pill-btn{padding:6px 14px}
  .tabs-home [role=tab]{min-height:44px}
  #quick button,#quick .pill{min-height:42px}
- .fx-card .textbtn,.info-card a,#annManage{min-height:44px;display:inline-flex;align-items:center}
+ .fx-card .textbtn,.info-card a,#annManage,.touch-link{min-height:44px;display:inline-flex;align-items:center}
  .nx-menu button{min-height:46px}
  .nx-dock button{width:42px;height:42px}
  #catBtn,#send{min-height:48px}

@@ -2,6 +2,10 @@
 (function (root) {
   'use strict';
   const RULES = [
+    [/\b(?:private document|uploaded (?:documents?|files?)|study studio|chat with (?:a |my )?documents?)\b/i, '📂 Study Studio', '/study-studio.html', ''],
+    [/\b(?:filipiniana|philippine (?:history|scholarship|research|journals|studies)|local (?:research|studies|journals))\b/i, '🇵🇭 Filipiniana Research', '/research-toolkit.html', ''],
+    [/\b(?:literature review|rrl|research gap|related literature)\b/i, '📚 Research Toolkit', '/research-toolkit.html', ''],
+    [/\b(?:copy cataloging|original cataloging|cataloging toolkit)\b/i, '🗂️ Copy Cataloging Toolkit', '/librarian-catalog.html', ''],
     [/\b(recommend|suggest me|magrekomenda|irekomenda)\b[\s\S]*\b(books?|stor(y|ies)|aklat|libro|read)/i, '💡 Get book recommendations', '/discover.html', 'recommend', true],
     [/\b(do you have|find|search|looking for|may (libro|aklat))\b[\s\S]*\b(books?|libro|aklat|title|author)/i, '🔎 Search with the AI OPAC', '/discover.html', 'opac', true],
     [/literature (review )?matrix|review of related literature matrix|synthesis matrix/i, '🗂️ Literature Review Matrix', '/discover.html', 'matrix'],

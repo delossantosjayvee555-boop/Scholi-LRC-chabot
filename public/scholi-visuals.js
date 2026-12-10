@@ -64,16 +64,16 @@
     return fig;
   }
 
-  async function attach(row, text, history, audience) {
+  async function attach(row, text, history, audience, options={}) {
     const bub = row && row.querySelector && row.querySelector('.bub');
     if (!bub || !text) return;
     try {
       const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 12000);
       const r = await fetch('/api/visuals', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, history: (history || []).slice(-8), audience }), signal: ac.signal }); clearTimeout(to);
       const j = await r.json(); if (!r.ok || !j.ok) return;
-      if(j.diagram?.kind==='classroom-diagram')place(bub,classroomFigure(j.diagram));
+      if(j.diagram?.kind==='classroom-diagram'&&!bub.querySelector('[data-local-classroom]'))place(bub,classroomFigure(j.diagram));
       (j.visuals || []).forEach((v) => place(bub, figure(v)));
-      if (j.generate && j.generate.available && !(j.visuals || []).length) {
+      if (!options.noAI && j.generate && j.generate.available && !(j.visuals || []).length) {
         const holder = el('div', { className: 'chips' });
         const btn = el('button', { type: 'button', className: 'chip', textContent: j.diagram?'✨ Draw an alternate diagram (AI)':'✨ Draw a labelled diagram (AI)' });
         btn.onclick = () => generate(j.generate, row, holder);
@@ -82,5 +82,5 @@
       }
     } catch { /* the text answer stands on its own */ }
   }
-  root.ScholiVisuals = { attach };
+  root.ScholiVisuals = { attach, attachLocal(row,diagram){const bub=row?.querySelector(".bub");if(bub&&diagram?.kind==="classroom-diagram"&&!bub.querySelector("[data-local-classroom]")){const fig=classroomFigure(diagram);fig.dataset.localClassroom="1";place(bub,fig);}} };
 })(typeof self !== 'undefined' ? self : globalThis);
