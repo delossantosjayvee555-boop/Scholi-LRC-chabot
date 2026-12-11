@@ -35,4 +35,13 @@ if (process.env.UNPAYWALL_EMAIL) {
 } else console.log('SKIP  Unpaywall  (set UNPAYWALL_EMAIL to test)');
 if (unreachable) { console.log(`\n${unreachable} check(s) could not reach the internet service. Run this on a computer with normal internet access (not a restricted sandbox).`); process.exit(3); }
 console.log(failed ? `\n${failed} check(s) failed: do NOT enable SCHOLI_EXTRA_PROVIDERS yet; send the output above to be fixed.` : '\nAll checks passed. It is reasonable to set SCHOLI_EXTRA_PROVIDERS=1 on the Preview deployment.');
+/* Open-concept crawler (Wikipedia full articles, related pages, Wikibooks, Wikiversity). Added in 4.8.0. */
+try {
+  const { crawlTopic } = await import('../lib/research/open-concept.mjs');
+  const t0 = Date.now(); const r = await crawlTopic('volcano', ['volcano', 'types'], { budgetMs: 8000 });
+  const ok = r.records.length > 0 && r.records.every((x) => x.url.startsWith('https://') && x.text.length >= 80);
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  crawler   "volcano"  ${r.records.length} pages (${r.records.map((x) => x.provider).join(', ')}), ${Date.now() - t0} ms${r.failed.length ? '  unavailable: ' + r.failed.join(', ') : ''}`);
+} catch (e) { console.log('NET   crawler   ' + e.message); }
+
 process.exit(failed ? 1 : 0);
