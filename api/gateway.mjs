@@ -5,13 +5,13 @@
 import * as main from './[...path].mjs';
 import visuals from '../lib/pilot/visuals.mjs';
 import visualAdmin from '../lib/pilot/visual-admin.mjs';
-import aiUsage from '../lib/pilot/ai-usage.mjs';
 import images from './images.mjs';
 import {ask} from '../lib/pilot/ask.mjs';
 import {writing} from '../lib/writing.mjs';
 import {nativeSimilarity} from '../lib/native-similarity.mjs';
 import {supabaseHealth} from '../lib/supabase-health.mjs';
 import {deep} from '../lib/pilot/deep.mjs';
+import {vision} from '../lib/vision.mjs';
 import {providerOrder,hasOpenAIText} from '../lib/ai-text.mjs';
 import {teacherPolish} from '../lib/teacher.mjs';
 import {teacherResources} from '../lib/teacher-resources.mjs';
@@ -38,8 +38,9 @@ async function adapt(request, handler) {
 }
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
- if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
+ if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.8.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);
+ if(p==='/api/vision')return vision(r);
  if(p==='/api/teacher/polish')return teacherPolish(r);
  if(p==='/api/teacher/resources')return teacherResources(r);
  if(p==='/api/teacher/microsoft')return teacherMicrosoft(r);
@@ -54,7 +55,6 @@ const run = (method) => async (request) => {
  if(p==='/api/visuals')return adapt(r,visuals);
  if(p==='/api/images')return adapt(r,images);
  if(p==='/api/visual-admin')return adapt(r,visualAdmin);
- if(p==='/api/ai-usage')return adapt(r,aiUsage);
  return main[method](r);
 };
 export const GET = run('GET');
