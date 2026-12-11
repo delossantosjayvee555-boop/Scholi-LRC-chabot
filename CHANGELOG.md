@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.8.0 — full check-up: answer shapes, open-concept crawl, research-methods library, supplementary RRL
+- New `lib/pipeline/question-shape.mjs`: detects the form of a question (list, examples, comparison, pros/cons, scenario, timeline, steps, yes/no, true/false, multiple choice, quantity, summary, additional details, opinion, synthesis, instrument, WH forms; English/Filipino/Taglish) plus secondary requests (table, examples, RRL, details). `prepare()` now returns `shape`; `/api/ask` returns `shape`.
+- New `lib/pipeline/shape-composer.mjs`: extractive, cited composition per shape without AI (every sentence copied from a source; no automatic yes/no verdict). `composeSynthesis` builds a literature matrix, shared concepts, qualifications and APA references from open-access abstracts.
+- New `lib/pipeline/method-library.mjs`: 9 curated research-methods cards (questionnaire types, interview types, Likert, validity/reliability, questionnaire design, sampling, Slovin, qualitative vs quantitative, thematic analysis, RRL writing) with 20 published references; deterministic builders for questionnaires (English + Filipino), interview guides (research and job interviews), rubrics and checklists. References are NOT live-verified: run `npm run verify:refs`.
+- New `lib/research/open-concept.mjs`: facet query expansion and a bounded, allowlisted crawler (full Wikipedia articles, one hop of related pages, Wikibooks, Wikiversity). Wired into retrieval (structured questions), the answer fallback chain and /deep-research (also in no-AI mode). `SCHOLI_OPEN_CRAWL=off` disables it. `PUBLIC_API_HOSTS` gains wikibooks.org and wikiversity.org.
+- Model prompts (answer and general knowledge) now carry a shape instruction.
+- Fixed: "Elaborate on X with RRL" was treated as a bare research request; instrument requests mentioning "library" were routed to library info; "Grade 6 students" forced simple depth; follow-up "tell me more" had no fresh-sentence filter.
+- Hygiene: removed test files from `api/` (they would have deployed as functions) and 14 duplicates from `public/`; merged three drifting env examples into `.env.example`; removed stray `download*`, `env*.example`, applied patches, git bundle, empty files; `.vercelignore` excludes tests.
+- Docs: `docs/CHECKUP-4.8.0.md`, `docs/RRL-SUPPORT.md`. New scripts: `verify:refs`, `check:questions`; `check-providers` also tests the crawler.
+- Not live-verified: all provider and crawler behaviour (build sandbox had no access to them).
+
 ## Unreleased — Nexus skills inside the internal engine (branch `feature/nexus-internal-engine`)
 - The Nexus search skills now live in the engine the app already uses; no new page and no new chat. Source: `lib/search/` (query understanding, hybrid ranking, federated providers, passage safety, budgets), plus one facade, `lib/search/engine.mjs`.
 - Homepage chatbot, Study Studio and Deep Research (`lib/pipeline/answer.mjs`): Filipino/Taglish words, abbreviations (RRL, SHS, DepEd...) and misspellings become English index terms; instruction-like sentences in retrieved text are dropped before the model sees them and the model is told sources are untrusted; long chat history is trimmed to a token budget; `/api/ask` replies gain a `nexus` classification field.

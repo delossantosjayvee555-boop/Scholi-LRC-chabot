@@ -1,4 +1,9 @@
-# Test report (7 Dec 2026)
+# Test report
+
+## 11 Dec 2026 (4.8.0)
+Command: `npm test` = `node --test "tests/*.test.mjs"` (Node 22). Baseline (`main` @ 9a92ea9) 571/571 pass; final 568/568 pass after merging onto it (14 duplicate files removed from `public/` and `api/`, 51 new tests in 5 files: question-shape, method-library, shape-composer, open-concept, answer-shapes). All mocked/fixture-based; **no live provider or crawler call was made**. Run `npm run verify:refs` and `node scripts/check-providers.mjs` online.
+
+## 7 Dec 2026
 Command: `node --test public/*.test.mjs api/*.test.mjs tests/*.test.mjs` (Node 22).
 
 | Run | Tests | Pass | Fail |

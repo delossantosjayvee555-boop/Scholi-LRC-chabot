@@ -85,3 +85,6 @@ GET /api/ask reports provider-order configuration only (never credentials). Conf
 - `POST /api/deep-research` is routed through `api/gateway.mjs` (no extra Vercel function). `GET` reports which optional providers are configured, never the keys.
 - Optional providers: `PERPLEXITY_API_KEY`, `FIRECRAWL_API_KEY`, `APIFY_TOKEN` (Vercel Environment Variables only). Without them the library sources are still used.
 - The framework canvas is `public/framework.html`.
+
+## 4.8.0 — answer shapes, open-concept crawl, research-methods library
+Scholi now detects the *form* of a question (list, comparison, pros/cons, yes/no, scenario, timeline, steps, additional details, questionnaire/interview requests...) and answers in that form, with or without AI. Research-method questions use a curated library with published references; questionnaires, interview guides, rubrics and checklists can be drafted on request. Broad questions are widened with facet queries and a bounded open-reference crawl (`SCHOLI_OPEN_CRAWL=off` to disable). Read `docs/CHECKUP-4.8.0.md` first, and `docs/RRL-SUPPORT.md` for the literature behind the design. Run `npm run verify:refs` before citing any curated reference.

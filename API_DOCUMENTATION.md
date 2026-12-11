@@ -5,3 +5,6 @@ All routes are POST JSON via the gateway unless stated. Authentication and rate 
 - `/api/research/writing`: literature/evidence endpoint used by the Writing tool (`lib/writing.mjs`).
 Static: `/research-registry.json` (source registry, `verifiedLive:false`).
 Not documented here: routes I did not inspect. No new server routes were added in this build.
+
+## 4.8.0 additions
+`POST /api/ask` responses include `shape` (for example `list`, `comparison`, `pros_cons`, `yes_no`, `scenario`, `instrument`, or `null`). `answerStatus` states how the answer was produced, for example "List from retrieved sources", "Curated research-methods guide", "Questionnaire (draft template)", or a status ending in "open-concept crawl" when full articles were read.

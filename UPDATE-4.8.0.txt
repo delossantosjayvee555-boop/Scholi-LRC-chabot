@@ -1,0 +1,9 @@
+Scholi 4.8.0. This zip is the whole repository tree (no .git, no node_modules), built on top of main @ 9a92ea9 (PR #15). If main has moved since, merge instead of overlaying.
+1. In your clone: git switch -c upgrade/4.8.0
+2. Unzip over the ROOT of the clone (files keep their paths).
+3. Run: bash scripts/apply-cleanup-4.8.0.sh      (git rm of the stray files that a zip cannot delete)
+4. npm ci && npm test          (568 pass expected)
+5. npm run verify:refs         (online: checks every curated DOI; do not cite any FAIL)
+   node scripts/check-providers.mjs   (online: includes the new crawler)
+6. Review `git status` and `git diff`, then commit and push yourself. Nothing was pushed or deployed for you.
+Details: docs/CHECKUP-4.8.0.md

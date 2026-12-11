@@ -6,6 +6,7 @@ Spec: SCHOLI-NEXUS-MASTER-IMPLEMENTATION.md (rev 1.0, 7 Dec 2026). Status values
 ## Phase status
 | Phase | Item | Status | Evidence / next action |
 |---|---|---|---|
+| 4.8 | Check-up: answer shapes, curated methods + references, instrument builders, open-concept crawl, supplementary RRL, hygiene | tested (fixtures) | `docs/CHECKUP-4.8.0.md`, `docs/RRL-SUPPORT.md`. Not live-verified: crawler, curated DOIs (`npm run verify:refs`), item banks need expert validation. |
 | 0 | Audit and baseline | tested | Baseline: 259 pass / 2 fail (SVG visuals test 51, PDF.js test 175), identical in the original zip. Not a git clone (no .git in the zip), so no branch was created. |
 | 1 | Source registry (58 sources, machine-readable) | tested | `lib/research/registry.mjs`, `public/research-registry.json`, `RESEARCH_SOURCE_REGISTRY.md`. Legal terms NOT verified. |
 | 1 | Canonical record, DOI normalisation, merge with provenance, preprint/published separation | tested | `lib/research/normalize.mjs`, tests in `tests/research-nexus.test.mjs`. Retrieval now de-duplicates through `dedupeSources` in `lib/references.mjs`: DOI/title duplicates merged, `provenance` (which providers returned it) kept, preprints kept separate, tested. **Not done:** full `canonicalRecord` shape and access badges in Discover. |
