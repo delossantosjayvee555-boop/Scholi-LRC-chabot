@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Professional Reading List | ScholiNexus</title>
+<style>
+:root{--navy:#0b2a5b;--blue:#1a49a8;--gold:#f2b705;--bg:#f5f7fc;--ink:#10213f;--mute:#5a6788;--line:#dde3f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito","Segoe UI",system-ui,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:18px clamp(14px,4vw,40px);border-bottom:4px solid var(--gold)}
+header h1{margin:0;font-size:clamp(1.4rem,4vw,2rem)}header p{margin:2px 0 10px;color:#ffd966}header a{display:inline-block;margin:0 6px 4px 0;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:5px 14px;font-size:.85rem;font-weight:700}
+main{max-width:1100px;margin:auto;padding:16px clamp(12px,3vw,24px) 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+button,input,select{font:inherit}button{cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px}input{flex:1 1 220px;min-width:0}input,select{padding:11px 12px;border:1px solid #bac8df;border-radius:10px;background:#fff;max-width:100%}
+.act{background:#fff;border:1px solid var(--navy);color:var(--navy);border-radius:10px;padding:10px 16px;font-weight:800}
+.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.areas button{text-align:left;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:14px;padding:9px 12px;font-weight:800;font-size:.86rem}.areas small{display:block;font-weight:600;opacity:.75}.areas button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+#sum{color:var(--mute);font-size:.9rem}
+h2{margin:14px 0 4px;font-size:1.1rem;color:var(--navy);border-bottom:3px solid var(--gold);padding-bottom:3px}h2 small{font-size:.75em;color:var(--mute)}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1.4fr) minmax(0,1.3fr) minmax(0,.7fr);gap:10px;overflow-wrap:anywhere;break-inside:avoid}
+article span.l{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:800}
+.cn{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+.tag{display:inline-block;margin-top:4px;background:#eaf0fc;color:var(--blue);border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:800}
+@media(max-width:700px){article{grid-template-columns:1fr 1fr}article>div:first-child{grid-column:1/-1}}
+@media print{.bar,.areas,header a{display:none}body{background:#fff;font-size:12px}header{background:#fff;color:#000}header p{color:#000}}
+</style>
+<link rel="stylesheet" href="/scholi-theme.css"><link rel="stylesheet" href="/scholi-nexus.css">
+<link rel="stylesheet" href="/scholi-pro.css">
+<script src="/scholi-nexus.js"></script><script src="/scholi-motion.js" defer></script>
+<script defer src="/scholi-embed.js"></script>
+</head>
+<body>
+<header><h1><img class="scholi-page-logo" src="/favicon.svg" width="34" height="34" alt="" style="vertical-align:middle;margin-inline-end:8px;flex-shrink:0">📖 Professional Reading List</h1><p>ScholiNexus · Learning Resource Center · For teachers, grouped by subject area</p><a href="/">&larr; Back to ScholiNexus</a><a href="/catalog.html">📚 Browse the catalog</a><a href="/reservation.html">📅 Reserve a library section</a></header>
+<main>
+  <div class="areas" id="areas" role="group" aria-label="Subject area"></div>
+  <div class="bar"><input id="q" type="search" maxlength="100" placeholder="Search title, author, topic or call number" aria-label="Search the reading list">
+    <select id="sort" aria-label="Sort"><option value="new">Newest publication first</option><option value="title">Title A–Z</option><option value="author">Author A–Z</option><option value="call">Call number</option></select>
+    <button type="button" class="act" id="csv">⬇ Download list</button><button type="button" class="act" id="print">🖨 Print</button></div>
+  <div id="sum" role="status">Loading…</div>
+  <div id="list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px"></div>
+</main>
+<script>
+"use strict";
+const $=(i)=>document.getElementById(i);
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fold=(s)=>String(s||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const cmp=new Intl.Collator("en",{numeric:true}).compare;
+const short=(a)=>a.replace(/ Area$/,"");
+let ALL=[],area=new URLSearchParams(location.search).get("area")||"",shown=[];
+const by={new:(x,y)=>cmp(y.y,x.y)||cmp(x.t,y.t),title:(x,y)=>cmp(x.t,y.t),author:(x,y)=>cmp(x.a,y.a)||cmp(x.t,y.t),call:(x,y)=>cmp(x.cn,y.cn)};
+function card(b){
+  return '<article><div><span class="l">Title</span><b>'+esc(b.t)+'</b>'+(b.y?" ("+esc(b.y)+")":"")+(b.top?'<br><span class="tag">'+esc(b.top)+'</span>':"")+'</div><div><span class="l">Author</span>'+esc(b.a||"No author listed")+'</div><div><span class="l">Call number</span><span class="cn">'+esc(b.cn||"None")+'</span></div><div><span class="l">Copies</span>'+esc(b.n)+(b.acq?'<br><small>Added '+esc(b.acq)+'</small>':"")+"</div></article>"}
+function draw(){
+  const count={};for(const b of ALL)count[b.area]=(count[b.area]||0)+1;
+  if(area&&!count[area])area="";
+  const names=Object.keys(count).sort((a,b)=>count[b]-count[a]||cmp(a,b));
+  $("areas").innerHTML=["",...names].map((a)=>'<button type="button" data-a="'+esc(a)+'" aria-pressed="'+(a===area)+'">'+esc(a?short(a):"All areas")+"<small>"+(a?count[a]:ALL.length)+((a?count[a]:ALL.length)===1?" title":" titles")+"</small></button>").join("");
+  const words=fold($("q").value).split(/\s+/).filter(Boolean);
+  shown=ALL.filter((b)=>(!area||b.area===area)&&words.every((w)=>fold([b.t,b.a,b.top,b.cn,b.area].join(" ")).includes(w))).sort(by[$("sort").value]);
+  $("sum").textContent=shown.length+" of "+ALL.length+" titles";
+  $("list").innerHTML=names.map((a)=>{const l=shown.filter((b)=>b.area===a);return l.length?"<section><h2>"+esc(a)+" <small>("+l.length+")</small></h2>"+l.map(card).join("")+"</section>":""}).join("")||"<p>No titles match. Try another word or choose All areas.</p>";
+}
+$("areas").onclick=(e)=>{const b=e.target.closest("button");if(b){area=b.dataset.a;history.replaceState(null,"",area?"?area="+encodeURIComponent(area):location.pathname);draw()}};
+$("q").oninput=draw;$("sort").onchange=draw;$("print").onclick=()=>print();
+$("csv").onclick=()=>{
+  const cell=(v)=>'"'+String(v??"").replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const rows=[["Subject area","Title","Author","Year","Call number","Copies","Topic"],...shown.map((b)=>[b.area,b.t,b.a,b.y,b.cn,b.n,b.top])];
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+rows.map((r)=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv"}));a.download="GS LRC professional reading list.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+fetch("/reading-list.json").then((r)=>{if(!r.ok)throw 0;return r.json()}).then((d)=>{ALL=d;draw()}).catch(()=>{$("sum").textContent="The reading list could not be loaded. Please refresh the page."});
+</script>
+</body>
+</html>

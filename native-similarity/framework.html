@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b2a5b"><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Framework Canvas | ScholiNexus</title>
+<link rel="stylesheet" href="/scholi-pages.css"><link rel="stylesheet" href="/scholi-theme.css"><link rel="stylesheet" href="/scholi-nexus.css"><link rel="stylesheet" href="/scholi-pro.css">
+<script src="/scholi-nexus.js"></script><script src="/scholi-motion.js" defer></script>
+<style>
+.fw-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.fw-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fw-tools button,.fw-side button{border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);padding:7px 13px;font-weight:700;cursor:pointer}
+.fw-tools button:hover,.fw-side button:hover{background:#eef2fb}.fw-tools button.on{background:var(--navy);color:#fff}
+.fw-main{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;align-items:start}
+@media(max-width:860px){.fw-main,.fw-bar{grid-template-columns:1fr}}
+#stage{position:relative;height:min(68vh,640px);min-height:380px;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#f8faff radial-gradient(#c9d3ea 1px,transparent 1px) 0 0/22px 22px;cursor:grab;touch-action:none}
+#world{position:absolute;inset:0;transform-origin:0 0}
+#edges{position:absolute;left:0;top:0;width:3000px;height:2000px;overflow:visible;pointer-events:none}
+.edge{fill:none;stroke:#5a6788;stroke-width:2;stroke-dasharray:var(--len,0);stroke-dashoffset:var(--len,0);animation:fw-draw .9s ease forwards}
+@keyframes fw-draw{to{stroke-dashoffset:0}}
+.nd{position:absolute;width:160px;padding:9px 11px;background:#fff;border:2px solid var(--c);border-radius:12px;box-shadow:0 8px 18px -12px rgba(11,42,91,.7);cursor:move;user-select:none;text-align:center}
+.nd small{display:block;color:var(--c);font-size:.78rem;font-weight:700}.nd.sel{box-shadow:0 0 0 4px rgba(242,183,5,.6)}.nd.pop{animation:fw-pop .35s ease}
+@keyframes fw-pop{from{transform:scale(.85);opacity:0}}
+.fw-side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.fw-side h3{margin:0 0 8px;color:var(--navy)}.fw-side label{display:block;margin-top:8px;font-weight:700;font-size:.9rem}
+.fw-side input,.fw-side select{width:100%;padding:7px 9px;border:1px solid var(--line)}
+.key{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:.85rem}.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;background:var(--c)}
+#note{margin:8px 0 0;color:var(--mute);font-size:.92rem;min-height:1.4em}
+@media (prefers-reduced-motion:reduce){.edge{animation:none;stroke-dashoffset:0}.nd.pop{animation:none}}
+</style><script defer src="/scholi-embed.js"></script></head><body>
+<header class="top"><div><b><img class="scholi-page-logo" src="/favicon.svg" width="34" height="34" alt="" style="vertical-align:middle;margin-inline-end:8px;flex-shrink:0">ScholiNexus · Learning Resource Center</b><em>Your Intelligent Library and Research Companion</em></div><nav><a href="/">Home</a><a href="/discover.html">Smart Discovery</a><a href="/academic.html">Study &amp; Research</a></nav></header>
+<section class="banner hero"><h1>Framework Canvas</h1><p>Map the variables and concepts of your study. Drag, link, rename, then export. Suggested links are starting ideas, not findings: check them against your reading.</p></section>
+<div class="wrap" style="display:block">
+<main class="pane" style="animation:none">
+<div class="fw-bar"><div class="f" style="margin:0"><label for="topic">Describe your study or topic</label><input id="topic" maxlength="300" placeholder="Effect of reading habits on comprehension among Grade 6 learners"></div><button class="go" id="gen" type="button" style="margin:0">Suggest a framework</button></div>
+<p id="note" aria-live="polite">Drag nodes to move them. Scroll to zoom. Drag the background to pan. Arrow keys move a selected node.</p>
+<div class="fw-tools"><button id="link" type="button" aria-pressed="false">Link two nodes</button><button id="png" type="button">Export PNG</button><button id="svgx" type="button">Export SVG</button><button id="json" type="button">Save JSON</button><button id="imp" type="button">Open JSON</button><button id="clear" type="button">Clear</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+<div class="fw-main"><div id="stage" tabindex="0" aria-label="Framework canvas"><div id="world"><svg id="edges" aria-hidden="true"></svg></div></div>
+<aside class="fw-side" aria-label="Node editor"><h3>Node</h3>
+<label for="nl">Label</label><input id="nl" maxlength="60" placeholder="Select a node or add one">
+<label for="nt">Role in the study</label><select id="nt"></select>
+<div style="display:flex;gap:8px;margin-top:10px"><button id="add" type="button">Add node</button><button id="del" type="button">Delete</button></div>
+<label for="el">Relationship label for the next link</label><input id="el" maxlength="40" placeholder="e.g. predicts">
+<div class="key" id="key"></div></aside></div>
+</main></div>
+<script>
+(()=>{'use strict';
+const TYPES={independent:['Independent','#1a49a8'],dependent:['Dependent','#b07d00'],mediating:['Mediating','#0e8a96'],moderating:['Moderating','#6d3fb0'],control:['Control','#5a6788'],concept:['Concept','#0b2a5b']};
+const $=id=>document.getElementById(id),world=$('world'),svg=$('edges'),stage=$('stage');
+let nodes=[],edges=[],sel=null,linking=false,view={x:20,y:20,k:1},seq=0,drag=null,pan=null;
+$('nt').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('key').innerHTML=Object.values(TYPES).map(v=>`<span><i style="--c:${v[1]}"></i>${v[0]}</span>`).join('');
+const say=t=>{$('note').textContent=t};
+const apply=()=>{world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.k})`};
+const save=()=>{try{localStorage.setItem('scholi_framework_draft',JSON.stringify({title:$('topic').value,nodes,edges}))}catch(e){}};
+function size(n){const d=world.querySelector(`[data-id="${n.id}"]`);return{w:d?d.offsetWidth:160,h:d?d.offsetHeight:52}}
+function ctr(n){const s=size(n);return{x:n.x+s.w/2,y:n.y+s.h/2}}
+function ends(a,b){const A=size(a),B=size(b),ca=ctr(a),cb=ctr(b),dx=cb.x-ca.x,dy=cb.y-ca.y;
+ if(Math.abs(dx)>=A.w/2+B.w/2-20)return dx>0?[{x:a.x+A.w,y:ca.y},{x:b.x,y:cb.y}]:[{x:a.x,y:ca.y},{x:b.x+B.w,y:cb.y}];
+ return dy>=0?[{x:ca.x,y:a.y+A.h},{x:cb.x,y:b.y}]:[{x:ca.x,y:a.y},{x:cb.x,y:b.y+B.h}]}
+function drawEdges(anim){
+ svg.textContent='';const ns='http://www.w3.org/2000/svg';
+ const defs=document.createElementNS(ns,'defs');defs.innerHTML='<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5a6788"/></marker>';svg.append(defs);
+ for(const e of edges){const a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);if(!a||!b)continue;const [p,q]=ends(a,b),mx=(p.x+q.x)/2;
+  const path=document.createElementNS(ns,'path');path.setAttribute('class','edge');path.setAttribute('marker-end','url(#ah)');path.setAttribute('d',`M${p.x} ${p.y}C${mx} ${p.y} ${mx} ${q.y} ${q.x} ${q.y}`);
+  path.style.setProperty('--len',anim?Math.hypot(q.x-p.x,q.y-p.y)*1.4:0);svg.append(path);
+  if(e.label){const t=document.createElementNS(ns,'text');t.setAttribute('x',mx);t.setAttribute('y',(p.y+q.y)/2-6);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','13');t.setAttribute('fill','#10213f');t.textContent=e.label;svg.append(t)}}
+}
+function render(anim){
+ world.querySelectorAll('.nd').forEach(n=>n.remove());
+ for(const n of nodes){const d=document.createElement('div');d.className='nd'+(n===sel?' sel':'')+(anim?' pop':'');d.tabIndex=0;d.dataset.id=n.id;d.style.cssText=`left:${n.x}px;top:${n.y}px;--c:${TYPES[n.type][1]}`;
+  const b=document.createElement('b');b.textContent=n.label;const s=document.createElement('small');s.textContent=TYPES[n.type][0];d.append(b,s);world.append(d)}
+ drawEdges(anim);$('nl').value=sel?sel.label:'';if(sel)$('nt').value=sel.type;save();
+}
+function layout(){const col={independent:0,control:0,moderating:1,mediating:1,concept:1,dependent:2},rows={};for(const n of nodes){const c=col[n.type]??1;rows[c]=(rows[c]||0)+1;n.x=40+c*260;n.y=40+(rows[c]-1)*110}}
+function load(f,anim=true,keepPos=false){
+ nodes=(f.nodes||[]).slice(0,40).map((n,i)=>({id:String(n.id||'n'+i),label:String(n.label||'').slice(0,60),type:TYPES[n.type]?n.type:'concept',x:+n.x||0,y:+n.y||0}));
+ edges=(f.edges||[]).filter(e=>nodes.some(n=>n.id===e.from)&&nodes.some(n=>n.id===e.to)).map(e=>({from:String(e.from),to:String(e.to),label:String(e.label||'').slice(0,40)}));
+ if(!keepPos)layout();if(f.title)$('topic').value=f.title;sel=null;render(anim);
+}
+$('gen').onclick=async()=>{const q=$('topic').value.trim();if(q.length<3)return say('Describe your study or topic first.');say('Building a starter framework...');$('gen').disabled=true;
+ try{const r=await fetch('/api/deep-research',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:q,mode:'framework'})});const j=await r.json();if(!r.ok)throw new Error(j.message||'Unavailable');load(j.framework);say(j.framework.note||'Done.')}
+ catch(e){say(e.message||'Could not generate a framework. You can still add nodes by hand.')}$('gen').disabled=false};
+$('add').onclick=()=>{const l=$('nl').value.trim();if(!l)return say('Type a label for the new node first.');const n={id:'u'+(++seq)+Date.now().toString(36),label:l,type:$('nt').value,x:60-view.x/view.k+nodes.length%5*14,y:60-view.y/view.k+nodes.length%5*14};nodes.push(n);sel=n;render(true)};
+$('nl').oninput=()=>{if(sel){sel.label=$('nl').value.slice(0,60);render()}};$('nt').onchange=()=>{if(sel){sel.type=$('nt').value;render()}};
+$('del').onclick=()=>{if(!sel)return say('Select a node first.');nodes=nodes.filter(n=>n!==sel);edges=edges.filter(e=>e.from!==sel.id&&e.to!==sel.id);sel=null;render()};
+$('link').onclick=()=>{linking=!linking;$('link').classList.toggle('on',linking);$('link').setAttribute('aria-pressed',linking);say(linking?'Select the source node, then click the target node.':'Link mode off.')};
+$('clear').onclick=()=>{nodes=[];edges=[];sel=null;render();say('Canvas cleared.')};
+stage.addEventListener('pointerdown',e=>{const d=e.target.closest('.nd');
+ if(d){const n=nodes.find(x=>x.id===d.dataset.id);
+  if(linking&&sel&&sel!==n){edges.push({from:sel.id,to:n.id,label:$('el').value.trim().slice(0,40)});linking=false;$('link').classList.remove('on');sel=n;render(true);say('Linked.');return}
+  sel=n;drag={n,ox:e.clientX/view.k-n.x,oy:e.clientY/view.k-n.y};render()}
+ else{sel=null;pan={x:e.clientX-view.x,y:e.clientY-view.y};render()}});
+addEventListener('pointermove',e=>{if(drag){drag.n.x=e.clientX/view.k-drag.ox;drag.n.y=e.clientY/view.k-drag.oy;const d=world.querySelector(`[data-id="${drag.n.id}"]`);if(d){d.style.left=drag.n.x+'px';d.style.top=drag.n.y+'px'}drawEdges(false)}else if(pan){view.x=e.clientX-pan.x;view.y=e.clientY-pan.y;apply()}});
+addEventListener('pointerup',()=>{if(drag)save();drag=pan=null});
+stage.addEventListener('wheel',e=>{e.preventDefault();view.k=Math.min(2,Math.max(.4,view.k*(e.deltaY<0?1.08:.93)));apply()},{passive:false});
+world.addEventListener('focusin',e=>{const d=e.target.closest?.('.nd');if(d){const n=nodes.find(x=>x.id===d.dataset.id);if(n&&n!==sel){sel=n;$('nl').value=n.label;$('nt').value=n.type;world.querySelectorAll('.nd').forEach(x=>x.classList.toggle('sel',x===d))}}});
+stage.addEventListener('keydown',e=>{if(!sel||e.target.matches('input,select'))return;const s=e.shiftKey?30:10,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
+ if(m){e.preventDefault();sel.x+=m[0];sel.y+=m[1];const id=sel.id;render();world.querySelector(`[data-id="${id}"]`)?.focus()}else if(e.key==='Delete'||e.key==='Backspace'){$('del').click()}});
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function svgString(){const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y),x0=Math.min(...xs)-40,y0=Math.min(...ys)-40,W=Math.max(...xs)-x0+240,H=Math.max(...ys)-y0+120;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*2}" height="${H*2}" viewBox="${x0} ${y0} ${W} ${H}" font-family="Times New Roman,serif"><rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#fff"/><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5a6788"/></marker></defs><text x="${x0+12}" y="${y0+22}" font-size="16" font-weight="700" fill="#0b2a5b">${esc($('topic').value)}</text>`;
+ for(const e of edges){const a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);if(!a||!b)continue;const [p,q]=ends(a,b),mx=(p.x+q.x)/2;s+=`<path d="M${p.x} ${p.y}C${mx} ${p.y} ${mx} ${q.y} ${q.x} ${q.y}" fill="none" stroke="#5a6788" stroke-width="2" marker-end="url(#ah)"/>${e.label?`<text x="${mx}" y="${(p.y+q.y)/2-6}" font-size="12" text-anchor="middle">${esc(e.label)}</text>`:''}`}
+ for(const n of nodes){const c=TYPES[n.type][1],z=size(n);s+=`<rect x="${n.x}" y="${n.y}" width="${z.w}" height="${z.h}" rx="12" fill="#fff" stroke="${c}" stroke-width="2"/><text x="${n.x+z.w/2}" y="${n.y+z.h/2-2}" font-size="14" font-weight="700" text-anchor="middle" fill="#10213f">${esc(n.label.slice(0,24))}</text><text x="${n.x+z.w/2}" y="${n.y+z.h/2+15}" font-size="11" text-anchor="middle" fill="${c}">${TYPES[n.type][0]}</text>`}
+ return {s:s+'</svg>',W,H}}
+$('svgx').onclick=()=>{if(!nodes.length)return say('Nothing to export yet.');download('framework.svg',new Blob([svgString().s],{type:'image/svg+xml'}))};
+$('png').onclick=()=>{if(!nodes.length)return say('Nothing to export yet.');const {s,W,H}=svgString(),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=W*2;c.height=H*2;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>download('framework.png',b))};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)};
+$('json').onclick=()=>download('framework.json',new Blob([JSON.stringify({title:$('topic').value,nodes,edges},null,2)],{type:'application/json'}));
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{load(JSON.parse(await e.target.files[0].text()),true,true);say('Opened.')}catch{say('That file is not a valid framework JSON.')}};
+const p=new URLSearchParams(location.search);let start=null;
+try{if(p.get('from')==='chat'){start=JSON.parse(sessionStorage.getItem('scholi_framework')||'null')}else if(!p.get('topic')){start=JSON.parse(localStorage.getItem('scholi_framework_draft')||'null')}}catch(e){}
+apply();
+if(start&&start.nodes?.length){load(start,true,!!start.nodes.some(n=>n.x||n.y))}
+else if(p.get('topic')){$('topic').value=p.get('topic').slice(0,300);$('gen').click()}
+else load({nodes:[{id:'a',label:'Independent variable',type:'independent'},{id:'b',label:'Mediating variable',type:'mediating'},{id:'c',label:'Dependent variable',type:'dependent'},{id:'d',label:'Control variable',type:'control'}],edges:[{from:'a',to:'b'},{from:'b',to:'c'},{from:'d',to:'c'}]},false);
+})();
+</script></body></html>
