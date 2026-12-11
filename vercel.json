@@ -15,12 +15,12 @@
       "destination": "/api/gateway?__p=deep-research"
     },
     {
-      "source": "/api/visual-admin",
-      "destination": "/api/gateway?__p=visual-admin"
+      "source": "/api/vision",
+      "destination": "/api/gateway?__p=vision"
     },
     {
-      "source": "/api/ai-usage",
-      "destination": "/api/gateway?__p=ai-usage"
+      "source": "/api/visual-admin",
+      "destination": "/api/gateway?__p=visual-admin"
     },
     {
       "source": "/api/:first/:rest*",
@@ -73,7 +73,7 @@
       ]
     },
     {
-      "source": "/((?!api/|requests-admin|visual-admin|ai-usage|writing).*)",
+      "source": "/((?!api/|requests-admin|visual-admin|writing).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -82,7 +82,7 @@
       ]
     },
     {
-      "source": "/(requests-admin|visual-admin|ai-usage)(\\.html)?",
+      "source": "/(requests-admin|visual-admin)(\\.html)?",
       "headers": [
         {
           "key": "Content-Security-Policy",
