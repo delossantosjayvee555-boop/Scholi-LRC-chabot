@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Browse the Catalog | ScholiNexus</title>
+<style>
+:root{--navy:#0b2a5b;--blue:#1a49a8;--gold:#f2b705;--bg:#f5f7fc;--ink:#10213f;--mute:#5a6788;--line:#dde3f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito","Segoe UI",system-ui,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:18px clamp(14px,4vw,40px);border-bottom:4px solid var(--gold)}
+header h1{margin:0;font-size:clamp(1.4rem,4vw,2rem)}header p{margin:2px 0 10px;color:#ffd966}header a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:5px 14px;font-size:.85rem;font-weight:700}
+main{max-width:1100px;margin:auto;padding:16px clamp(12px,3vw,24px) 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}button,input,select{font:inherit}button{cursor:pointer}
+.tabs button{padding:12px 6px;border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:14px;font-weight:800}.tabs button[aria-pressed=true]{background:var(--navy);color:#fff}
+form{display:flex;flex-wrap:wrap;gap:8px}input{flex:1 1 220px;min-width:0}input,select{padding:11px 12px;border:1px solid #bac8df;border-radius:10px;background:#fff;max-width:100%}
+.go{background:var(--gold);border:0;border-radius:10px;padding:10px 22px;font-weight:800;color:var(--navy)}
+.keys{display:flex;flex-wrap:wrap;gap:6px}.keys button{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;padding:6px 11px;font-weight:800;min-width:40px}.keys button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.keys.dewey{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.keys.dewey button{text-align:left;font-size:.82rem}.keys small{display:block;font-weight:600;opacity:.75}
+#sum{color:var(--mute);font-size:.9rem}
+h2{margin:14px 0 4px;font-size:1.05rem;color:var(--navy);border-bottom:3px solid var(--gold);padding-bottom:3px;overflow-wrap:anywhere}
+article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.4fr) minmax(0,1.3fr) auto;gap:10px;align-items:start;overflow-wrap:anywhere}
+article span.l{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:800}
+.cn{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+.pill{display:inline-block;border-radius:999px;padding:3px 11px;font-size:.8rem;font-weight:800;background:#e4f4ea;color:#116a3a}.pill.no{background:#fdf1d3;color:#8a5a00}
+details{grid-column:1/-1;font-size:.88rem}summary{cursor:pointer;color:var(--blue);font-weight:700}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:6px}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+.destiny{display:inline-block;margin-top:6px;font-weight:800;color:var(--blue)}
+.pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:10px}.pager button{padding:8px 18px;border-radius:10px;border:1px solid var(--navy);background:#fff;color:var(--navy);font-weight:800}.pager button:disabled{opacity:.4}
+@media(max-width:700px){article{grid-template-columns:1fr 1fr}article>div:first-child{grid-column:1/-1}}
+</style>
+<link rel="stylesheet" href="/scholi-theme.css"><link rel="stylesheet" href="/scholi-nexus.css">
+<link rel="stylesheet" href="/scholi-pro.css">
+<script src="/scholi-nexus.js"></script><script src="/scholi-motion.js" defer></script>
+<script defer src="/scholi-embed.js"></script>
+</head>
+<body>
+<header><h1><img class="scholi-page-logo" src="/favicon.svg" width="34" height="34" alt="" style="vertical-align:middle;margin-inline-end:8px;flex-shrink:0">📚 Browse the Catalog</h1><p>ScholiNexus · Learning Resource Center</p><a href="/">&larr; Back to ScholiNexus</a></header>
+<main>
+  <div class="tabs" id="tabs" role="group" aria-label="Browse by"><button type="button" data-by="title">🔤 Title</button><button type="button" data-by="author">✍️ Author</button><button type="button" data-by="call">🔢 Call number</button></div>
+  <form id="form" role="search"><input id="q" type="search" maxlength="100" aria-label="Search"><select id="coll" aria-label="Collection"></select><button class="go">Search</button></form>
+  <div class="keys" id="keys" role="group" aria-label="Jump to"></div>
+  <div id="sum" role="status"></div>
+  <div id="list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px"></div>
+  <div class="pager"><button id="prev" type="button">Previous</button><span id="pg"></span><button id="next" type="button">Next</button></div>
+</main>
+<script>
+"use strict";
+const $=(i)=>document.getElementById(i);
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CLASSES=["Computer science & general","Philosophy & psychology","Religion","Social sciences","Language","Science","Technology","Arts & recreation","Literature","History & geography"];
+const start=new URLSearchParams(location.search);
+let S={by:["title","author","call"].includes(start.get("by"))?start.get("by"):"title",key:"",q:start.get("q")||"",coll:"",page:1},destiny="",run=0;
+$("q").value=S.q;
+const hint={title:"Type words from the title",author:"Type the author's name",call:"Type a call number, e.g. 551 or FIC"};
+function link(b){return /^https?:\/\//i.test(destiny)?'<a class="destiny" target="_blank" rel="noopener" href="'+esc(destiny.replace("{q}",encodeURIComponent(b.t)))+'">Check live status in Destiny ↗</a>':""}
+function card(b){
+  return '<article><div><span class="l">Title</span><b>'+esc(b.t)+'</b>'+(b.y?" ("+esc(b.y)+")":"")+'</div><div><span class="l">Author</span>'+esc(b.a||"No author listed")+'</div><div><span class="l">Call number</span><span class="cn">'+esc(b.cn||"None")+'</span><br><small>'+esc(b.c)+'</small></div><div><span class="pill'+(b.av>0?"":" no")+'">'+Number(b.av)+" of "+Number(b.n)+' on record</span></div><details><summary>Copies and status</summary><div class="tw"><table><thead><tr><th>Accession no.</th><th>Call number</th><th>Status on record</th></tr></thead><tbody>'+b.copies.map((c)=>"<tr><td>"+esc(c.barcode)+"</td><td>"+esc(c.call)+"</td><td>"+esc(c.status)+"</td></tr>").join("")+"</tbody></table></div>"+link(b)+"</details></article>"}
+function keys(found){
+  const call=S.by==="call",all=call?[..."0123456789","None"]:["#",..."ABCDEFGHIJKLMNOPQRSTUVWXYZ",...(S.by==="author"?["None"]:[])];
+  $("keys").className="keys"+(call?" dewey":"");
+  $("keys").innerHTML=['',...all.filter((k)=>found[k]||k===S.key)].map((k)=>{const name=!k?"All":call?(k==="None"?"No Dewey number":k+"00"):(k==="None"?"No author":k);return '<button type="button" data-k="'+k+'" aria-pressed="'+(k===S.key)+'">'+name+(call&&k&&k!=="None"?"<small>"+esc(CLASSES[k])+"</small>":"")+"</button>"}).join("")}
+async function load(){
+  const mine=++run;
+  [...$("tabs").children].forEach((b)=>b.setAttribute("aria-pressed",b.dataset.by===S.by));
+  $("q").placeholder=hint[S.by];$("sum").textContent="Loading…";
+  try{
+    const r=await fetch("/api/browse?"+new URLSearchParams(S)),j=await r.json();
+    if(mine!==run)return;if(!j.ok)throw new Error(j.error);
+    keys(j.keys);
+    $("coll").innerHTML='<option value="">All collections</option>'+Object.keys(j.collections).sort().map((c)=>'<option value="'+esc(c)+'">'+esc(c)+" ("+j.collections[c]+")</option>").join("");$("coll").value=S.coll;
+    $("sum").textContent=j.total.toLocaleString()+" titles · status is from the accession record of "+j.asof+", not live";
+    let last=null;$("list").innerHTML=j.items.map((b)=>{const h=b.group===last?"":"<h2>"+esc(b.group)+"</h2>";last=b.group;return h+card(b)}).join("")||"<p>No titles found. Try fewer letters or another tab.</p>";
+    $("pg").textContent="Page "+j.page+" of "+j.pages;$("prev").disabled=j.page<=1;$("next").disabled=j.page>=j.pages;S.page=j.page;
+  }catch(e){if(mine===run){$("sum").textContent="The catalog could not be loaded. Please try again.";$("list").innerHTML=""}}
+}
+$("tabs").onclick=(e)=>{const b=e.target.closest("button");if(b){S={...S,by:b.dataset.by,key:"",page:1};load()}};
+$("keys").onclick=(e)=>{const b=e.target.closest("button");if(b){S={...S,key:b.dataset.k,page:1};load()}};
+$("form").onsubmit=(e)=>{e.preventDefault();S={...S,q:$("q").value.trim(),key:"",page:1};load()};
+$("coll").onchange=()=>{S={...S,coll:$("coll").value,key:"",page:1};load()};
+$("prev").onclick=()=>{S.page--;load();scrollTo(0,0)};$("next").onclick=()=>{S.page++;load();scrollTo(0,0)};
+fetch("/api/config").then((r)=>r.json()).then((c)=>{destiny=c.catalog_url||"";if(destiny)load()}).catch(()=>{});
+load();
+</script>
+</body>
+</html>
