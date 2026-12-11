@@ -1,0 +1,12 @@
+Scholi 4.9.0 (read-aloud voices + Groq pool). Built on main @ b031256. Contains everything from 4.8.0 too.
+IMPORTANT about the GitHub web uploader: it drops or renames files whose names start with a dot. Your last upload turned
+.vercelignore -> "download", .gitignore -> "download (1)", .env.example -> "env.example". Do NOT upload those three that way.
+Preferred: use git on your computer.
+  1. git switch -c upgrade/4.9.0
+  2. unzip over the ROOT of the clone (unzip -o Scholi-LRC-chabot-4.9.0.zip)   [command-line unzip keeps dotfiles]
+  3. bash scripts/apply-cleanup-4.8.0.sh      (removes stray files and duplicate copies)
+  4. npm ci && npm test                       (610 pass expected)
+  5. git status; git diff; commit and push yourself.
+If you must use the GitHub web page: create the three dotfiles by hand (Add file > Create new file, type the name with the dot)
+and paste the text from _dotfiles/gitignore.txt, _dotfiles/vercelignore.txt, _dotfiles/env.example.txt. Then delete download, "download (1)", env.example.
+Then in Vercel add GROQ_API_KEYS and redeploy. Details: docs/VOICE-AND-GROQ-4.9.0.md

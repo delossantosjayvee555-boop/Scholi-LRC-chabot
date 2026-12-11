@@ -88,3 +88,6 @@ GET /api/ask reports provider-order configuration only (never credentials). Conf
 
 ## 4.8.0 — answer shapes, open-concept crawl, research-methods library
 Scholi now detects the *form* of a question (list, comparison, pros/cons, yes/no, scenario, timeline, steps, additional details, questionnaire/interview requests...) and answers in that form, with or without AI. Research-method questions use a curated library with published references; questionnaires, interview guides, rubrics and checklists can be drafted on request. Broad questions are widened with facet queries and a bounded open-reference crawl (`SCHOLI_OPEN_CRAWL=off` to disable). Read `docs/CHECKUP-4.8.0.md` first, and `docs/RRL-SUPPORT.md` for the literature behind the design. Run `npm run verify:refs` before citing any curated reference.
+
+## 4.9.0: read aloud and Groq
+Read-aloud now offers natural, neutral and child-like voices on phones, tablets and desktops. Add `GROQ_API_KEYS` in Vercel to use the Groq free tier as the first AI layer, with separate allowances per key and model, reserve, cooldowns and emergency fallback; watch it at `/ai-usage.html`. Read `docs/VOICE-AND-GROQ-4.9.0.md`.

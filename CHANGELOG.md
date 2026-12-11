@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.9.0: read-aloud voices and the Groq free-tier pool
+- New `public/scholi-voice.js`: one cross-device read-aloud engine (natural, neutral, child-like voices; speed; pause/resume; sentence-by-sentence; markdown/citation clean-up; Filipino support; privacy-first voice choice). Used by the homepage, the brand pages and Study Studio.
+- New `lib/groq-pool.mjs`: Groq free-tier pool with per-key, per-model daily allowances, spreading, reserve for students, minute guards, cooldowns, circuit breakers, cache, optional Redis-shared counters. `aiText()` order: Groq, NVIDIA, OpenCheap, OpenAI (fallback rules unchanged), then local answers. No change when Groq is not configured.
+- New `/ai-usage.html` + `/api/ai-usage` (PIN) for the librarian; `scripts/check-groq.mjs`; new variables in `.env.example`.
+- Cleanup: dotfiles that were uploaded as `download`, `download (1)`, `env.example`; twelve duplicate files in `lib/search/`; test files in `api/` and `public/`. See `docs/VOICE-AND-GROQ-4.9.0.md` section 3.
+- Not verified live: Groq limits/models, real-device voices.
+
 ## 4.8.0 — full check-up: answer shapes, open-concept crawl, research-methods library, supplementary RRL
 - New `lib/pipeline/question-shape.mjs`: detects the form of a question (list, examples, comparison, pros/cons, scenario, timeline, steps, yes/no, true/false, multiple choice, quantity, summary, additional details, opinion, synthesis, instrument, WH forms; English/Filipino/Taglish) plus secondary requests (table, examples, RRL, details). `prepare()` now returns `shape`; `/api/ask` returns `shape`.
 - New `lib/pipeline/shape-composer.mjs`: extractive, cited composition per shape without AI (every sentence copied from a source; no automatic yes/no verdict). `composeSynthesis` builds a literature matrix, shared concepts, qualifications and APA references from open-access abstracts.

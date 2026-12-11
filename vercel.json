@@ -19,6 +19,10 @@
       "destination": "/api/gateway?__p=visual-admin"
     },
     {
+      "source": "/api/ai-usage",
+      "destination": "/api/gateway?__p=ai-usage"
+    },
+    {
       "source": "/api/:first/:rest*",
       "destination": "/api/gateway?__p=:first/:rest*"
     }
@@ -69,7 +73,7 @@
       ]
     },
     {
-      "source": "/((?!api/|requests-admin|visual-admin|writing).*)",
+      "source": "/((?!api/|requests-admin|visual-admin|ai-usage|writing).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -78,7 +82,7 @@
       ]
     },
     {
-      "source": "/(requests-admin|visual-admin)(\\.html)?",
+      "source": "/(requests-admin|visual-admin|ai-usage)(\\.html)?",
       "headers": [
         {
           "key": "Content-Security-Policy",

@@ -1,5 +1,8 @@
 # Test report
 
+## 11 Dec 2026 (4.9.0)
+`npm test`: 610/610 pass on top of `main` @ b031256 (NVIDIA provider tests included). New tests: scholi-voice (12, fake speech engine), groq-pool (17, fake Groq server), ai-fallback (6). No real device, browser or Groq call was used.
+
 ## 11 Dec 2026 (4.8.0)
 Command: `npm test` = `node --test "tests/*.test.mjs"` (Node 22). Baseline (`main` @ 9a92ea9) 571/571 pass; final 568/568 pass after merging onto it (14 duplicate files removed from `public/` and `api/`, 51 new tests in 5 files: question-shape, method-library, shape-composer, open-concept, answer-shapes). All mocked/fixture-based; **no live provider or crawler call was made**. Run `npm run verify:refs` and `node scripts/check-providers.mjs` online.
 

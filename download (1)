@@ -1,10 +1,7 @@
-node_modules/
-.vercel/
+node_modules
+*.zip
 .env
 .env.*
-.DS_Store
-*.zip
-
-/public/vendor/pdfjs/
-!.env.example
-!.env.example
+native-similarity/
+tests/
+*.test.mjs

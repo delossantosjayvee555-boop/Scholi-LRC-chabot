@@ -1,6 +1,6 @@
 {
   "name": "scholi-research-assistant",
-  "version": "4.8.0",
+  "version": "4.9.0",
   "private": true,
   "type": "module",
   "description": "Scholi SSAM Grade School Library Assistant - Vercel deployment bundle",
@@ -11,7 +11,8 @@
     "load-test": "node scripts/load-test.mjs",
     "check-providers": "node scripts/check-providers.mjs",
     "verify:refs": "node scripts/verify-curated-references.mjs",
-    "check:questions": "node scripts/question-battery.mjs"
+    "check:questions": "node scripts/question-battery.mjs",
+    "check:groq": "node scripts/check-groq.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "5.4.624"
