@@ -1,0 +1,7 @@
+node_modules
+*.zip
+.env
+.env.*
+native-similarity/
+tests/
+*.test.mjs
