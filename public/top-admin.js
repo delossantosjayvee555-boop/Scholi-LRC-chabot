@@ -1,4 +1,4 @@
-import { importedBooks, ranked, gradeOrder, normalizeGrade, parseBorrowTable, cleanBoard, newBookId, titleKey, MAX_BOOKS } from '/top-core.mjs';
+import { gradeHighlights, importedBooks, ranked, gradeOrder, normalizeGrade, parseBorrowTable, cleanBoard, newBookId, titleKey, MAX_BOOKS } from '/top-core.mjs?v=film1';
 import { linesFrom, titleCandidates, mergeCandidates, pickCatalogMatch, searchQueryFor, similarity } from '/top-title.mjs';
 
 const $ = (i) => document.getElementById(i);
@@ -27,7 +27,7 @@ $('go').onclick = enter; $('pin').addEventListener('keydown', (e) => { if (e.key
 /* ---------- settings and borrowers ---------- */
 function fillAll() {
   const s = board.settings;
-  publishedIds=new Set(s.showBooks?board.books.filter(b=>b.borrowed>0).map(b=>b.id):[]); $('names').value = s.names; $('perGrade').value = s.perGrade; $('period').value = s.period; $('showBorrowers').checked = s.showBorrowers; $('showBooks').checked = s.showBooks;
+  publishedIds=new Set(s.showBooks?board.books.filter(b=>b.borrowed>0).map(b=>b.id):[]); $('names').value = s.names; $('period').value = s.period; $('showBorrowers').checked = s.showBorrowers; $('showBooks').checked = s.showBooks;
   drawRows(); drawSlots();
 }
 function filters(id,values,label){
@@ -39,18 +39,18 @@ function filters(id,values,label){
 }
 function chart(id,rows,isBook){
   const box=$(id), key=isBook?'borrowed':'count', name=isBook?'title':'name';
-  const sorted=ranked(rows.sort((a,b)=>b[key]-a[key]||a[name].localeCompare(b[name])),key);
-  const view=sorted.slice(0,isBook||!$('rankGrade').value?10:Number($('perGrade').value)||5);
+  const view=isBook ? ranked(rows.sort((a,b)=>b.borrowed-a.borrowed||a.title.localeCompare(b.title)),'borrowed').slice(0,10) : rows;
+  const max=Math.max(1,...view.map(r=>r[key]));
   box.replaceChildren(el('p','summary',rows.length?
     'Showing '+view.length+' of '+rows.length+' · '+rows.reduce((n,r)=>n+r[key],0).toLocaleString()+' loans in selection':
     isBook?'Add a title and a positive loan count to see rankings.':'Add students with a grade and loan count to see rankings.'));
   if(!rows.length)return;
   const table=el('table'), head=table.createTHead().insertRow(), body=table.createTBody();
-  table.setAttribute('aria-label',isBook?'Ranked books':'Ranked readers');
-  for(const label of ['Rank',isBook?'Title':'Borrower','Loans'])head.append(el('th','',label));
+  table.setAttribute('aria-label',isBook?'Ranked books':'Top borrower by grade');
+  for(const label of [isBook?'Rank':'Grade',isBook?'Title':'Borrower','Loans'])head.append(el('th','',label));
   for(const r of view){
     const tr=body.insertRow(), label=el('strong','',r[name]);
-    tr.insertCell().textContent=r.rank;
+    tr.insertCell().textContent=isBook?r.rank:r.grade;
     const td=tr.insertCell();
     if(isBook){
 
@@ -59,9 +59,9 @@ function chart(id,rows,isBook){
       const edit=el('a','jump',r.title);edit.href='#book-'+r.id;
       label.replaceChildren(edit);
     }
-    td.append(label,el('small','',isBook?r.category||'Uncategorized':[r.grade,r.section].filter(Boolean).join(' · ')));
+    td.append(label,el('small','',isBook?r.category||'Uncategorized':r.section));
     const track=el('div','track'),bar=el('i');
-    track.setAttribute('aria-hidden','true'); bar.style.width=(100*r[key]/sorted[0][key])+'%';
+    track.setAttribute('aria-hidden','true'); bar.style.width=(100*r[key]/max)+'%';
     track.append(bar); td.append(track);
     tr.insertCell().textContent=r[key].toLocaleString();
   }
@@ -71,14 +71,14 @@ function preview(){
   const {borrowers,books}=cleanBoard(board);
   const levels=borrowers.map(b=>b.grade).sort((a,b)=>gradeOrder(a)-gradeOrder(b)||a.localeCompare(b));
   const grade=filters('rankGrade',levels,'All grades');
-  const group=borrowers.filter(b=>!grade||b.grade===grade);
+  const group=gradeHighlights(borrowers).filter(b=>!grade||b.grade===grade);
   const section=filters('rankSection',group.map(b=>b.section).sort(),'All sections');
   const category=filters('rankCategory',books.map(b=>b.category||'Uncategorized').sort(),'All collections');
   $('dashPeriod').textContent=$('period').value;
   chart('rankReaders',group.filter(b=>!section||b.section===section),false);
   chart('rankTitles',books.filter(b=>b.borrowed>0&&(!category||(b.category||'Uncategorized')===category)),true);
 }
-for(const id of ['rankGrade','rankSection','rankCategory','perGrade','period'])$(id).addEventListener('input',preview);
+for(const id of ['rankGrade','rankSection','rankCategory','period'])$(id).addEventListener('input',preview);
 $('rowOrder').onchange=drawRows;
 $('rowSearch').oninput=drawRows;
 function sortRows(){
@@ -311,7 +311,7 @@ function slotEl(book, i) {
 $('save').onclick = async () => {
   const btn = $('save'); btn.disabled = true; $('app').inert=true; say('saveMsg', 'Saving…');
   try {
-    board.settings = { names: $('names').value, perGrade: Number($('perGrade').value), period: $('period').value, showBorrowers: $('showBorrowers').checked, showBooks: $('showBooks').checked };
+    board.settings = { names: $('names').value, perGrade: 1, period: $('period').value, showBorrowers: $('showBorrowers').checked, showBooks: $('showBooks').checked };
     const clean = cleanBoard(board);
     if(clean.borrowers.length!==board.borrowers.length||board.borrowers.some(b=>!Number.isInteger(b.count)||b.count>9999))throw Error('Check borrower names, grades and whole loan counts (1–9,999). Maximum 600 students.');
     if(clean.books.length!==board.books.length||board.books.some(b=>!Number.isInteger(b.borrowed)||b.borrowed<0||b.borrowed>99999))throw Error('Each book needs a title and a whole loan count (0–99,999). Remove any unused slots.');

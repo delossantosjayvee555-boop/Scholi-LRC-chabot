@@ -35,7 +35,7 @@ test('pasted tables: count rows and per-loan rows', () => {
   assert.equal(b.books[0].count, 2);
 });
 
-test('public board ranks per grade, shares ties, masks names', () => {
+test('public board selects one reader per grade, resolves ties, masks names', () => {
   const board = { settings: { names: 'initial', perGrade: 3 }, borrowers: [
     { name: 'Maria Dela Cruz', grade: '7', section: 'A', count: 30 }, { name: 'Juan Reyes', grade: '7', section: 'A', count: 20 },
     { name: 'Pedro Santos', grade: '7', section: 'B', count: 20 }, { name: 'Ana Lim', grade: '8', section: 'C', count: 5 }],
@@ -43,7 +43,9 @@ test('public board ranks per grade, shares ties, masks names', () => {
   const p = publicBoard(board);
   assert.deepEqual(p.grades.map((g) => g.grade), ['Grade 7', 'Grade 8']);
   const g7 = p.grades[0].borrowers;
-  assert.deepEqual(g7.map((r) => r.rank), [1, 2, 2]);
+  assert.deepEqual(g7,[{name:'Maria Dela C.',section:'A',count:30}]);
+  board.borrowers[1].count=30;
+  assert.equal(publicBoard(board).grades[0].borrowers[0].name,'Juan R.');
   assert.ok(g7.every((r) => /\.$/.test(r.name)), 'surnames are initials');
   assert.equal(p.books[0].title, 'High');
   assert.ok(!JSON.stringify(p).includes('Dela Cruz'));

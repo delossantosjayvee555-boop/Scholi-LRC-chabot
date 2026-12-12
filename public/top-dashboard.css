@@ -23,7 +23,7 @@ h3{margin:0;font-size:16px;color:#123664}
 .track{margin:6px 4px 1px 0;background:#e8eff6;border-radius:3px}
 .track i{display:block;height:8px;background:linear-gradient(#17a59e,#06726e);border-radius:2px;box-shadow:1px 2px #005653;transform-origin:left}
 #rankTitles .track i{background:linear-gradient(#427bd6,#2254a7);box-shadow:1px 2px #123b79}
-.dash-grid tr:first-child td:first-child{font-weight:bold;color:#8f5603}
+#rankTitles tr:first-child td:first-child{font-weight:bold;color:#8f5603}
 @media(prefers-reduced-motion:no-preference){.track i{animation:grow .42s ease-out}@keyframes grow{from{transform:scaleX(0)}}}
 .dash-grid .summary{color:#3d5674;font-size:13px;min-height:20px}
 .tw th{position:sticky;top:0;background:#e9f1fa;color:#17375d;padding:10px 6px;z-index:1}
@@ -61,3 +61,5 @@ button,.row>button,.chip{max-width:100%;white-space:normal;overflow-wrap:anywher
 #replayGlass:hover,#replayGlass:focus-visible{background:#24547b;color:#fff0bb}
 .ranking-glass{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;z-index:2;pointer-events:none}
 @media(prefers-reduced-motion:reduce),print{.ranking-glass,#replayGlass{display:none}}
+
+#rankReaders th:first-child{width:26%} #rankReaders td:first-child{overflow-wrap:anywhere;color:#076761;font-weight:700}

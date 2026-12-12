@@ -164,3 +164,47 @@ html.nx-night .tb-feature-info .rk{color:#ffd966}
 .tb-row[data-r="1"] .tb-prism::before{background:#ffeb97}
 .tb-row[data-r="1"] .tb-prism::after{background:#955300}
 @media(prefers-reduced-motion:reduce){.tb-prism{animation:none}}
+
+/* Published highlights */
+@media(min-width:1100px){
+ body:not(.chatting) main#main:has(#readerFilm:not([hidden])){grid-template-columns:clamp(205px,15vw,290px) minmax(0,780px) clamp(325px,30vw,580px)}
+}
+@media(min-width:900px) and (max-width:1099px){
+ body:not(.chatting) main#main:has(#readerFilm:not([hidden])){grid-template-columns:minmax(0,1fr) 35vw}
+}
+#readerFilm[hidden],#readerFilm [hidden]{display:none!important}
+#readerFilm{grid-column:1/-1;flex:none;position:relative;isolation:isolate;overflow:hidden;text-align:center;border:1px solid #edce83;border-radius:20px;background:#081529;color:white;container-type:inline-size;box-shadow:0 15px 30px #02081844}
+.reel-slide{padding:24px 14px 14px;background:radial-gradient(ellipse at 50% 44%,#167974,#0b3446 46%,#081529 78%);animation:reelIn .9s ease-out}
+.reel-slide.volume{background:radial-gradient(ellipse at 50% 44%,#734b92,#283069 46%,#081529 78%)}
+#readerFilm h3{color:#ffe4a2;font:600 clamp(21px,6.7cqw,38px)/1.15 Georgia,serif;margin:0}
+.reel-meta,.reel-copy span{font-size:clamp(14px,4cqw,20px);color:#cde4ee;overflow-wrap:anywhere}
+.reel-meta{margin-top:6px}
+.reel-art{position:relative;display:grid;place-items:center;perspective:950px;height:clamp(230px,69cqw,365px)}
+.reel-art:before,.reel-art:after{content:"";position:absolute;width:62%;aspect-ratio:1;max-width:320px;border-radius:50%;border:1px solid #ffe4a255;box-shadow:0 0 35px #88ffff26,inset 0 0 35px #ffffff20;animation:reelOrbit 10s linear infinite}
+.reel-art:after{animation-delay:-3s;animation-direction:reverse}
+.reel-art .bk,.reel-medal{--w:clamp(113px,34cqw,183px);animation:reelTurn 5s ease-in-out infinite alternate}
+.reel-medal{width:calc(var(--w)*1.4);aspect-ratio:1;border-radius:50%;display:grid;align-content:center;background:linear-gradient(130deg,#ae681a,#fff1b3 32%,#f7bf52 70%,#fff2ae);color:#542c10;box-shadow:inset 0 0 0 5px #ffdf80,inset 0 0 0 7px #b87825,0 1px #955813,1px 3px #d59532,3px 7px #935310,0 25px 34px #020b2255}
+.reel-medal b{font:700 clamp(44px,13cqw,78px)/1.15 Georgia,serif}
+.reel-medal small,.reel-copy small{font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+.reel-copy{display:grid;gap:5px;overflow-wrap:anywhere;animation:reelIn 1.2s ease-out}
+.reel-copy small,.reel-copy b{color:#ffe09a}
+.reel-copy strong{font:700 clamp(27px,8cqw,54px)/1.08 Georgia,serif;color:white}
+#readerFilm button{border:1px solid #ffffff45;border-radius:30px;background:#132b46;color:white;font:600 14px system-ui;padding:8px 11px;cursor:pointer;min-width:36px}
+#readerFilm button:hover,#readerFilm button[aria-pressed=true]{background:#ffdf92;color:#19263b}
+.reel-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:14px 8px}
+#readerFilm .reel-post{background:#fff1c5;color:#142947}
+.reel-dialog{padding:0;border:none;background:transparent;width:min(1100px,96vw);max-height:95dvh;border-radius:20px}
+.reel-dialog::backdrop{background:#030d21eb}
+@container(min-width:680px){
+ .reel-slide{display:grid;grid-template-columns:45% 55%;align-items:center;padding:5cqw}
+ .reel-slide h3,.reel-meta{grid-column:1/-1}
+ .reel-art{height:410px}
+}
+@keyframes reelTurn{from{transform:translateY(7px) rotateY(-32deg) rotateX(8deg)}to{transform:translateY(-9px) rotateY(23deg) rotateX(-6deg)}}
+@keyframes reelOrbit{from{transform:rotateZ(0deg) rotateX(63deg) scale(1.27)}to{transform:rotateZ(360deg) rotateX(63deg) scale(1.27)}}
+@keyframes reelIn{from{opacity:0;transform:perspective(900px) translateZ(-100px) translateY(12px)}}
+#readerFilm.reel-stop *,#readerFilm.reel-stop *::before,#readerFilm.reel-stop *::after{animation-play-state:paused!important}
+#readerFilm.reel-stop .reel-slide,#readerFilm.reel-stop .reel-copy{animation:none}
+@media(prefers-reduced-motion:reduce){#readerFilm *,#readerFilm *::before,#readerFilm *::after{animation:none!important}}
+.reel-copy{min-height:140px;align-content:center}
+#readerFilm .reel-controls button{padding:8px;font-family:system-ui}
