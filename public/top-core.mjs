@@ -77,13 +77,13 @@ export function cleanBoard(raw = {}) {
     let id = BOOK_ID.test(String(b?.id)) && !seen.has(b.id) ? b.id : newBookId();
     while (seen.has(id)) id = newBookId();
     seen.add(id);
-    return { id, title: tidy(b?.title, 140), author: tidy(b?.author, 100), callNumber: tidy(b?.callNumber, 40), blurb: tidy(b?.blurb, 360), borrowed: int(b?.borrowed, 0, 99999), cover: int(b?.cover, 0, Number.MAX_SAFE_INTEGER) };
+    return { id, title: tidy(b?.title, 140), author: tidy(b?.author, 100), callNumber: tidy(b?.callNumber, 40), category: tidy(b?.category, 60), publisher: tidy(b?.publisher, 100), year: tidy(b?.year, 12), isbn: tidy(b?.isbn, 32), blurb: tidy(b?.blurb, 360), borrowed: int(b?.borrowed, 0, 99999), cover: int(b?.cover, 0, Number.MAX_SAFE_INTEGER) };
   }).filter((b) => b.title);
   return { version: 1, updated: raw.updated || '', settings: cleanSettings(raw.settings), borrowers, books };
 }
 
 /** Standard competition ranking: equal counts share a rank (1, 1, 3). */
-function ranked(rows, key) {
+export function ranked(rows, key) {
   let rank = 0, prev = null;
   return rows.map((r, i) => { if (r[key] !== prev) { rank = i + 1; prev = r[key]; } return { ...r, rank }; });
 }
@@ -98,7 +98,7 @@ export function publicBoard(board, coverUrl = (b) => (b.cover ? `/api/top/cover?
     return { grade, borrowers: ranked(rows, 'count').map((r) => ({ rank: r.rank, name: maskName(r.name, s.names), section: r.section, count: r.count })) };
   });
   const books = ranked([...b.books].filter((x) => x.borrowed > 0).sort((x, y) => y.borrowed - x.borrowed || x.title.localeCompare(y.title)), 'borrowed')
-    .map((x) => ({ id: x.id, rank: x.rank, title: x.title, author: x.author, callNumber: x.callNumber, blurb: x.blurb, borrowed: x.borrowed, cover: coverUrl(x) }));
+    .map((x) => ({ id: x.id, rank: x.rank, title: x.title, author: x.author, callNumber: x.callNumber, category:x.category, publisher:x.publisher, year:x.year, isbn:x.isbn, blurb: x.blurb, borrowed: x.borrowed, cover: coverUrl(x) }));
   return { ok: true, updated: b.updated, period: s.period, show: { borrowers: s.showBorrowers && grades.length > 0, books: s.showBooks && books.length > 0 }, grades: s.showBorrowers ? grades : [], books: s.showBooks ? books : [] };
 }
 
@@ -147,6 +147,7 @@ export function parseBorrowTable(text) {
   for (const r of body) {
     const n = iC >= 0 ? Number(String(r[iC] ?? '').trim()) : 1;
     const add = Number.isFinite(n) && n > 0 ? Math.floor(n) : (iC >= 0 ? 0 : 1);
+    if (iC >= 0 && (!Number.isInteger(n) || n < 1)) { skipped++; continue; }
     if (iT >= 0 && tidy(r[iT])) { const k = titleKey(r[iT]); if (k) { const cur = books.get(k) || { title: tidy(r[iT], 140), count: 0 }; cur.count += add || 1; books.set(k, cur); } }
     if (iN < 0) continue;
     const name = normalizeName(r[iN]), grade = normalizeGrade(iG >= 0 ? r[iG] : ''), section = tidy(iS >= 0 ? r[iS] : '', 30);
@@ -156,4 +157,10 @@ export function parseBorrowTable(text) {
   }
   const borrowers = [...people.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   return { borrowers, books: [...books.values()].sort((a, b) => b.count - a.count), rows: body.length, skipped, columns: map.filter(Boolean) };
+}
+
+export function importedBooks(previous, totals) {
+  const saved=new Map(previous.filter(b=>b.title).map(b=>[titleKey(b.title),b]));
+  return [...totals].sort((a,b)=>b.count-a.count||a.title.localeCompare(b.title)).slice(0,MAX_BOOKS)
+    .map(({title,count})=>({...saved.get(titleKey(title)),title,borrowed:count}));
 }
