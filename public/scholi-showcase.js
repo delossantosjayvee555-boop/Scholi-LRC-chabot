@@ -1,8 +1,9 @@
 /* ScholiNexus showcase: a silent, looping motion graphic with changing scenes. No network, no dependencies. */
 (function () {
   'use strict';
-  const cv = document.getElementById('showCv'); if (!cv) return;
-  const g = cv.getContext('2d'), cap = document.getElementById('showCap'), btn = document.getElementById('showPause');
+  // Share the original scene renderer with the optional highlights backdrop.
+  function renderer(cv, cap) {
+  const g = cv.getContext('2d');
   const DUR = 7000, FADE = 900, TAU = Math.PI * 2, GOLD = '#d4af37', CYAN = '#38bdf8', PINK = '#ff4fa3', VIOLET = '#8b5cf6';
   const COL = [GOLD, CYAN, PINK, VIOLET, '#fff'];
   const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -113,13 +114,36 @@
     if (into > DUR - FADE) { /* soft dip between scenes: no flashing */ g.globalAlpha = (into - DUR + FADE) / FADE; g.fillStyle = '#070b18'; g.fillRect(0, 0, W, H); }
     else if (into < FADE && clock > DUR) { g.globalAlpha = 1 - into / FADE; g.fillStyle = '#070b18'; g.fillRect(0, 0, W, H); }
     g.globalAlpha = .12; g.fillStyle = '#000'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1); g.globalAlpha = 1; /* retro scan lines */
-    if (n !== shown) { shown = n; cap.innerHTML = '<b>' + SCENES[n][0] + '</b><span>' + SCENES[n][1] + '</span>'; }
+    if (cap && n !== shown) { shown = n; cap.innerHTML = '<b>' + SCENES[n][0] + '</b><span>' + SCENES[n][1] + '</span>'; }
   }
+  return {frame, advance(ms){ clock += ms; frame(); }, get paused(){return paused;}};
+  }
+  window.createHighlightBackdrop = canvas => {
+    const scene = renderer(canvas);
+    let raf=0, last=0;
+    function tick(now){
+      if(!last || now-last>=50){
+        scene.advance(last ? Math.min(100,now-last) : 0);
+        last=now;
+      }
+      raf=requestAnimationFrame(tick);
+    }
+    return running=>{
+      if(running && !raf) raf=requestAnimationFrame(tick);
+      if(!running && raf){cancelAnimationFrame(raf); raf=last=0;}
+    };
+  };
+  const cv=document.getElementById('showCv');
+  if(!cv) return;
+  const btn=document.getElementById('showPause');
+  const scene=renderer(cv,document.getElementById('showCap'));
+  const {frame}=scene;
+  let paused=scene.paused, last=0;
   let raf = 0, visible = true;
   const active = () => !paused && visible && !document.hidden && !document.body.classList.contains('chatting');
   function loop(ts) {
     raf = 0; if (!active()) return;
-    if (!last || ts - last >= (document.documentElement.classList.contains('lite') ? 100 : 50)) { clock += last ? Math.min(100, ts - last) : 0; last = ts; frame(); }
+    if (!last || ts - last >= (document.documentElement.classList.contains('lite') ? 100 : 50)) { scene.advance(last ? Math.min(100, ts - last) : 0); last = ts; }
     raf = requestAnimationFrame(loop);
   }
   function sync() { if (active()) { if (!raf) { last = 0; raf = requestAnimationFrame(loop); } } else { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; } }

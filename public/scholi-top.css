@@ -208,3 +208,7 @@ html.nx-night .tb-feature-info .rk{color:#ffd966}
 @media(prefers-reduced-motion:reduce){#readerFilm *,#readerFilm *::before,#readerFilm *::after{animation:none!important}}
 .reel-copy{min-height:140px;align-content:center}
 #readerFilm .reel-controls button{padding:8px;font-family:system-ui}
+#readerFilm .reel-backdrop{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#readerFilm.reel-cinema .reel-slide{background:linear-gradient(#081529ed,rgba(8,21,41,.22) 33%,rgba(8,21,41,.22) 52%,#081529eb 75%)}
+#readerFilm.reel-cinema .reel-copy{color:white;text-shadow:0 2px 5px #030918,0 0 15px #030918}
+#readerFilm.reel-cinema .reel-controls{background:#081529ee}
