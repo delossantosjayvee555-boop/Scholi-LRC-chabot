@@ -1,0 +1,106 @@
+diff --git a/api/gateway.mjs b/api/gateway.mjs
+index 6d51dca..17936fd 100644
+--- a/api/gateway.mjs
++++ b/api/gateway.mjs
+@@ -19,6 +19,7 @@ import {teacherWorkspace} from '../lib/teacher-workspace.mjs';
+ import {filipiniana,synthesis as rtkSynthesis,outline as rtkOutline} from '../lib/research/rtk-api.mjs';
+ import {GET as lookup} from '../lib/lookup.mjs';
+ import {capabilities as nexusCapabilities} from '../lib/search/engine.mjs';
++import {top} from '../lib/top/handler.mjs';
+ export const config = { maxDuration: 60 };
+ 
+ export function restore(request) {
+@@ -51,6 +52,7 @@ const run = (method) => async (request) => {
+  if(p==='/api/research/native-similarity')return nativeSimilarity(r);
+  if(p==='/api/supabase/health')return supabaseHealth(r);
+  if(p==='/api/visuals')return adapt(r,visuals);
++ if(p.startsWith('/api/top/'))return top(r);
+  if(p==='/api/images')return adapt(r,images);
+  if(p==='/api/visual-admin')return adapt(r,visualAdmin);
+  return main[method](r);
+diff --git a/public/index.html b/public/index.html
+index 8c6e65a..70325ce 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -330,15 +330,15 @@ body.chatting #hero{max-height:0}
+     </div>
+   </div>
+ 
+-  <aside class="side right" aria-label="Showcase, research tip and announcements">
++  <aside class="side right" aria-label="Showcase, top borrowers and top 10 books">
+     <section class="show" aria-label="ScholiNexus showcase">
+       <canvas id="showCv" aria-hidden="true"></canvas>
+       <div id="showCap" class="show-cap"></div>
+       <button type="button" id="showPause">❚❚</button>
+       <a class="show-film" href="/film.html">Full film ↗</a>
+     </section>
+-    <section class="panel-card tip-card fx-card"><h3><i aria-hidden="true">🔬</i> Research tip</h3><p id="tipText">Put quotation marks around a phrase to search for those exact words together.</p><button type="button" class="textbtn" id="tipNext">Next tip →</button></section>
+-    <section class="panel-card ann-card fx-card" aria-labelledby="annHead"><div class="ann-head"><h3 id="annHead"><i aria-hidden="true">📣</i> Institutional announcements</h3><button type="button" class="textbtn" id="annManage" title="Librarian PIN required">Manage</button></div><div id="annList" aria-live="polite"><p class="ann-none">No announcements right now.</p></div></section>
++    <section class="panel-card tb-card fx-card" id="tbBorrowers" aria-labelledby="tbBorH"><h3 id="tbBorH"><i aria-hidden="true">🏆</i> Top borrowers</h3><p class="tb-empty">Loading our top readers…</p></section>
++    <section class="panel-card tb-card fx-card" id="tbBooks" aria-labelledby="tbBookH"><h3 id="tbBookH"><i aria-hidden="true">📚</i> Top 10 books</h3><p class="tb-empty">Loading the most borrowed books…</p></section>
+   </aside>
+ </main>
+ 
+@@ -396,7 +396,7 @@ body.chatting #hero{max-height:0}
+ <script src="/scholi-learning.js"></script>
+ <script src="/scholi-response.js"></script>
+ <link rel="stylesheet" href="/scholi-learning.css">
+-<link rel="stylesheet" href="/scholi-layout.css"><link rel="stylesheet" href="/scholi-effects.css"><link rel="stylesheet" href="/scholi-mobile.css">
++<link rel="stylesheet" href="/scholi-layout.css"><link rel="stylesheet" href="/scholi-effects.css"><link rel="stylesheet" href="/scholi-mobile.css"><link rel="stylesheet" href="/scholi-top.css">
+ <script>
+ "use strict";
+ const $ = (id) => document.getElementById(id);
+@@ -1059,21 +1059,25 @@ function deepLink() {
+     const list = (CFG.announcements || []).filter((n) => (!n.from || n.from <= today) && (!n.until || n.until >= today));
+     const link = (t) => esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;!?)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+     const nice = (d) => new Date(d + "T00:00:00+08:00").toLocaleDateString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric" });
++    if (!$("annList")) return;
+     $("annList").innerHTML = list.length ? list.map((n) => '<article><p>' + link(n.text) + "</p>" + (n.until ? "<small>Until " + esc(nice(n.until)) + "</small>" : "") + "</article>").join("") : '<p class="ann-none">No announcements right now.</p>';
+   }
+-  $("annManage").onclick = () => $("admOpen").click();
++  if ($("annManage")) $("annManage").onclick = () => $("admOpen").click();
+   const prev = window.drawBanners;
+   if (typeof prev === "function") window.drawBanners = function () { prev.apply(this, arguments); fillInfo(); fillAnnouncements(); };
+   fillInfo(); fillAnnouncements(); setTimeout(() => { fillInfo(); fillAnnouncements(); }, 1500);
+   const TIPS = ["Put quotation marks around a phrase to search for those exact words together.", "Combine keywords with AND, OR and NOT to narrow or widen your results.", "Check a source with CRAAP: Currency, Relevance, Authority, Accuracy and Purpose.", "Write down the author, year, title and link while you read, so citing is easy later.", "A paraphrase still needs a citation, because the idea is not yours.", "Read the abstract first to decide whether an article is worth reading in full.", "A good article's reference list can lead you to more sources on your topic.", "In APA 7 style, in-text citations show the author's surname and the year.", "If an article has a DOI, include it in your reference.", "Too many results? Add a place, a year or a group of people to your search."];
+   let tip = Math.floor((Date.now() + 8 * 36e5) / 864e5) % TIPS.length;
+-  const showTip = () => { $("tipText").textContent = TIPS[tip]; replay($("tipText")); };
+-  $("tipNext").onclick = () => { tip = (tip + 1) % TIPS.length; showTip(); };
+-  showTip(); setInterval(() => { if (!document.hidden && !document.querySelector(".tip-card:hover,.tip-card:focus-within")) $("tipNext").onclick(); }, 30000);
++  /* The research tip card was replaced by Top borrowers / Top 10 books (scholi-top.js); this only runs if a page still has the old card. */
++  if ($("tipText") && $("tipNext")) {
++    const showTip = () => { $("tipText").textContent = TIPS[tip]; replay($("tipText")); };
++    $("tipNext").onclick = () => { tip = (tip + 1) % TIPS.length; showTip(); };
++    showTip(); setInterval(() => { if (!document.hidden && !document.querySelector(".tip-card:hover,.tip-card:focus-within")) $("tipNext").onclick(); }, 30000);
++  }
+ })();
+ </script>
+ <script>if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelectorAll("#owl animate, #owl animateTransform").forEach((a) => a.remove());</script>
+-<script src="/scholi-showcase.js"></script><script src="/scholi-quote.js" defer></script><script src="/scholi-home.js"></script><script src="/scholi-mobile.js" defer></script>
++<script src="/scholi-showcase.js"></script><script src="/scholi-top.js" defer></script><script src="/scholi-quote.js" defer></script><script src="/scholi-home.js"></script><script src="/scholi-mobile.js" defer></script>
+ <script src="/scholi-dialog.js" defer></script>
+ </body>
+ </html>
+\ No newline at end of file
+diff --git a/vercel.json b/vercel.json
+index 5d86ebc..b8202ea 100644
+--- a/vercel.json
++++ b/vercel.json
+@@ -69,7 +69,7 @@
+       ]
+     },
+     {
+-      "source": "/((?!api/|requests-admin|visual-admin|writing).*)",
++      "source": "/((?!api/|requests-admin|visual-admin|top-admin|writing).*)",
+       "headers": [
+         {
+           "key": "Content-Security-Policy",
+@@ -78,7 +78,7 @@
+       ]
+     },
+     {
+-      "source": "/(requests-admin|visual-admin)(\\.html)?",
++      "source": "/(requests-admin|visual-admin|top-admin)(\\.html)?",
+       "headers": [
+         {
+           "key": "Content-Security-Policy",
