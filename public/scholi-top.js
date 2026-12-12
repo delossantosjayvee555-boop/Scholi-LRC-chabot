@@ -114,7 +114,7 @@
     function show(i, animate) {
       featIdx = i; const b = books[i];
       sway.textContent = ''; sway.appendChild(bookEl(b));
-      info.replaceChildren(el('span', 'rk', 'Number ' + b.rank), el('b', '', b.title), el('span', '', b.author || 'Most borrowed book'), el('em', '', 'Borrowed ' + nf.format(b.borrowed) + (b.borrowed === 1 ? ' time' : ' times')));
+      info.replaceChildren(el('span', 'rk', 'Number ' + b.rank), el('b', '', b.title), el('span', '', [b.author,b.category].filter(Boolean).join(' · ') || 'Most borrowed book'), el('em', '', 'Borrowed ' + nf.format(b.borrowed) + (b.borrowed === 1 ? ' time' : ' times')));
       info.style.animation = 'none'; void info.offsetWidth; info.style.animation = '';
       rail.querySelectorAll('.tb-thumb').forEach((t, k) => t.setAttribute('aria-current', k === i ? 'true' : 'false'));
       stage.setAttribute('aria-label', 'Open the page for number ' + b.rank + ': ' + b.title);
@@ -204,6 +204,8 @@
       const stats = el('ul', 'tbl-stats'); const li1 = el('li'); const num = el('b', '', '0'); li1.append(num, el('span', '', 'times borrowed')); stats.appendChild(li1);
       if (b.callNumber) { const li2 = el('li'); li2.append(el('b', '', b.callNumber), el('span', '', 'call number')); stats.appendChild(li2); }
       const parts = [kick, title]; if (b.author) parts.push(author); parts.push(stats);
+      const edition=[b.category,b.publisher,b.year,b.isbn && 'ISBN '+b.isbn].filter(Boolean);
+      if(edition.length)parts.push(el('p','tbl-blurb',edition.join(' · ')));
       if (b.blurb) parts.push(el('p', 'tbl-blurb', b.blurb));
       const act = el('div', 'tbl-act'); const find = el('button', 'tbl-btn', '🔎 Find it in the catalog'); find.type = 'button'; find.addEventListener('click', () => findInCatalog(b));
       const share = el('button', 'tbl-btn g', '🔗 Copy link'); share.type = 'button'; share.addEventListener('click', () => copyLink(b, share));
