@@ -13,7 +13,7 @@ export const termOf = (v) => ([1, 2, 3].includes(Number(v)) ? Number(v) : 1);
 export function cleanFilm(x = {}) {
   return {
     effect: EFFECTS.includes(x.effect) ? x.effect : 'flip',
-    readers: list(x.readers, 14).map((r) => ({ grade: normalizeGrade(r?.grade), name: tidy(r?.name, 60), count: count(r?.count), image: img(r?.image) }))
+    readers: list(x.readers, 14).map((r) => ({ grade: normalizeGrade(r?.grade), name: tidy(r?.name, 60), count: count(r?.count) })) /* student photos are never stored on the server */
       .filter((r) => r.grade && r.name).sort((a, b) => gradeOrder(a.grade) - gradeOrder(b.grade)),
     books: list(x.books, 10).map((b) => ({ title: tidy(b?.title, 140), count: count(b?.count), image: img(b?.image) }))
       .filter((b) => b.title).sort((a, b) => b.count - a.count),
