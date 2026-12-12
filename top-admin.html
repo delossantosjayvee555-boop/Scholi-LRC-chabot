@@ -50,6 +50,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:4px 6px;b
       <select id="names"><option value="initial">First name and last initial (Maria D.) - recommended</option><option value="first">First name only (Maria)</option><option value="full">Full name (Maria Dela Cruz)</option></select>
       <div class="hint">Hidden names are removed on the server, not just on screen.</div></div>
     <div><label for="period">Label (for example "School year 2026-2027")</label><input id="period" maxlength="60"></div></div>
+    <div class="two"><div><label for="term">Term</label><select id="term"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></div>
+    <div><label for="effect">3D animation</label><select id="effect"><option value="glass">Glass shatter</option><option value="silk">Silk page</option><option value="flashlight">Flashlight mode</option><option value="pour">Pour scroll</option><option value="ripple">Pond ripple</option><option value="trail">Photo trail</option><option value="sunset">Sunset scroll</option><option value="flip" selected>Book flip</option><option value="liquid">Liquid glass</option><option value="whirlpool">Whirlpool</option><option value="cube">Cube turn</option><option value="doors">Opening doors</option><option value="mix">All 12, one after another</option></select></div></div>
+    <div class="row"><button type="button" class="ghost" id="termKeep">Save list to this term</button><button type="button" class="ghost" id="termOpen">Open this term’s list</button></div>
+    <p class="msg" id="termMsg"></p>
+    <div id="fxPreview"></div>
     <label><input type="checkbox" id="showBorrowers" style="width:auto"> Show the Top borrowers slides</label>
     <label><input type="checkbox" id="showBooks" style="width:auto"> Show the Top 10 books slides</label>
   </div>
@@ -74,11 +79,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:4px 6px;b
     <div class="row" style="margin-top:10px"><button id="addSlot" class="ghost">+ Add a book (up to 10)</button></div>
   </div>
 
-  <div class="card" id="termFilm"></div>
-
   <div class="sticky"><button id="save" class="gold">Save and publish</button><span id="saveMsg" class="msg" role="status"></span><a href="/" target="_blank" rel="noopener">View the homepage ↗</a></div>
 </div>
 </main>
 <script type="module" src="/top-admin.js?v=film1"></script>
-<script src="/scholi-film.js"></script><script src="/top-film-admin.js"></script>
+<script src="/scholi-fx.js?v=2"></script>
 </body></html>
