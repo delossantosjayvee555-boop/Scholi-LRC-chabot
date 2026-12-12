@@ -32,7 +32,7 @@ Set these variables in the restricted task account environment. Never put secret
 
 - REPORT_URL points to the school's direct HTTPS CSV report, not the catalog homepage. REPORT_TOKEN supplies its Bearer credential.
 - DESTINY_CSV is the absolute path to the scheduled fallback export. The job rejects files older than 36 hours. Use the same date range and update time as the online report. For CSV alone, omit REPORT_URL and pass the file path as the first argument.
-- SCHOLI_ADMIN_PIN is the existing librarian PIN. Restrict access to the job account. The website needs persistent Upstash Redis or KV storage.
+- SCHOLI_SYNC_TOKEN is a dedicated random secret of at least 32 characters shared only by the local job and Vercel. Restrict access to the job account. The website needs persistent Upstash Redis or KV storage.
 
 Run `node scripts/sync-circulation.mjs` to validate the HTTPS report without sending data. For CSV alone run `node scripts/sync-circulation.mjs "C:\Library\loans.csv"`. Append `--sync` to update the site. For automatic operation use Windows Task Scheduler with a daily trigger after export, program node.exe and arguments `"C:\Scholi-LRC-chabot\scripts\sync-circulation.mjs" --sync` (adjust checkout path). On Linux an equivalent crontab entry with the variables supplied securely is
 
@@ -41,3 +41,13 @@ Run `node scripts/sync-circulation.mjs` to validate the HTTPS report without sen
 ```
 
 The job uses one source per run. An unavailable or invalid HTTPS report triggers the local fallback. Failed validation of both leaves the board unchanged. Check the job exit code and last successful timestamp. Only masked top ten borrowers per grade and ten title totals are sent. Each update replaces both lists. Matching titles retain cover and catalog details. A new board starts hidden. Review display settings at /top-admin.html and save and publish. Existing published boards update automatically on the next successful sync and homepage reload. Disable the scheduled task before editing rankings by hand.
+
+## Hosted daily job and secure checks
+
+Choose one scheduler. Use the school computer option above for a private network or when named loan rows must stay on school premises. The hosted option downloads the report into the Vercel function and stores only aggregated leaders and books. Use approved aliases in the name column. Confirm school authorization before enabling a hosted report. Avoid account IDs or other identifying fields.
+
+1. In Vercel project settings, set production environment variables. Use sensitive storage for secrets. Keep the existing ADMIN_PIN and HTTPS Redis settings. Set REPORT_URL to the direct HTTPS CSV endpoint without credentials in its URL. Set REPORT_TOKEN to its read-only bearer token. The HTTP catalog page is unsuitable for this.
+2. Set CRON_SECRET to a unique random secret, at least 32 characters, for example 32 random bytes encoded as hex. Keep it distinct from the report token, Redis token, PIN and local import key. Redeploy. Never send keys in chat.
+3. Open /top-admin.html with the librarian PIN. Choose “Check configuration and report access”. This reads and validates the report without publishing. Check storage, report and cron results. The local import key is optional for hosted jobs.
+4. After successful validation, set CIRCULATION_SYNC to on and redeploy. Check the production Cron Jobs panel for /api/top/cron at 10:00 UTC daily (6 PM Manila, within the hour on Hobby). Use Run once for an initial sync and check the dashboard for the result. The first import on a new board stays hidden pending review. Turn off CIRCULATION_SYNC and redeploy to pause hosted imports.
+5. For the local option leave hosted updates off. Set SCHOLI_SYNC_TOKEN on Vercel and the protected local task account to the same independent random value, at least 32 characters. Remove the old SCHOLI_ADMIN_PIN from the task. The job only needs import access. Redeploy after changing server secrets. The configuration check verifies the hosted report only. Test the local file with the dry run above.

@@ -1,3 +1,4 @@
+import './build-library.mjs';
 import './build-offline-lessons.mjs';
 /** Package the audited, pinned PDF.js assets on the same origin. No document leaves the browser. */
 import {mkdir,copyFile,cp} from 'node:fs/promises';

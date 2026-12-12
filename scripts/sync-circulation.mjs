@@ -1,28 +1,8 @@
 // Run on the library computer. Only aggregate totals leave this machine.
 import {readFile,stat} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
-import {splitDelimited, parseBorrowTable, maskName, MAX_BOOKS} from '../public/top-core.mjs';
-
-export function totals(csv) {
-  const [header,...rows] = splitDelimited(csv);
-  if (!rows.length || rows.length >= 19999 || csv.split('"').length % 2 === 0)
-    throw Error('Empty, incomplete or oversized export');
-  const fields = header.map(h => h.trim().toLowerCase());
-  const indices = ['name','grade','section','title'].map(k => fields.indexOf(k));
-  if (indices.includes(-1) || fields.length !== 4 ||
-      rows.some(row => row.length !== 4 || [0,1,3].some(i => !row[indices[i]].trim())))
-    throw Error('Expected name,grade,section,title and one complete row per checkout');
-  const {borrowers, books} = parseBorrowTable(csv);
-  for (const group of [borrowers,books])
-    if (group.reduce((n,r)=>n+r.count,0) !== rows.length) throw Error('Invalid loan data');
-  const grades = new Map();
-  const leaders = borrowers.filter(b => {
-    const n = (grades.get(b.grade) || 0) + 1;
-    grades.set(b.grade,n);
-    return n <= 10;
-  }).map(b => ({...b,name:maskName(b.name)}));
-  return {borrowers:leaders, books:books.slice(0,MAX_BOOKS)};
-}
+import {totals,download} from '../lib/top/report.mjs';
+export {totals};
 
 async function run() {
   const source = process.env.REPORT_URL || process.argv[2];
@@ -36,10 +16,7 @@ async function run() {
   if (/^https:/i.test(source)) {
     if (!process.env.REPORT_TOKEN) throw Error('Set REPORT_TOKEN in the protected job environment');
     try {
-      const headers = {authorization:'Bearer '+process.env.REPORT_TOKEN};
-      const res = await fetch(source,{headers,redirect:'error',signal:AbortSignal.timeout(30000)});
-      if (!res.ok) throw Error('Download failed');
-      snapshot = totals(await res.text());
+      snapshot = await download(source,process.env.REPORT_TOKEN);
     } catch {
       if (!process.env.DESTINY_CSV) throw Error('Report unavailable or invalid');
       console.warn('Using recent local Destiny export');
@@ -48,11 +25,11 @@ async function run() {
   } else snapshot = await local(source);
   console.log(snapshot.borrowers.length,'leaders and',snapshot.books.length,'titles');
   if (!process.argv.includes('--sync')) return;
-  const pin = process.env.SCHOLI_ADMIN_PIN;
-  if (!pin) throw Error('Set SCHOLI_ADMIN_PIN in the protected job environment');
-  const r = await fetch('https://scholi-nexus.vercel.app/api/top/admin',{
+  const pin = process.env.SCHOLI_SYNC_TOKEN;
+  if (!pin) throw Error('Set SCHOLI_SYNC_TOKEN in the protected job environment');
+  const r = await fetch('https://scholi-nexus.vercel.app/api/top/import',{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(30000),
-    headers:{'content-type':'application/json','x-admin-pin':pin},
+    headers:{'content-type':'application/json',authorization:'Bearer '+pin},
     body:JSON.stringify({action:'sync',...snapshot})});
   if (!r.ok) throw Error('Board update failed with HTTP '+r.status);
   const result = await r.json();
