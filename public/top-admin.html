@@ -33,6 +33,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:4px 6px;b
 
 <div id="app" hidden>
   <div id="persistWarn" class="warn" hidden><b>Heads up:</b> this site has no Redis storage connected (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Vercel). What you save now is kept in memory only and is lost when the server restarts.</div>
+  <div class="card"><h2>Circulation connection</h2><p class="hint">The hosted job is scheduled for the 6 PM hour in Manila. Check the report without publishing any changes. For security, credentials are managed outside this dashboard.</p><button id="checkSync" class="ghost">Check configuration and report access</button><ul id="syncStatus" aria-live="polite"></ul></div>
 
   <div class="card"><h2>1. Display</h2>
     <div class="two"><div><label for="names">How student names are shown to visitors</label>
@@ -63,5 +64,5 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:4px 6px;b
   <div class="sticky"><button id="save" class="gold">Save and publish</button><span id="saveMsg" class="msg" role="status"></span><a href="/" target="_blank" rel="noopener">View the homepage ↗</a></div>
 </div>
 </main>
-<script type="module" src="/top-admin.js"></script>
+<script type="module" src="/top-admin.js?v=sync2"></script>
 </body></html>

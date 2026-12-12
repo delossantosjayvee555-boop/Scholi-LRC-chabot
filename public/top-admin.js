@@ -196,3 +196,21 @@ $('save').onclick = async () => {
     say('saveMsg', failed ? `Saved, but ${failed} cover(s) did not upload. Press Save again.` : 'Saved. The homepage shows the new board within a minute.', failed ? 'bad' : 'ok');
   } catch (e) { say('saveMsg', e.message, 'bad'); } finally { btn.disabled = false; }
 };
+
+$('checkSync').onclick=async()=>{
+  const btn=$('checkSync'), list=$('syncStatus');
+  btn.disabled=true;list.textContent='Checking settings…';
+  try {
+    const {checks:c}=await call('checkSync');
+    const items=[
+      c.storage?'Redis read succeeded':'Persistent HTTPS storage required',
+      !c.report?'HTTPS report URL or token missing':c.verified?'Report access and CSV format verified':'Report download or validation failed',
+      c.cron?'Scheduled job secret configured':'Dedicated cron secret required',
+      c.enabled?'Hosted updates switched on':'Hosted updates switched off',
+      c.local?'Local CSV import key configured':'Optional local CSV import key absent',
+      c.last?'Last '+c.last.mode+' attempt '+(c.last.ok?'succeeded':'failed')+' • '+new Date(c.last.at).toLocaleString():'No recorded job yet'
+    ];
+    list.replaceChildren(...items.map(text=>el('li','',text)));
+  }catch(e){list.textContent=e.message;}
+  finally{btn.disabled=false;}
+};
