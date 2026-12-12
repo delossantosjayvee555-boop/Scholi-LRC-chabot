@@ -242,6 +242,16 @@ body.chatting #hero{max-height:0}
 <script src="/scholi-nexus.js"></script><script src="/scholi-motion.js" defer></script>
 <script defer src="/scholi-embed.js"></script>
 <link rel="stylesheet" href="/library-guide.css">
+<style>
+.desk-access{display:flex;flex:none;align-items:stretch;justify-content:center;gap:10px;padding:6px 10px;background:#102c51}
+.desk-access button{font:700 14px/1.25 system-ui,sans-serif;border:1px solid #c6d7f3;border-radius:10px;padding:7px 18px;color:white;background:#163966;min-height:36px}
+.desk-access #patronLive{background:#ffda72;color:#102c51;border-color:#ffda72}
+.desk-access button:hover{filter:brightness(1.12)}
+.desk-access button:focus-visible{outline:3px solid #6af3dd;outline-offset:2px}
+#adm .panel{min-width:0}#adm #tabBody{overflow-wrap:anywhere}
+#adm .desk{grid-template-columns:minmax(130px,1fr) minmax(0,2fr)}
+@media(max-width:600px){.desk-access{gap:6px;padding:5px 8px}.desk-access button{flex:1;font-size:13px;padding:4px;min-height:44px}#adm .desk{grid-template-columns:minmax(0,1fr)}#adm{padding:6px}#adm .panel{padding:12px}}
+</style>
 </head>
 <body>
 <a class="skip" href="#q">Skip to the question box</a>
@@ -251,6 +261,10 @@ body.chatting #hero{max-height:0}
   <div class="tools"><a class="pill-btn" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer" title="Open Microsoft Teams">Teams</a><button id="fxBtn" type="button" aria-pressed="false" title="Change the background scenery">✨<span>Display</span></button><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
   <div id="clock" aria-label="Current time in the Philippines"><time id="clockTime">--:--</time><span id="clockDate"></span></div>
 </header>
+<nav class="desk-access" aria-label="Library help and staff">
+  <button type="button" id="patronLive" disabled>Live chat with a librarian</button>
+  <button type="button" id="staffDesk" aria-haspopup="dialog">Librarian dashboard</button>
+</nav>
 <div id="banners" aria-live="polite"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -366,19 +380,20 @@ body.chatting #hero{max-height:0}
   <b>SCHOLINEXUS</b>
   <p>Privacy note: ScholiNexus does not ask who you are. Questions are saved without any names so the library can learn which books and answers are needed. ScholiNexus can make mistakes - please check with the librarian.</p>
   <p id="kbdate" style="font-size:.7em;margin:6px 0"></p>
-  <button id="admOpen" type="button">Librarian panel</button>
+  <button id="admOpen" type="button">Librarian dashboard</button>
 </footer>
 
 <!-- Librarian panel -->
-<div id="adm" role="dialog" aria-modal="true" aria-label="Librarian panel">
+<div id="adm" role="dialog" aria-modal="true" aria-label="Librarian dashboard">
   <div class="panel">
-    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>Librarian panel</h2><button class="btn alt" id="admClose" type="button">Close</button></div>
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>Librarian dashboard</h2><button class="btn alt" id="admClose" type="button">Close</button></div>
     <div id="admLogin">
       <p class="small">Enter the librarian PIN. It is checked by the server and is not stored on this device.</p>
       <label for="pin">PIN</label><input id="pin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:260px">
       <button class="btn gold" id="pinGo" type="button">Open panel</button><div id="pinMsg" class="msg bad"></div>
     </div>
     <div id="admMain" hidden>
+      <p><a href="/top-admin.html" target="_blank" rel="noopener">Top borrowers, books and circulation settings ↗</a></p>
       <div class="tabs" role="tablist" id="tabs"></div>
       <div id="tabBody"></div>
       <div id="admMsg" class="msg" role="status"></div>
@@ -455,7 +470,7 @@ const Q = {
   find() { addMe("Find a book"); addBot("<p>Great! 📚 What do you like to read about? Tap one or type your own idea.</p>", chipRow(["Animals", "Dinosaurs", "Funny stories", "Filipino stories", "Science", "Surprise me!"].map((x) => ({ label: x, run: () => ask(x === "Surprise me!" ? "Surprise me with a good book" : "I want books about " + x.toLowerCase()) })))); },
   borrow() { addMe("Borrowing rules"); ask("What are the borrowing rules?", true); },
   suggest() { addMe("Suggest a book"); addBot("<p>Happy to help! Tell me the <b>title</b> of the book you want the library to get, and the author if you know it. Are you a learner, a teacher or a parent?</p>", chipRow(["Learner", "Teacher", "Parent"].map((x) => ({ label: x, run: () => ask("I am a " + x.toLowerCase() + " and I want to suggest a book") })))); },
-  librarian() { addMe("Ask the librarian"); addBot("<p><b>Learning Resource Center</b></p><p>Email: <a href=\"" + mailLink("Question for the library") + '">' + esc(CFG.email) + "</a></p><p>" + esc(CFG.location) + "</p>" + hoursHtml()); },
+  librarian() { addMe("Ask the librarian"); addBot("<p><b>Learning Resource Center</b></p><p>Email: <a href=\"" + mailLink("Question for the library") + '">' + esc(CFG.email) + "</a></p><p>" + esc(CFG.location) + "</p>" + hoursHtml(), liveOn() ? chipRow([{label:"Start live chat",run:startLive}]) : null); },
   hours() { addMe("Library hours"); addBot(hoursHtml() + "<p>" + esc(CFG.location) + "</p>" + (activeNotices().length ? "<p><b>Notice:</b> " + activeNotices().map((n) => esc(n.text)).join(" ") + "</p>" : "")); },
   search() { addMe("Advanced search"); ask("search help", true); },
   teachers() { addMe("For teachers"); addBot("<p>What do you need?</p>", chipRow([{ label: "📅 Open reservation page", go: "/reservation.html" }, { label: "Reserve a section", q: "How do I reserve a library section for my class?" }, { label: "📖 Professional reading list", go: "/reading-list.html" }, { label: "Plan priorities", q: "What are the collection plan priorities?" }, { label: "Donations & policies", q: "What is the policy on donations and selection of books?" }].map((x) => ({ label: x.label, run: () => x.go ? location.assign(x.go) : ask(x.q) })))); },
@@ -465,7 +480,7 @@ function hoursHtml() { return statusHtml() + "<ul>" + (CFG.hours || []).map((h) 
 function activeNotices() { const t = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }); return (CFG.notices || []).filter((n) => (!n.from || n.from <= t) && (!n.until || n.until >= t)); }
 function buildQuick() {
   const q = $("quick"); q.innerHTML = "";
-  [["Find a book", Q.find], ["Borrowing rules", Q.borrow], ["Suggest a book", Q.suggest], ["Library hours", Q.hours], ["For teachers", Q.teachers], ["Ask the librarian", Q.librarian], ["🔎 Advanced search", Q.search], ...(liveOn() ? [["💬 Live chat", startLive]] : [])].forEach(([l, fn]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = l; b.onclick = fn; q.appendChild(b); });
+  [...(liveOn() ? [["💬 Live chat", startLive]] : []), ["Find a book", Q.find], ["Borrowing rules", Q.borrow], ["Suggest a book", Q.suggest], ["Library hours", Q.hours], ["For teachers", Q.teachers], ["Ask the librarian", Q.librarian], ["🔎 Advanced search", Q.search]].forEach(([l, fn]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = l; b.onclick = fn; q.appendChild(b); });
 }
 
 
@@ -536,19 +551,28 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("
 
 
 /* ---------- live chat with the librarian: built-in (HTTP polling, works on Vercel/Netlify) or Socket.io server (/live-chat) ---------- */
-const liveUrl = () => { const u = String((CFG && CFG.live_url) || safe.get("scholi_live") || "").trim().replace(/\/+$/, ""); return /^https?:\/\/\S+$/.test(u) ? u : ""; };
+const liveUrl = () => { if(CFG.live_api)return ""; const u = String((CFG && CFG.live_url) || safe.get("scholi_live") || "").trim().replace(/\/+$/, ""); return /^https?:\/\/\S+$/.test(u) ? u : ""; };
 const liveOn = () => !!(liveUrl() || (CFG && CFG.live_api));
 const jpost = (p, b, pin) => fetch(p, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, pin ? { "x-admin-pin": pin } : {}), body: JSON.stringify(b || {}) }).then((r) => r.json());
 function loadIO(url) {
   return new Promise((res, rej) => { if (window.io) return res(window.io); const s = document.createElement("script"); s.src = url + "/socket.io/socket.io.js"; s.onload = () => (window.io ? res(window.io) : rej(new Error("x"))); s.onerror = () => rej(new Error("The live chat is not reachable right now.")); document.head.appendChild(s); });
 }
+$("patronLive").onclick=()=> {
+  document.body.classList.remove("athome");
+  if(!liveOn()){ Q.librarian(); return; }
+  if(!$("log").querySelector(".live.open"))addMe("Live chat with a librarian");
+  startLive();
+};
 async function startLive() {
   if (!liveOn()) { addBot("<p>Live chat is not switched on.</p>" + contactHtml()); return; }
-  if ($("log").querySelector(".live.open")) return;
+  const openRoom=$("log").querySelector(".live.open");
+  if(openRoom){openRoom.scrollIntoView({block:"nearest"});openRoom.querySelector("input").focus();return;}
   const box = document.createElement("div"); box.className = "live open";
   box.innerHTML = '<div class="lv-h"><b>Live chat with the librarian</b><span class="lv-s">Connecting...</span></div><div class="lv-m" role="log" aria-live="polite"></div><form><input maxlength="300" placeholder="Type your message" aria-label="Message to the librarian" autocomplete="off"><button type="submit">Send</button></form><button class="lv-end" type="button">End live chat</button>';
   const row = addBot("<p>I will ask the librarian to join. This is a real person, so it may take a few minutes, and only during library hours. Please do not type your name, address or phone number.</p>"); row.querySelector(".bub").appendChild(box);
   const $m = box.querySelector(".lv-m"), $s = box.querySelector(".lv-s"), $i = box.querySelector("input"), $f = box.querySelector("form");
+  $i.disabled=true;
+  $f.querySelector("button").disabled=true;
   const add = (cls, t) => { const d = document.createElement("div"); d.className = cls; d.textContent = t; $m.appendChild(d); $m.scrollTop = $m.scrollHeight; };
   const unreach = () => "The live chat is not reachable. Please email the librarian: " + CFG.email;
   const byText = (by) => (by === "librarian" ? "The librarian ended the chat. Thank you for visiting the library!" : by === "timeout" ? "The chat ended because it was quiet for a long time." : "Chat ended.");
@@ -571,21 +595,24 @@ async function startLive() {
     let id = "", since = 0, timer = 0, warned = false;
     try { const r = await jpost("/api/live/join", { aud: AUD || "learner" }); if (!r.roomId) { stop(r.error === "busy" ? "The librarian's line is full right now. Please try again in a little while or send an email." : unreach()); return; } id = r.roomId; } catch (e) { stop(unreach()); return; }
     onEnd = () => { clearTimeout(timer); jpost("/api/live/leave", { roomId: id }).catch(() => { }); };
+    if(!live){onEnd();return;}
     send = async (t) => { try { const r = await jpost("/api/live/send", { roomId: id, text: t }); if (r.error) add("sys", errText(r.error)); else { add("me", t); $i.value = ""; } } catch (e) { add("sys", "Message not sent."); } };
     const tick = async () => {
+      if(!box.isConnected){stop();return;}
       if (!live) return; let wait = 3500;
       try {
         const j = await (await fetch("/api/live/poll?roomId=" + id + "&since=" + since)).json();
+        if(j.error)throw Error("Chat unavailable");
         $s.textContent = j.status === "active" ? "Librarian is here" : "Waiting for the librarian" + (j.position ? " (you are number " + j.position + ")" : "");
         if (j.status === "waiting" && !warned) { warned = true; add("sys", "You are in line. You can type your question now."); }
         (j.msgs || []).forEach((m) => add(m.from === "librarian" ? "lib" : "sys", m.text)); since = j.next || since;
         if (j.ended) { stop(byText(j.by)); return; } if (j.status === "active") wait = 2000;
-      } catch (e) { wait = 6000; }
+      } catch (e) { $s.textContent="Reconnecting…"; wait = 6000; }
       timer = setTimeout(tick, wait);
     };
     tick();
   }
-  $i.focus();
+  if(live){$i.disabled=false;$f.querySelector("button").disabled=false;$i.focus();}
 }
 /* librarian desk (admin tab): Socket.io server if an address is entered, otherwise the built-in polling desk */
 async function tLive() {
@@ -601,11 +628,11 @@ async function tLive() {
     mkDesk(); let cur = "", sinceP = 0, queue = [], alive = true, busy = false;
     const drawQ = () => { const q = $("lvQ"); if (!q) { alive = false; return; } q.innerHTML = queue.length ? "" : "<p class=small>No one is waiting.</p>"; queue.forEach((r) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", r.roomId === cur); b.innerHTML = "<b>" + esc(r.alias) + "</b> · " + esc(r.aud) + " · " + (r.status === "waiting" ? "waiting" : "active") + "<br><span style='color:var(--mute)'>" + esc((r.preview || "").slice(0, 60)) + "</span>"; b.onclick = async () => { const a = await jpost("/api/admin/live/take", { roomId: r.roomId }, PIN); if (!a.ok) return; cur = r.roomId; sinceP = a.nextP; $("lvWho").textContent = r.alias; $("lvM").innerHTML = ""; a.history.forEach((m) => add(mapCls(m), m.text)); $("lvI").disabled = false; $("lvI").focus(); drawQ(); }; q.appendChild(b); }); };
     const tick = async () => {
-      if (!alive || !$("lvQ")) return;
+      if (!alive || !desk.isConnected || !PIN) return;
       try {
-        const q = await (await fetch("/api/admin/live/queue", { headers: { "x-admin-pin": PIN } })).json(); queue = q.queue || []; if (cur && !queue.some((r) => r.roomId === cur)) { cur = ""; $("lvWho").textContent = "Chat ended"; $("lvI").disabled = true; add("sys", "This chat has ended."); } drawQ();
+        const q = await (await fetch("/api/admin/live/queue", { headers: { "x-admin-pin": PIN } })).json(); if(!desk.isConnected)return; if(!Array.isArray(q.queue))throw Error("Queue unavailable"); queue = q.queue; if (cur && !queue.some((r) => r.roomId === cur)) { cur = ""; $("lvWho").textContent = "Chat ended"; $("lvI").disabled = true; add("sys", "This chat has ended."); } drawQ();
         if (cur) { const p = await (await fetch("/api/admin/live/poll?roomId=" + cur + "&since=" + sinceP, { headers: { "x-admin-pin": PIN } })).json(); (p.msgs || []).forEach((m) => add("lib", m.text)); sinceP = p.next || sinceP; }
-      } catch (e) { /* try again */ }
+      } catch (e) { if(desk.isConnected)$("lvQ").textContent="Cannot reach the queue. Retrying…"; }
       setTimeout(tick, 2500);
     };
     $("lvF").onsubmit = async (e) => { e.preventDefault(); const t = $("lvI").value.trim(); if (!t || !cur) return; const r = await jpost("/api/admin/live/send", { roomId: cur, text: t }, PIN); if (r.ok) { add("me", t); $("lvI").value = ""; } };
@@ -866,6 +893,8 @@ function drawBanners() {
 async function loadConfig() {
   try { const r = await fetch("/api/config"); if (!r.ok) throw 0; CFG = Object.assign({}, FALLBACK, await r.json()); safe.set("scholi_cfg", JSON.stringify(CFG)); }
   catch (e) { try { const c = JSON.parse(safe.get("scholi_cfg") || "null"); if (c) CFG = Object.assign({}, FALLBACK, c); CFG.status = null; } catch (x) { } }
+  $("patronLive").disabled=false;
+  $("patronLive").textContent=liveOn()?"Live chat with a librarian":"Contact the librarian";
   drawBanners();
 }
 
@@ -875,7 +904,8 @@ setInterval(() => { if (!document.hidden) loadConfig(); }, 600000);
 /* =====================================================================
    LIBRARIAN PANEL
    ===================================================================== */
-let PIN = safe.sget("scholi_pin") || "", S = null, BASE = null, activeTab = "notices";
+safe.sset("scholi_pin","");
+let PIN = "", S = null, BASE = null, activeTab = "live";
 const SEC = ["Easy Books", "Fiction", "Filipiniana", "General", "Reference", "Scholastic Reading Center", "Teachers' Reference"];
 const emptyS = () => ({ announcements: [], notices: [], hours: [], location: "", email: "", phone: "", links: [], reservation_url: "", pda_url: "", catalog_url: "", faqs: [], titles: [], removedTitleIds: [] });
 const api = async (path, method, body) => {
@@ -884,12 +914,18 @@ const api = async (path, method, body) => {
 };
 const note = (m, ok) => { const e = $("admMsg"); e.textContent = m || ""; e.className = "msg " + (ok === false ? "bad" : ok ? "ok" : ""); };
 $("admOpen").onclick = () => { $("adm").classList.add("on"); if (PIN) enter(); else $("pin").focus(); };
-$("admClose").onclick = () => $("adm").classList.remove("on");
+$("staffDesk").onclick = () => {activeTab="live";$("admOpen").click();};
+$("admClose").onclick = () => {
+  $("adm").classList.remove("on"); PIN=""; $("pin").value="";
+  $("admLogin").hidden=false; $("admMain").hidden=true; $("tabBody").replaceChildren();
+  $("pinMsg").textContent=""; $("staffDesk").focus();
+};
 $("pinGo").onclick = async () => { PIN = $("pin").value.trim(); $("pin").value = ""; $("pinMsg").textContent = ""; await enter(); };
 $("pin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("pinGo").click(); });
 async function enter() {
-  try { await api("admin/check", "POST"); safe.sset("scholi_pin", PIN); }
+  try { await api("admin/check", "POST"); }
   catch (e) { PIN = ""; safe.sset("scholi_pin", ""); $("admLogin").hidden = false; $("admMain").hidden = true; $("pinMsg").textContent = e.status === 401 || e.status === 429 || e.status === 503 ? e.message : "Cannot reach the server. Check the internet."; return; }
+  if(!PIN||!$("adm").classList.contains("on"))return;
   $("admLogin").hidden = true; $("admMain").hidden = false;
   try { S = Object.assign(emptyS(), await api("admin/settings")); }
   catch (e) { S = Object.assign(emptyS(), JSON.parse(safe.get("scholi_settings_backup") || "{}")); note("Could not load from the server. Showing the backup saved in this browser.", false); }
@@ -897,7 +933,7 @@ async function enter() {
   if (!S.email) S.email = CFG.email || ""; if (!S.location) S.location = CFG.location || "";
   if (!S.links.length) S.links = JSON.parse(JSON.stringify(CFG.links || []));
   if (!S.reservation_url) S.reservation_url = CFG.reservation_url || "";
-  drawTabs(); healthCheck();
+  if(PIN&&$("adm").classList.contains("on")){drawTabs(); healthCheck();}
 }
 async function healthCheck() {
   try {
@@ -1067,7 +1103,7 @@ $("saveAll").onclick = async () => {
   try { const r = await api("admin/settings", "PUT", S); S = Object.assign(emptyS(), r.settings); safe.set("scholi_settings_backup", JSON.stringify(S)); await loadConfig(); note("Saved and published. A backup copy is kept in this browser.", true); drawTabs(); }
   catch (e) { note("Not saved to the server: " + e.message + ". A backup copy is kept in this browser; export the JSON from the Backup tab.", false); }
 };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("adm").classList.remove("on"); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("adm").classList.contains("on")) $("admClose").click(); });
 
 /* ---------- start ---------- */
 buildQuick(); welcome(); loadConfig().then((v) => { buildQuick(); return deepLink(v); });
@@ -1075,6 +1111,7 @@ buildQuick(); welcome(); loadConfig().then((v) => { buildQuick(); return deepLin
 function deepLink() {
   try {
     const p = new URLSearchParams(location.search); const as = p.get("as"), q = (p.get("q") || "").slice(0, 300);
+    if(p.get("desk")==="live"){$("staffDesk").click();return;}
     if (p.get("tv") === "1") { document.body.classList.add("tv"); $("tv").setAttribute("aria-pressed", "true"); }
     if (["learner", "teacher", "parent"].includes(as)) { $("log").innerHTML = ""; msgs = []; addMe({ learner: "I'm a learner", teacher: "I'm a teacher", parent: "I'm a parent" }[as]); starters(as); }
     if (q) ask(q);
