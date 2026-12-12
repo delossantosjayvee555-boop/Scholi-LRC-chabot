@@ -9,7 +9,8 @@
 export const MAX_BORROWERS = 600;
 export const MAX_BOOKS = 10;
 export const NAME_MODES = ['initial', 'first', 'full'];
-export const DEFAULT_SETTINGS = { names: 'initial', perGrade: 1, period: '', showBorrowers: true, showBooks: true };
+export const DEFAULT_SETTINGS = { names: 'initial', perGrade: 1, period: '', showBorrowers: true, showBooks: true, term: 1, effect: 'flip' };
+export const EFFECTS = ['glass', 'silk', 'flashlight', 'pour', 'ripple', 'trail', 'sunset', 'flip', 'liquid', 'whirlpool', 'cube', 'doors', 'mix'];
 
 const CTRL = /[\u0000-\u001f\u007f<>]/g;
 export const tidy = (s, max = 80) => String(s ?? '').replace(CTRL, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -65,6 +66,9 @@ export function cleanSettings(x = {}) {
     period: tidy(x.period, 60),
     showBorrowers: x.showBorrowers !== false,
     showBooks: x.showBooks !== false,
+    term: [1, 2, 3].includes(Number(x.term)) ? Number(x.term) : 1,
+    effect: EFFECTS.includes(x.effect) ? x.effect : 'flip',
+    slideFx: Object.fromEntries(Object.entries(x.slideFx || {}).filter(([k, v]) => /^(g:[\p{L}\p{N} ]{1,24}|b:([1-9]|10))$/u.test(k) && EFFECTS.includes(v))),
   };
 }
 
@@ -108,7 +112,7 @@ export function publicBoard(board, coverUrl = (b) => (b.cover ? `/api/top/cover?
   }));
   const books = ranked([...b.books].filter((x) => x.borrowed > 0).sort((x, y) => y.borrowed - x.borrowed || x.title.localeCompare(y.title)), 'borrowed')
     .map((x) => ({ id: x.id, rank: x.rank, title: x.title, author: x.author, callNumber: x.callNumber, category:x.category, publisher:x.publisher, year:x.year, isbn:x.isbn, blurb: x.blurb, borrowed: x.borrowed, cover: coverUrl(x) }));
-  return { ok: true, updated: b.updated, period: s.period, show: { borrowers: s.showBorrowers && grades.length > 0, books: s.showBooks && books.length > 0 }, grades: s.showBorrowers ? grades : [], books: s.showBooks ? books : [] };
+  return { ok: true, updated: b.updated, period: [`Term ${s.term}`, s.period].filter(Boolean).join(' · '), term: s.term, effect: s.effect, slideFx: s.slideFx, show: { borrowers: s.showBorrowers && grades.length > 0, books: s.showBooks && books.length > 0 }, grades: s.showBorrowers ? grades : [], books: s.showBooks ? books : [] };
 }
 
 /* ---------- reading what a librarian pastes (CSV, or straight from Excel as tab-separated text) ---------- */

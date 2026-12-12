@@ -130,10 +130,13 @@
       const medal=el('div','reel-medal');
       medal.append(el('small','','✦'),el('b','',nf.format(reader.count)),el('small','',reader.count===1?'BOOK':'BOOKS'));
       art.append(medal);
+      const photo=window.ScholiFX?.photo(DATA.term,grade,reader.name);
+      if(photo){const face=el('img','fx-face');face.src=photo;face.alt='';art.prepend(face);}
       copy.append(el('small','',grade),el('strong','',reader.name),el('span','',reader.section));
     }
     slide.append(heading,sub,art,copy);
-    screen.replaceChildren(slide);
+    if(window.ScholiFX) window.ScholiFX.change(screen,slide,DATA.slideFx?.[book?'b:'+(DATA.books.indexOf(book)+1):'g:'+grade]||DATA.effect);
+    else screen.replaceChildren(slide);
     post.style.visibility=book?'visible':'hidden';
     readers.setAttribute('aria-pressed',String(!book));
     titles.setAttribute('aria-pressed',String(!!book));
@@ -143,7 +146,7 @@
   post.type='button';
   post.onclick=()=>{
     if(dialog.open) dialog.close();
-    Landing.open(DATA.books.indexOf(frames[index].book),screen.querySelector('.bk'));
+    Landing.open(DATA.books.indexOf(frames[index].book),screen.lastElementChild.querySelector('.bk'));
   };
   film.insertBefore(post,controls);
   post.onfocus=schedule;
