@@ -346,14 +346,13 @@ body.chatting #hero{max-height:0}
   </div>
 
   <aside class="side right" aria-label="Showcase, top borrowers and top 10 books">
+    <section id="readerFilm" aria-label="Top borrowers and most borrowed books" aria-roledescription="carousel" hidden></section>
     <section class="show" aria-label="ScholiNexus showcase">
       <canvas id="showCv" aria-hidden="true"></canvas>
       <div id="showCap" class="show-cap"></div>
       <button type="button" id="showPause">❚❚</button>
       <a class="show-film" href="/film.html">Full film ↗</a>
     </section>
-    <section class="panel-card tb-card fx-card" id="tbBorrowers" aria-labelledby="tbBorH"><h3 id="tbBorH"><i aria-hidden="true">🏆</i> Top borrowers</h3><p class="tb-empty">Loading our top readers…</p></section>
-    <section class="panel-card tb-card fx-card" id="tbBooks" aria-labelledby="tbBookH"><h3 id="tbBookH"><i aria-hidden="true">📚</i> Top 10 books</h3><p class="tb-empty">Loading the most borrowed books…</p></section>
   </aside>
 </main>
 
@@ -412,7 +411,7 @@ body.chatting #hero{max-height:0}
 <script src="/scholi-learning.js"></script>
 <script src="/scholi-response.js"></script>
 <link rel="stylesheet" href="/scholi-learning.css">
-<link rel="stylesheet" href="/scholi-layout.css?v=16"><link rel="stylesheet" href="/scholi-effects.css"><link rel="stylesheet" href="/scholi-mobile.css"><link rel="stylesheet" href="/scholi-top.css?v=3d1">
+<link rel="stylesheet" href="/scholi-layout.css?v=16"><link rel="stylesheet" href="/scholi-effects.css"><link rel="stylesheet" href="/scholi-mobile.css"><link rel="stylesheet" href="/scholi-top.css?v=film1">
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -1182,7 +1181,7 @@ function deepLink() {
 })();
 </script>
 <script>if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelectorAll("#owl animate, #owl animateTransform").forEach((a) => a.remove());</script>
-<script src="/scholi-showcase.js"></script><script src="/scholi-top.js?v=rank3" defer></script><script src="/scholi-quote.js" defer></script><script src="/scholi-home.js"></script><script src="/scholi-mobile.js" defer></script>
+<script src="/scholi-showcase.js"></script><script src="/scholi-top.js?v=film1" defer></script><script src="/scholi-quote.js" defer></script><script src="/scholi-home.js"></script><script src="/scholi-mobile.js" defer></script>
 <script src="/scholi-dialog.js" defer></script><script src="/scholi-lens.js" defer></script>
 </body>
 </html>

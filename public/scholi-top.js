@@ -6,12 +6,11 @@
   const reduce = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const $ = (s, r) => (r || document).querySelector(s);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const safe = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
   const hueOf = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
   const nf = new Intl.NumberFormat('en-PH');
 
-  const cardB = $('#tbBorrowers'), cardK = $('#tbBooks');
-  if (!cardB && !cardK) return;
+  const film = $('#readerFilm');
+  if (!film) return;
   let DATA = { grades: [], books: [], show: {} };
 
   /* ---------- covers ---------- */
@@ -58,78 +57,101 @@
     t.appendChild(coverNode(book)); t.appendChild(el('i', '', String(book.rank))); return t;
   };
 
-  /* ---------- top borrowers card ---------- */
-  let gradeIdx = 0, tabTimer = 0, hoverB = false;
-  function drawBorrowers() {
-    if (!cardB) return;
-    cardB.textContent = '';
-    const h = el('h3'); h.id = 'tbBorH'; h.append(el('i', '', '🏆'), document.createTextNode(' Top borrowers'));
-    if (DATA.period) h.appendChild(el('small', '', DATA.period)); cardB.appendChild(h);
-    const grades = DATA.grades || [];
-    if (!grades.length) { cardB.appendChild(el('p', 'tb-empty', 'Our most active readers will be shown here. Keep borrowing and reading!')); return; }
-    const tabs = el('div', 'tb-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Grade level');
-    const list = el('ol', 'tb-list'); list.id = 'tbBorList'; list.setAttribute('role', 'tabpanel');
-    grades.forEach((g, i) => {
-      const t = el('button', 'tb-tab', g.grade); t.type = 'button'; t.setAttribute('role', 'tab'); t.dataset.i = i; t.id = 'tbTab' + i;
-      t.addEventListener('click', () => { select(i); stopTabs(); }); tabs.appendChild(t);
-    });
-    tabs.addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const n = grades.length; select((gradeIdx + (e.key === 'ArrowRight' ? 1 : n - 1)) % n); $('#tbTab' + gradeIdx, cardB).focus(); stopTabs(); });
-    cardB.append(tabs, list);
-    function select(i) {
-      gradeIdx = i; const g = grades[i], max = Math.max(1, ...g.borrowers.map((b) => b.count));
-      tabs.querySelectorAll('.tb-tab').forEach((t, k) => { t.setAttribute('aria-selected', k === i ? 'true' : 'false'); t.tabIndex = k === i ? 0 : -1; });
-      list.setAttribute('aria-labelledby', 'tbTab' + i); list.textContent = '';
-      g.borrowers.forEach((b, k) => {
-        const li = el('li', 'tb-row'); li.dataset.r = b.rank; li.style.setProperty('--i', k); li.style.setProperty('--p', (b.count / max).toFixed(5));
-        const who = el('div', 'tb-who'); who.append(el('b', '', b.name)); if (b.section) who.append(el('small', '', g.grade + ' · ' + b.section)); else who.append(el('small', '', g.grade));
-        const track = el('div', 'tb-track'); track.setAttribute('aria-hidden', 'true'); track.append(el('div', 'tb-prism')); who.append(track);
-        const num = el('div', 'tb-num', nf.format(b.count)); num.append(el('small', '', b.count === 1 ? 'book' : 'books'));
-        li.append(el('span', 'tb-medal', String(b.rank)), who, num); list.appendChild(li);
-      });
-    }
-    select(Math.min(gradeIdx, grades.length - 1));
-    if (grades.length > 1 && !reduce()) {
-      cardB.addEventListener('mouseenter', () => { hoverB = true; }); cardB.addEventListener('mouseleave', () => { hoverB = false; });
-      cardB.addEventListener('focusin', () => { hoverB = true; }); cardB.addEventListener('focusout', () => { hoverB = false; });
-      clearInterval(tabTimer);
-      tabTimer = setInterval(() => { if (!document.hidden && !hoverB && !cardB.classList.contains('tb-paused')) select((gradeIdx + 1) % grades.length); }, 9000);
-    }
-    function stopTabs() { clearInterval(tabTimer); }
+  // Alternate readers and books, continuing through every posted entry.
+  const screen = el('div','reel-screen'), controls = el('div','reel-controls');
+  const dialog = el('dialog','reel-dialog');
+  dialog.setAttribute('aria-label','Library highlights');
+  film.after(dialog);
+  film.append(screen,controls);
+  let frames=[], index=0, timer, paused=reduce(), visible=false;
+  function button(label, action) {
+    const b=el('button','',label);
+    b.type='button';
+    b.onclick=action;
+    controls.append(b);
+    return b;
   }
-
-  /* ---------- top 10 books card ---------- */
-  let featIdx = 0, featTimer = 0;
-  function drawBooks() {
-    if (!cardK) return;
-    cardK.textContent = '';
-    const h = el('h3'); h.id = 'tbBookH'; h.append(el('i', '', '📚'), document.createTextNode(' Top 10 books')); if (DATA.period) h.appendChild(el('small', '', DATA.period)); cardK.appendChild(h);
-    const books = DATA.books || [];
-    if (!books.length) { cardK.appendChild(el('p', 'tb-empty', 'The most borrowed books of the year will appear here, each with its own page.')); return; }
-    const stage = el('div', 'tb-books-stage'); stage.tabIndex = 0; stage.setAttribute('role', 'button');
-    const feat = el('div', 'tb-feature'); feat.setAttribute('aria-hidden', 'true'); const sway = el('div', 'sway'); feat.appendChild(sway);
-    const info = el('div', 'tb-feature-info'); stage.append(feat, info);
-    const rail = el('ul', 'tb-rail'); books.forEach((b, i) => { const li = el('li'); li.appendChild(thumb(b, i)); rail.appendChild(li); });
-    const open = el('button', 'tb-open', 'Open the book posts'); open.type = 'button';
-    cardK.append(stage, rail, open);
-    function show(i, animate) {
-      featIdx = i; const b = books[i];
-      sway.textContent = ''; sway.appendChild(bookEl(b));
-      info.replaceChildren(el('span', 'rk', 'Number ' + b.rank), el('b', '', b.title), el('span', '', [b.author,b.category].filter(Boolean).join(' · ') || 'Most borrowed book'), el('em', '', 'Borrowed ' + nf.format(b.borrowed) + (b.borrowed === 1 ? ' time' : ' times')));
-      info.style.animation = 'none'; void info.offsetWidth; info.style.animation = '';
-      rail.querySelectorAll('.tb-thumb').forEach((t, k) => t.setAttribute('aria-current', k === i ? 'true' : 'false'));
-      stage.setAttribute('aria-label', 'Open the page for number ' + b.rank + ': ' + b.title);
-      if (animate && !reduce()) feat.animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.9,.2,1)' });
-    }
-    show(0, false);
-    const openAt = (i, src) => Landing.open(i, src);
-    stage.addEventListener('click', () => openAt(featIdx, feat));
-    stage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAt(featIdx, feat); } });
-    rail.addEventListener('click', (e) => { const t = e.target.closest('.tb-thumb'); if (t) openAt(Number(t.dataset.i), t); });
-    rail.addEventListener('mouseover', (e) => { const t = e.target.closest('.tb-thumb'); if (t && !reduce() && Number(t.dataset.i) !== featIdx) show(Number(t.dataset.i), true); });
-    open.addEventListener('click', () => openAt(featIdx, feat));
-    clearInterval(featTimer);
-    if (books.length > 1 && !reduce()) featTimer = setInterval(() => { if (!document.hidden && !cardK.classList.contains('tb-paused') && !Landing.isOpen()) show((featIdx + 1) % books.length, true); }, 6500);
+  const readers=button('Borrowers',()=>show(0));
+  const titles=button('Books',()=>show(frames.findIndex(f=>f.book)));
+  const prev=button('‹',()=>show(index-1));
+  prev.setAttribute('aria-label','Previous slide');
+  const play=button('',()=>{paused=!paused; schedule();});
+  const next=button('›',()=>show(index+1));
+  next.setAttribute('aria-label','Next slide');
+  const expand=button('Expand',()=>{
+    if(dialog.open) return dialog.close();
+    dialog.append(film);
+    dialog.showModal();
+    expand.textContent='Close';
+    expand.focus();
+  });
+  dialog.onclose=()=>{
+    dialog.before(film);
+    expand.textContent='Expand';
+    if(!Landing.isOpen()) expand.focus({preventScroll:true});
+  };
+  function schedule(){
+    clearTimeout(timer);
+    play.textContent=paused?'Play':'Pause';
+    const stop=paused||document.hidden||!visible||Landing.isOpen();
+    film.classList.toggle('reel-stop',stop);
+    if(!stop && frames.length>1 && document.activeElement!==post) timer=setTimeout(()=>show(index+1),6500);
   }
+  function show(i){
+    if(!frames.length) return;
+    index=(i+frames.length)%frames.length;
+    const {book,reader,grade}=frames[index];
+    const slide=el('div','reel-slide'+(book?' volume':''));
+    const art=el('div','reel-art'), copy=el('div','reel-copy');
+    const heading=el('h3','',book?'Most borrowed books':'Top borrowers');
+    const sub=el('div','reel-meta',DATA.period);
+    if(book){
+      art.append(bookEl(book));
+      copy.append(el('small','','Book № '+book.rank),el('strong','',book.title),
+        el('span','',[book.author,book.category].filter(Boolean).join(' · ')),
+        el('b','',nf.format(book.borrowed)+(book.borrowed===1?' loan':' loans')));
+    } else {
+      const medal=el('div','reel-medal');
+      medal.append(el('small','','✦'),el('b','',nf.format(reader.count)),el('small','',reader.count===1?'BOOK':'BOOKS'));
+      art.append(medal);
+      copy.append(el('small','',grade),el('strong','',reader.name),el('span','',reader.section));
+    }
+    slide.append(heading,sub,art,copy);
+    screen.replaceChildren(slide);
+    post.style.visibility=book?'visible':'hidden';
+    readers.setAttribute('aria-pressed',String(!book));
+    titles.setAttribute('aria-pressed',String(!!book));
+    schedule();
+  }
+  const post=el('button','reel-post','View book post ↗');
+  post.type='button';
+  post.onclick=()=>{
+    if(dialog.open) dialog.close();
+    Landing.open(DATA.books.indexOf(frames[index].book),screen.querySelector('.bk'));
+  };
+  film.insertBefore(post,controls);
+  post.onfocus=schedule;
+  post.onblur=()=>queueMicrotask(schedule);
+  function drawFilm(){
+    frames=[];
+    const grades=DATA.grades.filter(g=>g.borrowers.length);
+    for(let i=0;i<Math.max(grades.length,DATA.books.length);i++){
+      if(grades[i]) frames.push({grade:grades[i].grade,reader:grades[i].borrowers[0]});
+      if(DATA.books[i]) frames.push({book:DATA.books[i]});
+    }
+    film.hidden=!frames.length;
+    readers.hidden=!grades.length;
+    titles.hidden=!DATA.books.length;
+    prev.hidden=next.hidden=frames.length<2;
+    clearTimeout(timer);
+    if(frames.length) show(0);
+    else if(dialog.open) dialog.close();
+  }
+  document.addEventListener('visibilitychange',schedule);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{paused=e.matches;schedule();});
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule();}).observe(film);
+  } else visible=true;
 
   /* ---------- the landing post ---------- */
   const Landing = (function () {
@@ -261,7 +283,7 @@
       if (!DATA.books.length || i < 0 || i >= DATA.books.length) return;
       build(); lastFocus = document.activeElement;
       strip.replaceChildren(); DATA.books.forEach((b, k) => strip.appendChild(thumb(b, k)));
-      document.documentElement.style.overflow = 'hidden'; ov.classList.add('on'); render(i); history.replaceState(null, '', '#top-book=' + DATA.books[i].id);
+      document.documentElement.style.overflow = 'hidden'; ov.classList.add('on'); schedule(); render(i); history.replaceState(null, '', '#top-book=' + DATA.books[i].id);
       if (!reduce()) {
         ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
         if (src && src.getBoundingClientRect) { /* the cover flies from where it was clicked to its place */
@@ -274,7 +296,7 @@
     }
     function close(skipFocus) {
       if (!ov || !ov.classList.contains('on')) return;
-      const done = () => { ov.classList.remove('on'); document.documentElement.style.overflow = ''; stopFx(); cancelAnimationFrame(counterRaf); if (location.hash.indexOf('#top-book=') === 0) history.replaceState(null, '', location.pathname + location.search); if (!skipFocus && lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); };
+      const done = () => { ov.classList.remove('on'); schedule(); document.documentElement.style.overflow = ''; stopFx(); cancelAnimationFrame(counterRaf); if (location.hash.indexOf('#top-book=') === 0) history.replaceState(null, '', location.pathname + location.search); if (!skipFocus && lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); };
       if (reduce()) return done();
       ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in' }).finished.then(done, done);
     }
@@ -282,16 +304,14 @@
   })();
 
   /* ---------- load, show, pause when not visible ---------- */
-  function draw() { drawBorrowers(); drawBooks(); const id = (location.hash.match(/^#top-book=(b_[a-f0-9]{8})$/) || [])[1]; if (id) Landing.openById(id); }
+  function draw() { drawFilm(); const id = (location.hash.match(/^#top-book=(b_[a-f0-9]{8})$/) || [])[1]; if (id) Landing.openById(id); }
   async function load() {
     try {
       const r = await fetch('/api/top/board', { headers: { accept: 'application/json' } }); if (!r.ok) throw new Error('status ' + r.status);
-      DATA = await r.json(); safe.set('scholi_top', JSON.stringify(DATA));
-    } catch (e) { try { const c = JSON.parse(safe.get('scholi_top') || 'null'); if (c && c.ok) DATA = c; } catch (x) { /* nothing cached */ } }
+      DATA = await r.json();
+    } catch (e) { return; }
     DATA.grades = DATA.grades || []; DATA.books = DATA.books || []; draw();
   }
-  if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('tb-paused', !e.isIntersecting)), { threshold: 0.05 }); [cardB, cardK].forEach((c) => c && io.observe(c)); }
-  document.addEventListener('visibilitychange', () => [cardB, cardK].forEach((c) => c && c.classList.toggle('tb-paused', document.hidden)));
   window.addEventListener('hashchange', () => { const id = (location.hash.match(/^#top-book=(b_[a-f0-9]{8})$/) || [])[1]; if (id) Landing.openById(id); });
   load();
   window.ScholiTop = { open: (i) => Landing.open(i), reload: load };

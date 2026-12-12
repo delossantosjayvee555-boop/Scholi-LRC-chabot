@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:4px 6px;b
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:640px){.slot{grid-template-columns:1fr}.drop{aspect-ratio:3/2;max-width:240px}.two{grid-template-columns:1fr}}
 .sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 28%);padding:18px 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-</style><link rel="stylesheet" href="/top-dashboard.css?v=glass1"></head>
+</style><link rel="stylesheet" href="/top-dashboard.css?v=film1"></head>
 <body><main>
 <h1><img class="scholi-page-logo" src="/favicon.svg" width="34" height="34" alt="" style="vertical-align:middle;margin-inline-end:8px;flex-shrink:0">Top borrowers and Top 10 books</h1>
 <p class="lead">Librarian page. What you save here appears on the homepage in the <b>Top borrowers</b> and <b>Top 10 books</b> cards. Every book gets its own landing post.</p>
@@ -32,9 +32,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:4px 6px;b
 <div class="card" id="login"><label for="pin">Librarian PIN</label><div class="row"><input id="pin" type="password" autocomplete="off"><button id="go" class="gold">Open</button></div><div id="loginMsg" class="msg" role="status"></div></div>
 
 <div id="app" hidden>
-  <section class="card overview" aria-label="Ranking preview">
-    <div class="dash-heading"><h2>Ranking preview</h2><span id="dashPeriod"></span><button type="button" id="replayGlass" hidden>◇ Replay glass effect</button></div>
-    <p class="hint">Updates as you edit. Filters only change this preview. Ties share a rank.</p>
+  <section class="card overview" aria-label="Highlights preview">
+    <div class="dash-heading"><h2>Highlights preview</h2><span id="dashPeriod"></span><button type="button" id="replayGlass" hidden>◇ Replay glass effect</button></div>
+    <p class="hint">Updates as you edit. Filters only change this preview. One reader per grade, chosen by most loans, then alphabetically by name. Books with equal counts share a rank.</p>
     <div class="dash-grid">
       <section><h3>Top borrowers</h3><div class="controls"><label>Grade<select id="rankGrade"></select></label><label>Section<select id="rankSection"></select></label></div>
         <div id="rankReaders"></div><a href="#editReaders">Edit borrowers ↓</a></section>
@@ -49,9 +49,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:4px 6px;b
     <div class="two"><div><label for="names">How student names are shown to visitors</label>
       <select id="names"><option value="initial">First name and last initial (Maria D.) - recommended</option><option value="first">First name only (Maria)</option><option value="full">Full name (Maria Dela Cruz)</option></select>
       <div class="hint">Hidden names are removed on the server, not just on screen.</div></div>
-    <div><label for="perGrade">Students shown for each grade level</label><input id="perGrade" type="number" min="3" max="10" value="5"><label for="period">Label (for example "School year 2026-2027")</label><input id="period" maxlength="60"></div></div>
-    <label><input type="checkbox" id="showBorrowers" style="width:auto"> Show the Top borrowers card</label>
-    <label><input type="checkbox" id="showBooks" style="width:auto"> Show the Top 10 books card</label>
+    <div><label for="period">Label (for example "School year 2026-2027")</label><input id="period" maxlength="60"></div></div>
+    <label><input type="checkbox" id="showBorrowers" style="width:auto"> Show the Top borrowers slides</label>
+    <label><input type="checkbox" id="showBooks" style="width:auto"> Show the Top 10 books slides</label>
   </div>
 
   <div class="card" id="editReaders"><h2>2. Top borrowers</h2>
@@ -77,5 +77,5 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:4px 6px;b
   <div class="sticky"><button id="save" class="gold">Save and publish</button><span id="saveMsg" class="msg" role="status"></span><a href="/" target="_blank" rel="noopener">View the homepage ↗</a></div>
 </div>
 </main>
-<script type="module" src="/top-admin.js?v=glass1"></script>
+<script type="module" src="/top-admin.js?v=film1"></script>
 </body></html>

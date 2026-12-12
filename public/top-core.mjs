@@ -9,7 +9,7 @@
 export const MAX_BORROWERS = 600;
 export const MAX_BOOKS = 10;
 export const NAME_MODES = ['initial', 'first', 'full'];
-export const DEFAULT_SETTINGS = { names: 'initial', perGrade: 5, period: '', showBorrowers: true, showBooks: true };
+export const DEFAULT_SETTINGS = { names: 'initial', perGrade: 1, period: '', showBorrowers: true, showBooks: true };
 
 const CTRL = /[\u0000-\u001f\u007f<>]/g;
 export const tidy = (s, max = 80) => String(s ?? '').replace(CTRL, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -61,7 +61,7 @@ export const titleKey = (t) => String(t ?? '').toLowerCase().normalize('NFKD').r
 export function cleanSettings(x = {}) {
   return {
     names: NAME_MODES.includes(x.names) ? x.names : DEFAULT_SETTINGS.names,
-    perGrade: int(x.perGrade, 3, 10, DEFAULT_SETTINGS.perGrade),
+    perGrade: 1,
     period: tidy(x.period, 60),
     showBorrowers: x.showBorrowers !== false,
     showBooks: x.showBooks !== false,
@@ -88,15 +88,24 @@ export function ranked(rows, key) {
   return rows.map((r, i) => { if (r[key] !== prev) { rank = i + 1; prev = r[key]; } return { ...r, rank }; });
 }
 
+// One reader per normalized grade, preserving the original records for editing.
+export function gradeHighlights(rows) {
+  const best = new Map();
+  for (const row of rows) {
+    const prior = best.get(row.grade);
+    if (!prior || row.count > prior.count ||
+        (row.count === prior.count && row.name.localeCompare(prior.name, 'en') < 0))
+      best.set(row.grade, row);
+  }
+  return [...best.values()].sort((a,b) => gradeOrder(a.grade)-gradeOrder(b.grade) || a.grade.localeCompare(b.grade));
+}
+
 /** What visitors may see. Names are masked here; ids and counts only. */
 export function publicBoard(board, coverUrl = (b) => (b.cover ? `/api/top/cover?id=${b.id}&v=${b.cover}` : null)) {
   const b = cleanBoard(board), s = b.settings;
-  const byGrade = new Map();
-  for (const r of b.borrowers) { if (!byGrade.has(r.grade)) byGrade.set(r.grade, []); byGrade.get(r.grade).push(r); }
-  const grades = [...byGrade.keys()].sort((a, c) => gradeOrder(a) - gradeOrder(c) || a.localeCompare(c)).map((grade) => {
-    const rows = byGrade.get(grade).sort((x, y) => y.count - x.count || x.name.localeCompare(y.name)).slice(0, s.perGrade);
-    return { grade, borrowers: ranked(rows, 'count').map((r) => ({ rank: r.rank, name: maskName(r.name, s.names), section: r.section, count: r.count })) };
-  });
+  const grades = gradeHighlights(b.borrowers).map(r => ({
+    grade:r.grade, borrowers:[{ name:maskName(r.name,s.names), section:r.section, count:r.count }]
+  }));
   const books = ranked([...b.books].filter((x) => x.borrowed > 0).sort((x, y) => y.borrowed - x.borrowed || x.title.localeCompare(y.title)), 'borrowed')
     .map((x) => ({ id: x.id, rank: x.rank, title: x.title, author: x.author, callNumber: x.callNumber, category:x.category, publisher:x.publisher, year:x.year, isbn:x.isbn, blurb: x.blurb, borrowed: x.borrowed, cover: coverUrl(x) }));
   return { ok: true, updated: b.updated, period: s.period, show: { borrowers: s.showBorrowers && grades.length > 0, books: s.showBooks && books.length > 0 }, grades: s.showBorrowers ? grades : [], books: s.showBooks ? books : [] };
