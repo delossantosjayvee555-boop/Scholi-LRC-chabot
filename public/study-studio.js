@@ -12,18 +12,73 @@ const best=(n,list=sentences())=>{const f=freq(list);return list.map((x,i)=>({..
 /* ---------- reading files, all in this tab ---------- */
 const lib=src=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=el('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
 const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
-let ocrWorker=null;
-async function ocr(page){await lib('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');ocrWorker=ocrWorker||await Tesseract.createWorker('eng');
- const v=page.getViewport({scale:1.6}),cv=el('canvas');cv.width=v.width;cv.height=v.height;await page.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;
- const r=await ocrWorker.recognize(cv);cv.width=cv.height=0;return r.data.text}
+let ocrWorker=null, pdfTask=null, reading=false;
+async function scanPage(page,generation){
+ const path='/vendor/tesseract';
+ if(!ocrWorker){
+  await lib(path+'/tesseract.min.js');
+  if(generation!==sessionGeneration)return '';
+  const worker=await Tesseract.createWorker('eng',1,{
+   workerPath:path+'/worker.min.js',corePath:path,langPath:path,
+   workerBlobURL:false,gzip:true,cacheMethod:'none'
+  });
+  if(generation!==sessionGeneration){worker.terminate();return ''}
+  ocrWorker=worker;
+ }
+ const size=page.getViewport({scale:1});
+ const scale=Math.min(3,2500/Math.max(size.width,size.height),Math.sqrt(4e6/(size.width*size.height)));
+ const viewport=page.getViewport({scale}),cv=el('canvas');
+ cv.width=Math.ceil(viewport.width);cv.height=Math.ceil(viewport.height);
+ try{
+  await page.render({canvasContext:cv.getContext('2d'),viewport}).promise;
+  return (await ocrWorker.recognize(cv)).data.text.trim();
+ }finally{cv.width=cv.height=0}
+}
+async function readPDF(file,generation,report){
+ const root='/vendor/pdfjs/';
+ const pdfjs=await import('/vendor/pdfjs/pdf.min.mjs');
+ pdfjs.GlobalWorkerOptions.workerSrc=root+'pdf.worker.min.mjs';
+ const data=await file.arrayBuffer();
+ if(generation!==sessionGeneration)return [];
+ const task=pdfTask=pdfjs.getDocument({data,isEvalSupported:false,cMapUrl:root+'cmaps/',cMapPacked:true,
+  standardFontDataUrl:root+'standard_fonts/',wasmUrl:root+'wasm/'});
+ const useOCR=$('#ocr').checked,parts=[],missed=[],failed=[];
+ try{
+  const pdf=await task.promise,limit=Math.min(200,pdf.numPages);
+  for(let n=1;n<=limit && generation===sessionGeneration;n++){
+   const progress='page '+n+' of '+limit;
+   say('Reading '+progress+'…');
+   let page,text='',method='';
+   try{
+    page=await pdf.getPage(n);
+    const content=await page.getTextContent().catch(()=>({items:[]}));
+    text=content.items.map(i=>(i.str||'')+(i.hasEOL?'\n':' ')).join('').trim();
+    if(useOCR && text.length<30 && generation===sessionGeneration){
+     say('Scanning '+progress+' for English text…');
+     const scan=await scanPage(page,generation);
+     if(scan.length>text.length){text=scan;method=' (OCR)'}
+    }
+   }catch{failed.push(n)}
+   finally{page?.cleanup()}
+   if(text)parts.push({at:'p. '+n+method,text});
+   else missed.push(n);
+  }
+  const scans=parts.filter(p=>p.at.includes('OCR')).length;
+  report.summary=parts.length+' of '+pdf.numPages+' pages read · '+scans+' scanned';
+  if(limit<pdf.numPages)report.summary+=' · First 200 pages only';
+  if(missed.length)report.summary+=' · No text on pages '+missed.join(', ');
+  if(failed.length)report.summary+=' · Reader error on pages '+failed.join(', ')+'. Retry with a clearer PDF.';
+  if(!useOCR&&missed.length)report.summary+=' · Enable scanning and add the file again.';
+ }finally{
+  if(pdfTask===task){pdfTask=null;await task.destroy()}
+ }
+ return parts;
+}
 const paras=t=>t.split(/\n+/).filter(s=>s.trim()).map((text,i)=>({at:'¶ '+(i+1),text}));
-async function read(f){
+async function read(f,generation,report){
  const ext=f.name.split('.').pop().toLowerCase();
  if(ext==='txt'||ext==='md')return paras(await f.text());
- if(ext==='pdf'){await lib(CDN+'pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+'pdf.js/3.11.174/pdf.worker.min.js';
-  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise,out=[];
-  for(let n=1;n<=Math.min(pdf.numPages,200);n++){const pg=await pdf.getPage(n),c=await pg.getTextContent(),t=c.items.map(i=>i.str).join(' ');
-   if(t.trim().length<20&&$('#ocr').checked){say('OCR on page '+n+'…');try{out.push({at:'p. '+n+' (OCR)',text:await ocr(pg)})}catch{say('OCR could not start. Check the connection.')}}else out.push({at:'p. '+n,text:t})}return out}
+ if(ext==='pdf')return readPDF(f,generation,report);
  if(ext==='docx'||ext==='pptx'){await lib(CDN+'jszip/3.10.1/jszip.min.js');const zip=await JSZip.loadAsync(await f.arrayBuffer());
   const xml=async n=>new DOMParser().parseFromString(await zip.file(n).async('string'),'application/xml');
   const lines=(x,p,t)=>[...x.getElementsByTagName(p)].map(n=>[...n.getElementsByTagName(t)].map(m=>m.textContent).join('')).filter(Boolean);
@@ -32,9 +87,54 @@ async function read(f){
   for(let i=0;i<slides.length;i++)out.push({at:'slide '+(i+1),text:lines(await xml(slides[i]),'a:p','a:t').join('. ')});return out}
  throw new Error('type');
 }
-async function addFiles(files){const generation=sessionGeneration;for(const f of [...files]){if(docs.length>=8||f.size>15e6){say('Limit: 8 files, 15 MB each.');continue}
- say('Reading '+f.name+'…');try{const parts=await read(f);if(generation!==sessionGeneration)return;if(parts.map(p=>p.text).join('').trim().length<20){say(f.name+': no readable text. If it is a scan, tick “Read scanned pages (OCR)” and add it again.');continue}docs.push({name:f.name,parts});say(f.name+' added.')}catch{say('Could not read '+f.name+'.')}}list()}
-function list(){idx=null;deck=[];$('#sources').textContent='';docs.forEach((d,i)=>{const li=el('li','📄 '+d.name),b=el('button','×');b.setAttribute('aria-label','Remove '+d.name);b.onclick=()=>{docs.splice(i,1);list()};li.append(b);$('#sources').append(li)})}
+async function addFiles(files){
+ if(reading){say('Please wait for the current file to finish.');return}
+ const generation=sessionGeneration,results=[];
+ reading=true;
+ try{
+  for(const f of [...files]){
+   if(generation!==sessionGeneration)return;
+   if(docs.length>=8||f.size>15e6){results.push(f.name+' exceeds the limit of 8 files or 15 MB each.');continue}
+   const report={};
+   say('Reading '+f.name+'…');
+   try{
+    const parts=await read(f,generation,report);
+    if(generation!==sessionGeneration)return;
+    if(!parts.some(p=>p.text.trim())){
+     results.push(f.name+' — '+(report.summary||'No readable text.')+' Try a clearer copy.');continue
+    }
+    docs.push({name:f.name,parts,...report});
+    results.push(f.name+' added.');list();
+   }catch(err){
+    results.push(f.name+' — '+(err?.name==='PasswordException'?'Unlock this PDF before adding it.':'Could not open this file. Check the format and try a fresh copy.'));
+   }
+  }
+  if(generation===sessionGeneration)say(results.join(' '));
+ }finally{
+  if(generation===sessionGeneration){reading=false;ocrWorker?.terminate();ocrWorker=null}
+ }
+}
+function list(){
+ idx=null;deck=[];$('#sources').replaceChildren();
+ docs.forEach((d,i)=>{
+  const li=el('li'),row=el('div',null,'source-row'),b=el('button','×');
+  b.setAttribute('aria-label','Remove '+d.name);
+  b.onclick=()=>{docs.splice(i,1);list()};
+  row.append(el('b',d.name),b);li.append(row);
+  if(d.summary)li.append(el('small',d.summary));
+  const preview=el('details'),page=el('select'),text=el('p',null,'extracted');
+  page.setAttribute('aria-label','Preview section of '+d.name);
+  preview.append(el('summary','Check extracted text'),page,text);
+  preview.ontoggle=()=>{
+   if(!preview.open||page.options.length)return;
+   d.parts.forEach((part,k)=>page.add(new Option(part.at,k)));
+   page.onchange=()=>text.textContent=d.parts[page.value]?.text||'';
+   page.onchange();
+  };
+  li.append(preview);$('#sources').append(li);
+ });
+}
+$('#drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};
 $('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#drop').ondragover=e=>e.preventDefault();$('#drop').ondrop=e=>{e.preventDefault();addFiles(e.dataTransfer.files)};
 
@@ -167,7 +267,49 @@ const TOOLS={
   button(c,'Text',()=>save('study-studio.txt',notes.join('\n\n')+'\n\n'+body().innerText,'text/plain'));
   button(c,'JSON',()=>save('study-studio.json',JSON.stringify({notes,references:refs,mastery:stats},null,1),'application/json'));
   c.append(el('p','Made on this device. Delete the downloads too on a shared computer.','note'))}]};
-Object.entries(TOOLS).forEach(([name,[icon,fn]])=>{const b=button($('#tools'),name,()=>{if(!docs.length&&!['Notes','Export','References','Mastery'].includes(name)){say('Add a source first.');return}fn(card(name))});b.prepend(el('span',icon))});
+const groups=[
+ ['Read & understand',{
+  'Summary':'See six key passages','Outline':'Find document headings','Key terms':'Find important words and definitions','Mind map':'Connect ideas in a diagram','Audio review':'Listen to key passages'}],
+ ['Practice & plan',{
+  'Flashcards':'Reveal missing words','Quiz':'Choose answers and get feedback','Review':'Practice cards due today','Oral exam':'Rehearse a spoken or typed answer','Study plan':'Plan tasks up to your exam','Mastery':'Check progress and missed terms'}],
+ ['Research & compare',{
+  'RRL matrix':'Compare methods, findings and gaps','Compare':'Compare terms across two files','Similarity':'Find wording shared by two files','Contradictions':'Inspect possible conflicting claims','Theories':'Locate named models and theories','Framework':'Draw relationships between variables','Quality check':'Check for research paper sections'}],
+ ['Organize & share',{
+  'Notes':'Read saved passages','References':'Build a bibliography','Export':'Download your study work'}]
+];
+for(const [title,items] of groups){
+ const section=el('section');
+ section.append(el('h3',title));
+ for(const [name,description] of Object.entries(items)){
+  const [icon,fn]=TOOLS[name];
+  const b=button(section,name,()=>{
+   if(!docs.length&&!['Notes','Export','References','Mastery','Framework'].includes(name)){
+    say('Add a source before using '+name+'.');$('#drop').focus();return
+   }
+   const result=card(name);
+   if(['Oral exam','Audio review'].includes(name)&&!sentences().length){
+    result.append(el('p','Add a passage with complete sentences to practice this activity.'));
+    return;
+   }
+   fn(result);
+   if(result.children.length===1 && ['Summary','Key terms','Flashcards','Quiz'].includes(name))
+    result.append(el('p','This needs longer sentences. Check the extracted text or add a longer source.'));
+   result.scrollIntoView({block:'nearest'});
+  });
+  const symbol=el('span',icon);symbol.setAttribute('aria-hidden','true');
+  b.prepend(symbol);b.append(el('small',description));
+ }
+ $('#tools').append(section);
+}
+function filterTools(){
+ const query=$('#toolSearch').value.trim().toLowerCase();
+ for(const section of $('#tools').children){
+  for(const b of section.querySelectorAll('button'))b.hidden=!b.textContent.toLowerCase().includes(query);
+  section.hidden=!section.querySelector('button:not([hidden])');
+ }
+ $('#noTools').hidden=!!$('#tools button:not([hidden])');
+};
+$('#toolSearch').oninput=filterTools;
 
 /* ---------- optional personal workspace: encrypted with your passphrase, stored on this device ---------- */
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('sn_studio',1);r.onupgradeneeded=()=>r.result.createObjectStore('ws');r.onsuccess=()=>ok(r.result);r.onerror=no});
@@ -177,14 +319,15 @@ const ws=()=>$('#ws');
 async function saveWs(){const pw=$('#pw').value;if(pw.length<8){say('Use a passphrase of at least 8 characters. It cannot be recovered.');return}
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),data={notes,refs,stats,deck:deck.map(k=>({...k,d:{name:k.d.name}})),docs:$('#keepdocs').checked?docs:[]};
  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(pw,salt),new TextEncoder().encode(JSON.stringify(data)));await tx('readwrite',s=>s.put({salt,iv,ct},'main'));say('Saved, encrypted, on this device.')}
-async function loadWs(){try{const r=await tx('readonly',s=>s.get('main'));if(!r){say('Nothing saved.');return}const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},await key($('#pw').value,r.salt),r.ct),d=JSON.parse(new TextDecoder().decode(p));
+async function loadWs(){if(!$('#pw').value){say('Enter your passphrase to open the saved workspace.');return}const generation=sessionGeneration;try{const r=await tx('readonly',s=>s.get('main'));if(!r){say('Nothing saved.');return}const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},await key($('#pw').value,r.salt),r.ct),d=JSON.parse(new TextDecoder().decode(p));
+ if(generation!==sessionGeneration)return;
  notes=d.notes;refs=d.refs;stats=d.stats;deck=d.deck;docs=d.docs||[];list();deck=d.deck||[];say('Workspace loaded.')}catch{say('Wrong passphrase, or the data is damaged.')}}
 if(!window.crypto?.subtle||!window.indexedDB)document.querySelectorAll('#personal button,#personal input').forEach(i=>i.disabled=true);
 $('#psave').onclick=saveWs;$('#pload').onclick=loadWs;$('#perase').onclick=async()=>{await tx('readwrite',s=>s.delete('main'));say('Saved workspace erased.')};
 /* ---------- timer and privacy ---------- */
 let left=1500,tick;$('#timer').onclick=()=>{if(tick){clearInterval(tick);tick=0}else tick=setInterval(()=>{if(--left<=0){clearInterval(tick);tick=0;left=1500;say('Focus session done. Take a 5 minute break.')}show()},1000);show()};
 const show=()=>$('#timer').textContent=(tick?'❚❚ ':'▶ ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-function wipe(msg){sessionGeneration++;for(const id of ['pw','kOA','kCORE','file'])$('#'+id).value='';ocrWorker?.terminate();ocrWorker=null;docs=[];notes=[];refs=[];deck=[];stats={n:0,ok:0,miss:{}};idx=null;list();$('#chat').textContent='';$('#q').value='';window.speechSynthesis?.cancel();say(msg)}
+function wipe(msg){sessionGeneration++;reading=false;$('#toolSearch').value='';filterTools();pdfTask?.destroy();pdfTask=null;for(const id of ['pw','kOA','kCORE','file'])$('#'+id).value='';ocrWorker?.terminate();ocrWorker=null;docs=[];notes=[];refs=[];deck=[];stats={n:0,ok:0,miss:{}};idx=null;list();$('#chat').textContent='';$('#q').value='';window.speechSynthesis?.cancel();say(msg)}
 $('#wipe').onclick=()=>wipe('Session deleted from this tab.');
 let idle;const rest=()=>{clearTimeout(idle);idle=setTimeout(()=>wipe('Session cleared after 20 idle minutes.'),12e5)};['pointerdown','keydown'].forEach(e=>addEventListener(e,rest));rest();
 addEventListener('pagehide',()=>wipe(''));
