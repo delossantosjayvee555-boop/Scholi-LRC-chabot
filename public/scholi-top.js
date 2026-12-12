@@ -90,11 +90,27 @@
     expand.textContent='Expand';
     if(!Landing.isOpen()) expand.focus({preventScroll:true});
   };
+  const backdrop=el('canvas','reel-backdrop');
+  backdrop.setAttribute('aria-hidden','true');
+  film.prepend(backdrop);
+  let runBackdrop, reserve=new URLSearchParams(location.search).get('motion')==='reserve';
+  const motion=button('Cinema FX',()=>{
+    reserve=!reserve;
+    schedule();
+  });
+  motion.title='Use animated showcase scenes behind the 3D highlights';
   function schedule(){
     clearTimeout(timer);
     play.textContent=paused?'Play':'Pause';
     const stop=paused||document.hidden||!visible||Landing.isOpen();
     film.classList.toggle('reel-stop',stop);
+    motion.hidden=reduce() || !window.createHighlightBackdrop;
+    const enabled=reserve && !motion.hidden;
+    motion.setAttribute('aria-pressed',String(enabled));
+    backdrop.hidden=!enabled;
+    film.classList.toggle('reel-cinema',enabled);
+    if(enabled && !runBackdrop) runBackdrop=window.createHighlightBackdrop(backdrop);
+    runBackdrop?.(enabled && !stop && frames.length>0);
     if(!stop && frames.length>1 && document.activeElement!==post) timer=setTimeout(()=>show(index+1),6500);
   }
   function show(i){
@@ -145,7 +161,7 @@
     prev.hidden=next.hidden=frames.length<2;
     clearTimeout(timer);
     if(frames.length) show(0);
-    else if(dialog.open) dialog.close();
+    else {runBackdrop?.(false); if(dialog.open) dialog.close();}
   }
   document.addEventListener('visibilitychange',schedule);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{paused=e.matches;schedule();});
