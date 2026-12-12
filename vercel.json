@@ -73,7 +73,7 @@
       ]
     },
     {
-      "source": "/((?!api/|requests-admin|visual-admin|writing).*)",
+      "source": "/((?!api/|requests-admin|visual-admin|top-admin|writing).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -82,7 +82,7 @@
       ]
     },
     {
-      "source": "/(requests-admin|visual-admin)(\\.html)?",
+      "source": "/(requests-admin|visual-admin|top-admin)(\\.html)?",
       "headers": [
         {
           "key": "Content-Security-Policy",
