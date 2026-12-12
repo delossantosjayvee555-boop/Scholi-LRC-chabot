@@ -19,6 +19,7 @@ async function enter() {
   try {
     const j = await call('get'); board = cleanBoard(j.board);
     $('login').hidden = true; $('app').hidden = false; $('persistWarn').hidden = !!j.persistent; fillAll();
+    import('/ranking-glass.mjs').then(({installGlass})=>installGlass(document.querySelector('.overview'),$('replayGlass'))).catch(()=>{});
   } catch (e) { PIN = ''; say('loginMsg', e.status === 401 || e.status === 429 || e.status === 503 ? e.message : 'Cannot reach the server. Check the internet connection.', 'bad'); }
 }
 $('go').onclick = enter; $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') enter(); });
