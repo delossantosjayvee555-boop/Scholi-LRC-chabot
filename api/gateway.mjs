@@ -20,6 +20,7 @@ import {teacherWorkspace} from '../lib/teacher-workspace.mjs';
 import {filipiniana,synthesis as rtkSynthesis,outline as rtkOutline} from '../lib/research/rtk-api.mjs';
 import {GET as lookup} from '../lib/lookup.mjs';
 import {capabilities as nexusCapabilities} from '../lib/search/engine.mjs';
+import {top} from '../lib/top/handler.mjs';
 export const config = { maxDuration: 60 };
 
 export function restore(request) {
@@ -53,6 +54,7 @@ const run = (method) => async (request) => {
  if(p==='/api/research/native-similarity')return nativeSimilarity(r);
  if(p==='/api/supabase/health')return supabaseHealth(r);
  if(p==='/api/visuals')return adapt(r,visuals);
+ if(p.startsWith('/api/top/'))return top(r);
  if(p==='/api/images')return adapt(r,images);
  if(p==='/api/visual-admin')return adapt(r,visualAdmin);
  return main[method](r);
