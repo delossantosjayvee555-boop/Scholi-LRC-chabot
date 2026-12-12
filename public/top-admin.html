@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Top borrowers and Top 10 books - librarian</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script defer src="/scholi-embed.js"></script>
+<style>
+:root{--navy:#0b2a5b;--gold:#f2b705;--ink:#10213f;--mute:#5a6788;--line:#dde3f0;--bg:#f5f7fc;--ok:#116a3a;--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+main{max-width:980px;margin:0 auto;padding:18px 14px 80px}h1{margin:6px 0 2px;font-size:26px;color:var(--navy)}h2{margin:0 0 10px;font-size:18px;color:var(--navy)}
+.lead{margin:0 0 16px;color:var(--mute)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 8px 22px -18px rgba(11,42,91,.6)}
+label{display:block;font-weight:600;font-size:14px;margin:8px 0 3px}input,select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #c5cee0;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:var(--navy);color:#fff}button.gold{background:linear-gradient(90deg,#ffe48a,var(--gold));color:var(--navy)}button.ghost{background:#eef2fb;color:var(--navy)}button.del{background:#fde7e5;color:var(--bad);padding:5px 10px}button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>*{flex:1 1 150px}.row>button{flex:none}
+.hint{font-size:13px;color:var(--mute);margin:4px 0}.msg{font-weight:700;font-size:14px;margin:8px 0}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.warn{background:#fff7dd;border:1px solid #f0d27a;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}td input{padding:5px 7px}.tw{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.slots{display:grid;gap:12px}.slot{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fbfcff}
+.drop{position:relative;aspect-ratio:2/3;border:2px dashed #b9c5e0;border-radius:10px;display:grid;place-items:center;text-align:center;font-size:12.5px;color:var(--mute);cursor:pointer;overflow:hidden;background:#f1f5ff}
+.drop.over{border-color:var(--gold);background:#fff8dc}.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.slot h3{margin:0 0 4px;font-size:15px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip{background:#eef2fb;color:var(--navy);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #cdd8ee}.chip.m{background:#e3f6ea;border-color:#9dd3b0;color:var(--ok)}
+.bar{height:6px;border-radius:3px;background:#e4e9f5;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.slot{grid-template-columns:1fr}.drop{aspect-ratio:3/2;max-width:240px}.two{grid-template-columns:1fr}}
+.sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 28%);padding:18px 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+</style></head>
+<body><main>
+<h1><img class="scholi-page-logo" src="/favicon.svg" width="34" height="34" alt="" style="vertical-align:middle;margin-inline-end:8px;flex-shrink:0">Top borrowers and Top 10 books</h1>
+<p class="lead">Librarian page. What you save here appears on the homepage in the <b>Top borrowers</b> and <b>Top 10 books</b> cards. Every book gets its own landing post.</p>
+
+<div class="card" id="login"><label for="pin">Librarian PIN</label><div class="row"><input id="pin" type="password" autocomplete="off"><button id="go" class="gold">Open</button></div><div id="loginMsg" class="msg" role="status"></div></div>
+
+<div id="app" hidden>
+  <div id="persistWarn" class="warn" hidden><b>Heads up:</b> this site has no Redis storage connected (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Vercel). What you save now is kept in memory only and is lost when the server restarts.</div>
+
+  <div class="card"><h2>1. Display</h2>
+    <div class="two"><div><label for="names">How student names are shown to visitors</label>
+      <select id="names"><option value="initial">First name and last initial (Maria D.) - recommended</option><option value="first">First name only (Maria)</option><option value="full">Full name (Maria Dela Cruz)</option></select>
+      <div class="hint">Hidden names are removed on the server, not just on screen.</div></div>
+    <div><label for="perGrade">Students shown for each grade level</label><input id="perGrade" type="number" min="3" max="10" value="5"><label for="period">Label (for example "School year 2026-2027")</label><input id="period" maxlength="60"></div></div>
+    <label><input type="checkbox" id="showBorrowers" style="width:auto"> Show the Top borrowers card</label>
+    <label><input type="checkbox" id="showBooks" style="width:auto"> Show the Top 10 books card</label>
+  </div>
+
+  <div class="card"><h2>2. Top borrowers</h2>
+    <p class="hint">Paste from Excel or Google Sheets (or a CSV file). Columns it understands: <b>name, grade, section</b>, and either <b>count</b> (one row per student) or <b>title</b> (one row per loan). With a <b>title</b> column it can also suggest your Top 10 books.</p>
+    <textarea id="paste" placeholder="name&#9;grade&#9;section&#9;count&#10;Maria Dela Cruz&#9;7&#9;St. Francis&#9;31&#10;Juan Santos&#9;7&#9;St. Francis&#9;28"></textarea>
+    <div class="row" style="margin-top:8px"><input type="file" id="csvFile" accept=".csv,.tsv,.txt" aria-label="Choose a CSV file"><button id="readBtn" class="ghost">Read the table</button></div>
+    <div id="readMsg" class="msg" role="status"></div>
+    <div class="row" id="readActions" hidden><button id="replaceBtn" class="gold">Replace the borrower list</button><button id="addBtn" class="ghost">Add to the borrower list</button><button id="suggestBtn" class="ghost">Use its 10 most borrowed titles</button></div>
+    <h3 style="margin:14px 0 6px;font-size:15px">Current list (<span id="bCount">0</span>)</h3>
+    <div class="row"><button id="addRow" class="ghost">+ Add a student</button><button id="clearAll" class="del">Clear the list</button></div>
+    <div class="tw" style="margin-top:8px"><table><thead><tr><th>Name</th><th style="width:110px">Grade</th><th style="width:130px">Section</th><th style="width:80px">Books</th><th style="width:60px"></th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+
+  <div class="card"><h2>3. Top 10 books</h2>
+    <p class="hint">Drop or choose a photo of the book cover. The page reads the title from the cover on this computer (nothing is uploaded for reading), looks it up in your catalog, and fills the details. Check the title, then enter how many times it was borrowed. Books are ranked by that number. If a cover cannot be read, type the title or use the catalog search box under it.</p>
+    <div class="slots" id="slots"></div>
+    <div class="row" style="margin-top:10px"><button id="addSlot" class="ghost">+ Add a book (up to 10)</button></div>
+  </div>
+
+  <div class="sticky"><button id="save" class="gold">Save and publish</button><span id="saveMsg" class="msg" role="status"></span><a href="/" target="_blank" rel="noopener">View the homepage ↗</a></div>
+</div>
+</main>
+<script type="module" src="/top-admin.js"></script>
+</body></html>
