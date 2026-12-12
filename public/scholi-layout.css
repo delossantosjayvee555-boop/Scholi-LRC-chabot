@@ -72,7 +72,7 @@ html.nx-night .textbtn{color:#ffd966}
 .tile .badge{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--bg,#ffd966);color:#0b2a5b;font-size:18px}
 .tile .badge .ico{width:19px;height:19px}
 .tile b{font-size:15px;line-height:1.15}
-.tile small{font-size:12px;line-height:1.25;color:var(--mute);font-weight:600}
+.tile small{overflow-wrap:anywhere;font-size:12px;line-height:1.25;color:var(--mute);font-weight:600}
 .tile:nth-child(6n+2){--bg:#bcd2ff}.tile:nth-child(6n+3){--bg:#c6f0d6}.tile:nth-child(6n+4){--bg:#ffd1d9}.tile:nth-child(6n+5){--bg:#e1d0ff}.tile:nth-child(6n){--bg:#ffe0b8}
 .areas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center;font-size:13px;font-weight:700}
 
@@ -102,14 +102,13 @@ footer button{margin:0;padding:2px 10px;font-size:11px}
  main#main{grid-template-columns:minmax(0,1fr) minmax(250px,290px);padding-left:20px;padding-right:56px}
  .left{display:none}
 }
-@media(min-width:900px) and (max-height:620px){.greet .owl-wrap{width:66px;height:66px}.greet p{display:none}#stage{padding:12px 18px;gap:8px}.tile small{display:none}}
+@media(min-width:900px) and (max-height:620px){.greet .owl-wrap{width:66px;height:66px}.greet p{display:none}#stage{padding:12px 18px;gap:8px}}
 @media(max-width:899px){
  main#main{display:flex;flex-direction:column;flex:none;padding:8px}
  .side{overflow:visible}.left{display:flex;order:2}.right{order:3}
  #stage{order:1;padding:12px;min-height:0}
  #homeTiles{flex:none}.tabpan{overflow:visible}
  .tiles-grid,.tiles-grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
- .tile small{display:none}
  .greet .owl-wrap{width:60px;height:60px}.greet p{display:none}
  body.chatting main#main{height:calc(100dvh - 130px);min-height:440px}
  body.chatting .side{display:none}body.chatting #stage{flex:1}
@@ -121,7 +120,7 @@ footer button{margin:0;padding:2px 10px;font-size:11px}
  #catBtn span,#dock #send span{display:none}
 }
 /* short laptop screens: keep all eight tools visible without scrolling */
-@media(min-width:900px) and (max-height:720px){.tiles-grid.four .tile small{display:none}.tiles-grid{gap:8px}.tile{padding:8px 11px}}
+@media(min-width:900px) and (max-height:720px){.tiles-grid{gap:8px}.tile{padding:8px 11px}}
 /* Big text (TV or projector): let the page grow and scroll instead of clipping */
 body.tv main#main{flex:1 0 auto;grid-template-rows:auto}
 body.tv #homeTiles{flex:none}body.tv .tabpan{overflow:visible}
@@ -157,9 +156,8 @@ html body header h1.brand{color:#ffd966;letter-spacing:.24em;font-size:clamp(1re
 @media(max-width:899px){.show{height:220px}.ann-card{flex:none}#annList{flex:none;max-height:260px}}
 @media(max-width:560px){html body header h1.brand{letter-spacing:.18em;font-size:16px!important}}
 /* nine research tools: five across on laptops so they stay on two rows */
-@media(min-width:900px){#pan-learn .tiles-grid{grid-template-columns:repeat(5,minmax(0,1fr))}#pan-learn .tile{padding:8px 10px;min-width:0}#pan-learn .tile b{font-size:14px;overflow-wrap:anywhere}}
-@media(min-width:900px) and (max-height:900px){#pan-learn .tile small{display:none}}
-@media(min-width:900px) and (max-width:1250px){#pan-learn .tiles-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#pan-learn .tile small{display:none}}
+@media(min-width:900px){#pan-learn .tiles-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#pan-learn .tile{padding:8px 10px;min-width:0}#pan-learn .tile b{font-size:14px;overflow-wrap:anywhere}}
+@media(min-width:900px) and (max-width:1250px){#pan-learn .tiles-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* phones: keep announcement bars short so the ask bar stays high; the full text is in the card below */
 @media(max-width:899px){.banner.ann{font-size:13px;padding:5px 10px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}}
 /* WCAG 2.2 target size (minimum 24px) for small text buttons and links on desktop; mobile already uses 40-44px. */
