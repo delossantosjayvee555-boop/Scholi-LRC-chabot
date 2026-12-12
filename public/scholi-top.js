@@ -80,8 +80,9 @@
       tabs.querySelectorAll('.tb-tab').forEach((t, k) => { t.setAttribute('aria-selected', k === i ? 'true' : 'false'); t.tabIndex = k === i ? 0 : -1; });
       list.setAttribute('aria-labelledby', 'tbTab' + i); list.textContent = '';
       g.borrowers.forEach((b, k) => {
-        const li = el('li', 'tb-row'); li.dataset.r = b.rank; li.style.setProperty('--i', k); li.style.setProperty('--p', Math.max(0.14, b.count / max).toFixed(3));
+        const li = el('li', 'tb-row'); li.dataset.r = b.rank; li.style.setProperty('--i', k); li.style.setProperty('--p', (b.count / max).toFixed(5));
         const who = el('div', 'tb-who'); who.append(el('b', '', b.name)); if (b.section) who.append(el('small', '', g.grade + ' · ' + b.section)); else who.append(el('small', '', g.grade));
+        const track = el('div', 'tb-track'); track.setAttribute('aria-hidden', 'true'); track.append(el('div', 'tb-prism')); who.append(track);
         const num = el('div', 'tb-num', nf.format(b.count)); num.append(el('small', '', b.count === 1 ? 'book' : 'books'));
         li.append(el('span', 'tb-medal', String(b.rank)), who, num); list.appendChild(li);
       });

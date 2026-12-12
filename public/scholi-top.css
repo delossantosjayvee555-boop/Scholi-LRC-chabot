@@ -16,7 +16,6 @@
 .tb-tab[aria-selected=true]{background:var(--navy,#0b2a5b);color:#ffd966;border-color:var(--navy,#0b2a5b)}
 .tb-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
 .tb-row{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 9px;border-radius:12px;background:#fff;border:1px solid #efe3bd;overflow:hidden;animation:tbIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms)}
-.tb-row::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(242,183,5,.26),rgba(242,183,5,0));transform-origin:left;transform:scaleX(var(--p,.5));animation:tbBar .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms + 120ms);pointer-events:none}
 .tb-medal{position:relative;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font:800 13px/1 inherit;font-family:inherit;color:#fff;background:#7d8aa8}
 .tb-row[data-r="1"] .tb-medal{background:radial-gradient(circle at 30% 25%,#fff3b0,#f2b705 55%,#b8860b);color:#5a3d00;box-shadow:0 0 0 2px rgba(242,183,5,.35)}
 .tb-row[data-r="2"] .tb-medal{background:radial-gradient(circle at 30% 25%,#fff,#c9d1de 55%,#8d99ae);color:#2b3a55}
@@ -154,3 +153,14 @@ html.nx-night .tb-feature-info .rk{color:#ffd966}
   .tbl-grid{display:none}
   .tb-tab,.tb-thumb,.tbl-btn,.tbl-nav,.tbl-x{transition:none}
 }
+
+/* Orthographic bars share a baseline and scale within each grade. */
+.tb-track{margin:8px 5px 3px 0;background:#869cc326;border-radius:2px;perspective:950px}
+.tb-prism{position:relative;height:9px;width:calc(100% * var(--p));background:linear-gradient(#368cd9,#174591);transform-style:preserve-3d;transform-origin:left;box-shadow:1px 3px 4px #10213f36;animation:tbBar .85s ease-out calc(var(--i)*60ms + 120ms) both}
+.tb-prism::before,.tb-prism::after{content:"";position:absolute;transform-origin:0 100%}
+.tb-prism::before{inset:-4px 0 100%;background:#8bd7ff;transform:skewX(-45deg) rotateX(12deg)}
+.tb-prism::after{left:100%;top:0;width:4px;height:100%;background:#113677;transform:skewY(-45deg)}
+.tb-row[data-r="1"] .tb-prism{background:linear-gradient(#ffcd43,#d78204)}
+.tb-row[data-r="1"] .tb-prism::before{background:#ffeb97}
+.tb-row[data-r="1"] .tb-prism::after{background:#955300}
+@media(prefers-reduced-motion:reduce){.tb-prism{animation:none}}
