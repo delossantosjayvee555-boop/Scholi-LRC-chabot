@@ -312,10 +312,10 @@ body.chatting #hero{max-height:0}
         <div class="who" role="group" aria-label="Who are you?"><span>I'm a:</span><button type="button" class="pill-btn" data-who="learner">Learner</button><button type="button" class="pill-btn" data-who="teacher">Teacher</button><button type="button" class="pill-btn" data-who="parent">Parent</button></div>
       <div class="scholi-study-settings" aria-label="Learning preferences">
         <label for="study-language">Language <select id="study-language"><option value="english">English</option><option value="filipino">Filipino</option><option value="taglish">Taglish</option></select></label>
-        <label><input type="checkbox" id="no-ai"> No paid AI in chat</label><button type="button" class="pill-btn" id="offline-download">Download offline guide</button><span id="offline-status" role="status"></span><a href="/research-toolkit.html#repo" class="touch-link">Manage scholarly metadata &amp; harvest</a><span class="small">Use /local topic for saved studies or /live question to search online.</span><a href="/study-studio.html" class="touch-link"><img src="/study-studio.svg" alt="" width="18" height="18" style="vertical-align:-3px"> SCHOLI Study Studio</a>
+        <label><input type="checkbox" id="no-ai"> No paid AI in chat</label><button type="button" class="pill-btn" id="enable-tutor" hidden>Enable on-device AI</button><button type="button" id="offline-download">Download offline guide</button><span id="offline-status" role="status"></span><a href="/research-toolkit.html#repo" class="touch-link">Manage scholarly metadata &amp; harvest</a><span class="small">Use /local topic for saved studies or /live question to search online.</span><a href="/study-studio.html" class="touch-link"><img src="/study-studio.svg" alt="" width="18" height="18" style="vertical-align:-3px"> SCHOLI Study Studio</a>
       </div>
       </div>
-      <div class="hint"><span>Please do not type your name, address, phone number or other personal details.</span><span id="cnt">0 / 500</span></div>
+      <div class="hint"><span>Please do not type your name, address, phone number or other personal details.</span><span id="cnt">0 / 4000</span></div>
     </div>
 
     <div id="homeTiles">
@@ -406,6 +406,7 @@ const safe = { get(k) { try { return localStorage.getItem(k); } catch (e) { retu
 const FALLBACK = { catalog_url:"http://121.58.237.99:8080/", email: "gslibrary@ssam.edu.ph", location: "Near Gate 3", hours: [{ days: "Monday to Friday", time: "7:00 AM to 4:30 PM" }, { days: "Saturday", time: "8:00 AM to 12:00 NN" }], links: [], notices: [], announcements: [], reservation_url: "", pda_url: "" };
 let CFG = Object.assign({}, FALLBACK);
 let localLessonTopic = "";
+let deviceHistory = [];
 let msgs = [];          // conversation context for this session only
 let busy = false;
 let AUD = "";            // learner | teacher | parent (chosen by the visitor, kept for this chat only)
@@ -659,6 +660,27 @@ async function runDeep(kind, topic) {
   } catch (e) { typing.remove(); addBot("<p>" + (e && e.name === "AbortError" ? "That took too long. Try a narrower topic." : "I cannot connect right now. Please check the internet.") + "</p>"); }
   busy = false; $("send").disabled = false; $("q").focus();
 }
+/* Optional browser download requires a deliberate user click. */
+const deviceButton=$("enable-tutor");
+if(window.LanguageModel?.availability){
+  window.LanguageModel.availability().then(state=>{
+    if(state!=="downloadable")return;
+    deviceButton.hidden=false;
+    deviceButton.textContent="Download on-device AI (several GB)";
+    deviceButton.onclick=async()=>{
+      deviceButton.disabled=true;
+      deviceButton.textContent="Downloading on-device AI…";
+      try{
+        const model=await window.LanguageModel.create();
+        model.destroy();
+        deviceButton.textContent="On-device AI ready";
+      }catch{
+        deviceButton.disabled=false;
+        deviceButton.textContent="Retry AI download (several GB)";
+      }
+    };
+  }).catch(()=>{});
+}
 /* ---------- chat ---------- */
 async function send(text, already) {
   text = String(text || "").trim(); if (!text || busy) return;
@@ -693,6 +715,11 @@ async function send(text, already) {
       try {
         res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
         try{j=await res.json();}catch{j={};}
+        if(res.ok && j.deviceTutor && window.LanguageModel){
+          const device=await import("/device-tutor.mjs").catch(()=>null);
+          const answer=await device?.respond(window.LanguageModel,text,deviceHistory.length?deviceHistory:publicHistory,options);
+          if(answer)j=answer;
+        }
         if(res.status>=500||res.ok&&/no matching records|no usable sources|insufficient supporting evidence|no supported synthesis|Sources retrieved · AI synthesis unavailable|no matching reviewed lesson/i.test(j.answerStatus||"")){
           const local=await localEngine?.localResult(route,{...options,fallback:true});
           if(local){j=res.ok&&j.reply&&local.savedMetadata?.length?{...j,savedMetadata:local.savedMetadata,conceptRelationships:local.conceptRelationships,chips:local.chips,local:true,answerStatus:(j.answerStatus||"Live retrieval")+" · saved metadata available separately"}:local;res=Response.json(j);}
@@ -711,6 +738,7 @@ async function send(text, already) {
       if(!j.local&&localLessonTopic)msgs=[...publicHistory,{role:"user",content:route.original}];
       localLessonTopic=j.local&&j.lessonTitle?j.lessonTitle:"";
       if(j.local)msgs.pop();else msgs.push({ role: "assistant", content: j.reply });
+      deviceHistory=j.onDevice?[...(deviceHistory.length?deviceHistory:publicHistory),{role:'user',content:text},{role:'assistant',content:j.reply}].slice(-4):[];
       if(j.local)msgs=[];
       let extra = null;
       if (j.suggest) {
@@ -810,8 +838,8 @@ async function suggest(s, holder) {
   cp.onclick = async () => { try { await navigator.clipboard.writeText(body); cp.textContent = "Copied!"; } catch (e) { window.prompt("Copy this request:", body); } };
   row.appendChild(cp); d.appendChild(row); holder.appendChild(d); scroll();
 }
-$("f").addEventListener("submit", (e) => { e.preventDefault(); const v = $("q").value; $("q").value = ""; $("cnt").textContent = "0 / 500"; send(v); });
-$("q").addEventListener("input", () => { $("cnt").textContent = $("q").value.length + " / 500"; });
+$("f").addEventListener("submit", (e) => { e.preventDefault(); const v = $("q").value; $("q").value = ""; $("cnt").textContent = "0 / 4000"; send(v); });
+$("q").addEventListener("input", () => { $("cnt").textContent = $("q").value.length + " / " + $("q").maxLength; });
 
 const STARTERS_FALLBACK = { learner: ["How many books can I borrow?", "Can you recommend a funny book?", "What time is the library open?", "Gusto ko ng libro tungkol sa hayop", "How do I find a book about space?", "Tell me a joke"], teacher: ["How do I reserve a library section?", "Show me the teachers' professional reading list", "How do I request books for my subject?", "What are the collection plan priorities?", "Does the library meet the standards?", "Can the librarian teach my class?"], parent: ["How many books can my child borrow?", "What is the late fine?", "How does the library choose books?", "I have a concern about a book", "Can I donate books?", "What online resources can my child use at home?"] };
 function starters(kind) {
@@ -821,7 +849,7 @@ function starters(kind) {
   addBot("<p>" + (kind === "learner" ? "Super! 🎉 Here are some things kids like to ask. Tap one, or type your own question in English, Filipino or Taglish." : "Thank you. Here are common questions from " + label + "s. Tap one, or type your own.") + "</p>", chipRow(list.map((q) => ({ label: q, alt: true, run: () => ask(q) }))));
 }
 function welcome() {
-  $("log").innerHTML = ""; msgs = []; localLessonTopic = ""; AUD = ""; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
+  $("log").innerHTML = ""; msgs = []; deviceHistory = []; localLessonTopic = ""; AUD = ""; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
   addBot("<p>Hello! I am <b>ScholiNexus</b>, your AI learning, research and discovery companion. 🦉 Ask me about any subject, explore evidence, learn with diagrams and charts, or use your school resources.</p><p>Please do not tell me your name or other personal details. Who am I talking to today?</p>",
     chipRow([["learner", "I'm a learner"], ["teacher", "I'm a teacher"], ["parent", "I'm a parent"]].map(([k, l]) => ({ label: l, run: () => { addMe(l); starters(k); } }))));
 }

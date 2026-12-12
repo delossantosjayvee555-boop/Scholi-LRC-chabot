@@ -41,3 +41,27 @@ test('a failed model does not block the next model on this or subsequent turns',
  for(let i=0;i<2;i++)assert.equal(await aiText('test','test',{tutor:true}),'ready');
  assert.equal(seen.length,3);assert.notEqual(seen[0],seen[1]);assert.equal(seen[1],seen[2]);
 });
+
+test('constraints and follow-up counts change feasible offers',async()=>{
+ const q='We have 300 pesos. Buy 6 folders at 40 each or 8 folders at 37 each. Need one per person for 6 students.';
+ const answer=await run(q);
+ assert.match(answer.reply,/Option 1 covers all 6 people for 240/);
+ const changed=await run('What if 2 more students join?',{},[{role:'user',content:q},{role:'assistant',content:answer.reply}]);
+ assert.match(changed.reply,/Option 2 covers all 8 people for 296/);
+});
+test('browser fallback is optional, session-only and never silently downloads',async()=>{
+ const {respond}=await import('../public/device-tutor.mjs');
+ let opened=0,destroyed=0,context;
+ const model={availability:async()=>'downloadable',create:async()=>{opened++;return {prompt:async s=>{context=s;return 'A practical next step.'},destroy(){destroyed++}}}};
+ assert.equal(await respond(model,'question',[],{}),undefined);
+ assert.equal(opened,0);
+ model.availability=async()=>'available';
+ const r=await respond(model,'What about tomorrow?',[{role:'user',content:'First question'}],{});
+ assert.ok(r.onDevice&&r.local);
+ assert.match(context,/First question/);
+ assert.equal(destroyed,1);
+});
+test('requests for personal advice stay out of the book catalog',async()=>{
+ const r=await run('Do you have any tips for managing my time?',{ai:async()=> 'Make a short list of deadlines and start with the closest one.'});
+ assert.ok(r.general);
+});
