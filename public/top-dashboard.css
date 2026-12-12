@@ -54,3 +54,10 @@ button,.row>button,.chip{max-width:100%;white-space:normal;overflow-wrap:anywher
 .slot:target{border-color:#06726e;box-shadow:0 0 0 2px #8cd3d0}
 .dash-grid .controls{align-items:flex-start}
 .dash-grid .controls label{margin-bottom:3px}
+
+.overview{position:relative;isolation:isolate}
+.dash-heading{flex-wrap:wrap}
+#replayGlass{font-size:13px;letter-spacing:.01em;padding:7px 13px;color:#dbfaff;background:#143f64;border:1px solid #65c3de}
+#replayGlass:hover,#replayGlass:focus-visible{background:#24547b;color:#fff0bb}
+.ranking-glass{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;z-index:2;pointer-events:none}
+@media(prefers-reduced-motion:reduce),print{.ranking-glass,#replayGlass{display:none}}
