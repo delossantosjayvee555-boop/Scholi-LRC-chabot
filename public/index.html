@@ -303,7 +303,7 @@ body.chatting #hero{max-height:0}
       <div id="quick" aria-label="Quick replies"></div>
       <form id="f" autocomplete="off" role="search">
         <label for="q" style="position:absolute;left:-9999px">Ask ScholiNexus or search the library catalog</label>
-        <input id="q" maxlength="500" placeholder="Ask a question or search books..." enterkeyhint="send">
+        <input id="q" maxlength="4000" placeholder="Ask a question or search books..." enterkeyhint="send">
         <button id="catBtn" type="button" title="Search the library catalog for this" aria-label="Search the library catalog">📚<span> Catalog</span></button>
         <button id="send" type="submit" aria-label="Ask ScholiNexus"><span>Ask</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button>
       </form>
@@ -752,7 +752,7 @@ async function send(text, already) {
         }
       }
       if (j.books && j.books.items) row.querySelector(".bub").appendChild(renderBooks(j.books, text));
-      if (j.answerStatus) { const st=document.createElement("p");st.className="small";st.textContent=j.answerStatus;row.querySelector(".bub").append(st); }
+      if (j.answerStatus && j.answerStatus!=="Conversational response") { const st=document.createElement("p");st.className="small";st.textContent=j.answerStatus;row.querySelector(".bub").append(st); }
       if (j.references?.length) {const box=document.createElement("div");box.className="scholi-learning-card scholi-ref-list small";const h=document.createElement("h3");h.textContent="References (APA 7 style)";box.append(h);for(const r of j.references){const p=document.createElement("p");if(Array.isArray(r.runs)){for(const run of r.runs){const n=document.createElement(run.i?"em":"span");n.textContent=run.t;p.append(n);}}else p.textContent=r.text;if(r.kind){const n=document.createElement("small");n.textContent=" · "+({educational:"Educational source",encyclopedia:"Encyclopedia background",scholarly:"Scholarly reference (abstract evidence)"}[r.kind]||"Reference");p.append(n);}if(r.record?.source){const n=document.createElement("small");n.textContent=" · Retrieved via "+r.record.source;p.append(n);}if(typeof r.url==="string"&&/^https:\/\//i.test(r.url)){const a=document.createElement("a");a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · View source";p.append(a);}if(typeof r.openAccessUrl==="string"&&/^https:\/\//i.test(r.openAccessUrl)&&r.openAccessUrl!==r.url){const a=document.createElement("a");a.href=r.openAccessUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · Open-access copy";p.append(a);}box.append(p);}row.querySelector(".bub").append(box);}
       if (j.savedMetadata?.length) {
         const d=document.createElement("section");d.className="scholi-learning-card small";
