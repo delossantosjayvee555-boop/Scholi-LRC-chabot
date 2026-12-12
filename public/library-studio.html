@@ -35,4 +35,5 @@ const QUIZ=[
 ];
 (function(){const box=$('quiz');if(!box)return;let done=0,score=0;box.innerHTML=QUIZ.map((q,i)=>`<div class="quiz-q" data-i="${i}"><p><b>${i+1}. ${esc(q.q)}</b></p>${q.o.map((t,k)=>`<button type="button" class="opt" data-k="${k}">${esc(t)}</button>`).join('')}<p class="why muted" hidden></p></div>`).join('');
 box.querySelectorAll('.quiz-q').forEach(card=>{const q=QUIZ[+card.dataset.i];card.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{if(card.dataset.done)return;card.dataset.done='1';const k=+btn.dataset.k;done++;if(k===q.a)score++;card.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(+b.dataset.k===q.a)b.classList.add('right');});if(k!==q.a)btn.classList.add('wrong');const w=card.querySelector('.why');w.hidden=false;w.textContent=(k===q.a?'Correct. ':'Not quite. ')+q.why;$('quizScore').textContent=done===QUIZ.length?`Final score: ${score} / ${QUIZ.length}`:`Answered ${done} of ${QUIZ.length}`;})});})();
-</script></body></html>
+</script><script src="/scholi-videos.js" defer></script>
+</body></html>

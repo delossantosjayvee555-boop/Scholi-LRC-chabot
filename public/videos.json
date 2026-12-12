@@ -1,0 +1,4 @@
+{
+  "note": "Librarian-approved videos. Add entries to \"videos\" like: {\"title\": \"...\", \"url\": \"https://youtu.be/VIDEO_ID\", \"subject\": \"Science\", \"keywords\": [\"photosynthesis\", \"plants\"]}",
+  "videos": []
+}

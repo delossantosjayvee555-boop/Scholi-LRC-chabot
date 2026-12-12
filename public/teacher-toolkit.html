@@ -33,4 +33,5 @@ const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 $('csv').onclick=()=>save([H,...rows].map(r=>r.map(c=>'"'+String(c).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'curriculum-map.csv','text/csv');
 $('word').onclick=()=>save('<html><meta charset="utf-8"><h1>Curriculum map</h1><table border="1" cellpadding="5">'+[H,...rows].map(r=>'<tr>'+r.map(c=>'<td>'+esc(c).replace(/\n/g,'<br>')+'</td>').join('')+'</tr>').join('')+'</table></html>','curriculum-map.doc','application/msword');
 $('teams').onclick=()=>{if(!rows.length){$('msg').textContent='The map is empty.';return}const p=navigator.clipboard.writeText(rows.map(r=>r.slice(0,4).join(' · ')+'\n'+r[4]+'\n'+r[5]).join('\n\n'));window.open('https://teams.microsoft.com/','_blank','noopener');p.then(()=>$('msg').textContent='Copied. Paste into your class channel, or upload the Word file under Files.',()=>$('msg').textContent='Copy was blocked. Download the Word file instead.')};
-</script><script src="/scholi-lesson.js"></script></body></html>
+</script><script src="/scholi-lesson.js"></script><script src="/scholi-videos.js" defer></script>
+</body></html>

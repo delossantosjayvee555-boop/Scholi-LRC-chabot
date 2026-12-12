@@ -118,4 +118,5 @@ if(start&&start.nodes?.length){load(start,true,!!start.nodes.some(n=>n.x||n.y))}
 else if(p.get('topic')){$('topic').value=p.get('topic').slice(0,300);$('gen').click()}
 else load({nodes:[{id:'a',label:'Independent variable',type:'independent'},{id:'b',label:'Mediating variable',type:'mediating'},{id:'c',label:'Dependent variable',type:'dependent'},{id:'d',label:'Control variable',type:'control'}],edges:[{from:'a',to:'b'},{from:'b',to:'c'},{from:'d',to:'c'}]},false);
 })();
-</script></body></html>
+</script><script src="/scholi-videos.js" defer></script>
+</body></html>
