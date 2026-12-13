@@ -9,7 +9,7 @@ test('climate overview carries APA references before the browser renders it',asy
     const result=await answerQuestion({text:'What are the causes and effects of climate change?'},{...chat,ai});
     assert.match(result.reply,/IPCC, 2023, Section A\.1/);
     assert.match(result.reply,/IPCC, 2023, Section A\.2/);
-    assert.equal(result.references.length,1);
+    assert.deepEqual(result.references.map(ref=>ref.id),['ipcc','nasa','pagasa','bank','who']);
     assert.equal(result.references[0].url,'https://doi.org/10.59327/IPCC/AR6-9789291691647.001');
     assert.ok(result.references[0].runs.some(r=>r.i));
     assert.ok(!result.deviceTutor);
