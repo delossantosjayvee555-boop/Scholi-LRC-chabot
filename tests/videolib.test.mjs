@@ -201,7 +201,10 @@ test('resolving a search needs the API key, saves nothing, and returns suggestio
 });
 test('browse endpoint is public and role-aware', async () => {
   const r = await videolib(req('/api/videolib/browse?role=faculty&limit=5'), { env });
-  assert.equal(r.status, 200); assert.equal((await r.json()).total, 0);
+  assert.equal(r.status, 200);
+  const page = await r.json();
+  assert.equal(page.total, SEED_VIDEOS.filter(v => v.audience !== 'learner').length);
+  assert.ok(page.items.length && page.items.every(v => v.audience === 'both' || v.audience === 'faculty'));
 });
 
 test('the launch library has the approved fractions video, and learners can find it', async () => {
@@ -237,5 +240,15 @@ test('curated starter lessons are discoverable by topic and come from the select
     const item = (await response.json()).items.find(v => v.id === id);
     assert.equal(item?.channel, channel);
     assert.equal(item.trusted, true);
+  }
+});
+
+test('topic match separates the water cycle from plumbing and supports classroom use', () => {
+  const videos = SEED_VIDEOS.map(v => cleanVideo(v));
+  assert.ok(videos.every(v => v.status === 'approved' && v.trusted));
+  assert.equal(new Set(videos.map(v => v.id)).size, videos.length);
+  for (const role of ['learner', 'faculty']) {
+    assert.deepEqual(recommend(videos, { q:'water cycle', role, grade:3 }).map(v=>v.id), ['vD-ZwMjRDPU']);
+    assert.equal(recommend(videos, { q:'how to make a solar system model', role })[0].kind, 'tutorial');
   }
 });

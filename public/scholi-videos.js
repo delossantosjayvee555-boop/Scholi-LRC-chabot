@@ -149,13 +149,23 @@
     dialog.addEventListener('close', () => { run++; list.replaceChildren(); }); // stops playback
     doc.body.append(dialog);
   }
-  function open(topic) {
+  const videoQuery = text => {
+    const topic = topicOf(text);
+    return topic && /\b(how to|paano)\b/i.test(text) ? 'how to ' + topic : topic;
+  };
+  function open(topic, role, selected) {
     if (!dialog) build();
-    input.value = topicOf(topic).slice(0, 120);
+    const p = prefs();
+    roleSel.value = role || p.role;
+    roleSel.onchange();
+    subject.value = '';
+    gradeSel.value = p.grade || '';
+    input.value = videoQuery(topic).slice(0, 120);
     const g = gradeOf(topic); if (g) gradeSel.value = String(g); // "grade 4" in the question wins over the saved choice
     list.replaceChildren(); outside.replaceChildren(); status.textContent = '';
     dialog.showModal();
-    if (input.value) search(); // the person asked for a video, so look for it right away
+    if (selected) list.append(card(selected));
+    else if (input.value) search(); // the person asked for a video, so look for it right away
   }
   root.ScholiVideos.open = open;
   root.ScholiVideos.card = card;
@@ -163,11 +173,11 @@
 
   /** Compact suggestions under a chat answer. Stored metadata only: no YouTube request until the learner presses play. */
   const seenTopics = new Map();
-  async function suggest(row, topic, anchor) {
-    const key = topicOf(topic).toLowerCase(); if (!key) return;
+  async function suggest(row, topic, anchor, role) {
+    const key = videoQuery(topic).toLowerCase(); if (!key) return;
     const p = prefs(), g = gradeOf(topic) || +p.grade || 0;
     const q = new URLSearchParams({ q: key, limit: '2' });
-    if (g) q.set('grade', String(g)); if (p.lang) q.set('lang', p.lang); q.set('role', p.role);
+    if (g) q.set('grade', String(g)); if (p.lang) q.set('lang', p.lang); q.set('role', role);
     const ck = q.toString();
     if (!seenTopics.has(ck)) seenTopics.set(ck, fetch('/api/videolib/recommend?' + q).then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.items) || []).catch(() => []));
     const items = await seenTopics.get(ck);
@@ -175,32 +185,35 @@
     const box = el('div', { className: 'sv-sug', ariaLabel: 'Suggested videos' });
     for (const v of items) {
       const b = el('button', { type: 'button', textContent: `\u25B6 ${v.title}${v.durationText ? ' \u00B7 ' + v.durationText : ''} \u00B7 ${v.grades}` });
-      b.title = v.channel; b.onclick = () => open(topic);
+      b.title = v.channel; b.onclick = () => open(topic, role, v);
       box.append(b);
     }
     anchor.after(box);
   }
 
+  // Called only for a completed answer. Never infer questions from arbitrary chat DOM.
+  root.ScholiVideos.attach = (row, text, { intent, audience, context } = {}) => {
+    const bubble = row.querySelector('.bub');
+    if (!bubble || bubble.querySelector('.sv-inline')) return;
+    if (['catalog','library_info','greeting','conversation','safety'].includes(intent)) return;
+    if (/@|https?:|\d{6}|\b(?:password|my name|my address|phone number|student id)\b/i.test(text)) return;
+    const role = audience === 'teacher' ? 'faculty' : audience ? 'learner' : prefs().role;
+    let topic = text;
+    if (context || !topicOf(text) || /^(?:explain more|give (?:me )?(?:an? )?example|simpler|show (?:me )?a video)[.!? ]*$/i.test(text)) {
+      let prev = row.previousElementSibling;
+      while (prev && !prev.dataset.videoTopic) prev = prev.previousElementSibling;
+      topic = prev?.dataset.videoTopic || '';
+    }
+    if (!topicOf(topic)) return;
+    row.dataset.videoTopic = topic;
+    const button = el('button', { type: 'button', className: 'sv-inline', textContent: 'Watch videos on this' });
+    button.onclick = () => open(topic, role);
+    bubble.append(button);
+    suggest(row, topic, button, role);
+  };
+
   function start() {
     doc.head.append(style);
-    const log = doc.getElementById('log');
-    if (log) { // chat: one button under each answer, prefilled with the question it answers
-      const decorate = () => log.querySelectorAll('.row.bot:not([data-sv])').forEach((row) => {
-        let prev = row.previousElementSibling;
-        while (prev && !prev.classList.contains('user')) prev = prev.previousElementSibling;
-        if (!prev) return; // greeting
-        row.dataset.sv = '1';
-        const b = el('button', { type: 'button', className: 'sv-inline', textContent: 'Watch videos on this' });
-        let ask = prev; // a follow-up like "explain more" takes its topic from the earlier question
-        while (ask && !(ask.classList.contains('user') && topicOf(ask.textContent))) ask = ask.previousElementSibling;
-        const topic = ask ? ask.textContent : '';
-        b.onclick = () => open(topic);
-        (row.querySelector('.bubble') || row).after(b);
-        if (topic) suggest(row, topic, b);
-      });
-      new MutationObserver(decorate).observe(log, { childList: true });
-      decorate();
-    }
     // Every tool: a launcher. Private text (writing, documents) is never prefilled.
     const launch = el('button', { type: 'button', className: 'sv-open', textContent: 'Videos' });
     launch.onclick = () => open((doc.getElementById('topic') || doc.getElementById('question'))?.value);
