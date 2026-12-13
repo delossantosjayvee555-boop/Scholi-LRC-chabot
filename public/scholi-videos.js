@@ -39,7 +39,7 @@
   const style = el('style', { textContent: `
 .sv-open{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;border:0;border-radius:999px;padding:10px 16px;background:#0f2a4a;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 14px #0004;cursor:pointer}
 .sv-inline{margin:8px 0 0;border:1px solid currentColor;border-radius:8px;padding:6px 12px;background:transparent;color:inherit;font:600 13px system-ui,sans-serif;cursor:pointer}
-.sv-sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.sv-sug button{border:1px solid #c5cedb;border-radius:999px;padding:5px 12px;background:#f4f7fc;color:#14213d;font:600 12.5px system-ui,sans-serif;cursor:pointer;text-align:left}
+.sv-sug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;font:600 13px system-ui,sans-serif}.sv-sug button{max-width:100%;overflow-wrap:anywhere;white-space:normal}.sv-sug button{border:1px solid #c5cedb;border-radius:999px;padding:5px 12px;background:#f4f7fc;color:#14213d;font:600 12.5px system-ui,sans-serif;cursor:pointer;text-align:left}
 .sv-dialog{box-sizing:border-box;width:min(1050px,96vw);max-height:94vh;border:0;border-radius:14px;padding:18px;background:#fff;color:#14213d;font:14px/1.5 system-ui,sans-serif}
 .sv-dialog::backdrop{background:#0009}
 .sv-dialog form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
@@ -196,6 +196,7 @@ body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
     roleSel.value = role || p.role;
     roleSel.onchange();
     subject.value = '';
+    langSel.value = p.lang || '';
     gradeSel.value = p.grade || '';
     input.value = videoQuery(topic).slice(0, 120);
     const g = gradeOf(topic); if (g) gradeSel.value = String(g); // "grade 4" in the question wins over the saved choice
@@ -209,23 +210,64 @@ body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
   root.ScholiVideos.prefs = prefs;
 
   /** Compact suggestions under a chat answer. Stored metadata only: no YouTube request until the learner presses play. */
-  const seenTopics = new Map();
+  // Only share requests in flight. A failed or empty search should never stick for the session.
+  const pending = new Map();
+  async function lookup(q) {
+    const url = '/api/videolib/recommend?' + q;
+    if (!pending.has(url)) pending.set(url, fetch(url)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => !data?.unavailable && Array.isArray(data?.items) ? data.items : null)
+      .catch(() => null)
+      .finally(() => pending.delete(url)));
+    return pending.get(url);
+  }
   async function suggest(row, topic, anchor, role) {
     const key = videoQuery(topic).toLowerCase(); if (!key) return;
     const p = prefs(), g = gradeOf(topic) || +p.grade || 0;
     const q = new URLSearchParams({ q: key, limit: '2' });
     if (g) q.set('grade', String(g)); if (p.lang) q.set('lang', p.lang); q.set('role', role);
-    const ck = q.toString();
-    if (!seenTopics.has(ck)) seenTopics.set(ck, fetch('/api/videolib/recommend?' + q).then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.items) || []).catch(() => []));
-    const items = await seenTopics.get(ck);
-    if (!items.length || !row.isConnected) return;
-    const box = el('div', { className: 'sv-sug', ariaLabel: 'Suggested videos' });
-    for (const v of items) {
-      const b = el('button', { type: 'button', textContent: `\u25B6 ${v.title}${v.durationText ? ' \u00B7 ' + v.durationText : ''} \u00B7 ${v.grades}` });
-      b.title = v.channel; b.onclick = () => open(topic, role, v);
-      box.append(b);
+    const items = await lookup(q);
+    if (!anchor.isConnected || !row.isConnected) return;
+    const box = el('div', { className: 'sv-sug', role: 'group', ariaLabel: 'Suggested videos' });
+    if (!items) {
+      const retry = el('button', {type: 'button', textContent: 'Retry video suggestions'});
+      retry.onclick = () => { box.remove(); suggest(row, topic, anchor, role); };
+      box.append(retry);
+    } else if (!items.length && p.lang) {
+      const language = p.lang === 'fil' ? 'Filipino' : 'English';
+      const all = el('button', {type: 'button', textContent: 'Check other languages'});
+      all.onclick = () => {
+        q.delete('lang');
+        all.disabled = true;
+        lookup(q).then(matches => {
+          if (!matches) { all.disabled = false; all.textContent = 'Retry other languages'; return; }
+          box.replaceChildren();
+          if (matches.length) show(matches);
+          else box.textContent = 'No matching library videos yet.';
+        });
+      };
+      box.append('No matching videos in ' + language + '.', all);
+    } else if (items.length) show(items);
+    else return;
+    // Keep matches above long answers and their copy, export and related-question controls.
+    anchor.parentElement.prepend(box);
+    // A mobile layout change can leave the start of the newest answer at the bottom edge.
+    // Reveal the controls only if that answer is already in view. Never jump from older messages.
+    const log = row.closest('#log');
+    if (log && log.lastElementChild === row) {
+      const bounds = log.getBoundingClientRect(), rect = box.getBoundingClientRect();
+      if (rect.top >= bounds.top && rect.top < bounds.bottom && rect.bottom > bounds.bottom) {
+        log.scrollTop += Math.min(rect.top - bounds.top, rect.bottom - bounds.bottom + 12);
+      }
     }
-    anchor.after(box);
+    function show(items) {
+      box.append('Recommended videos');
+      for (const v of items) {
+        const b = el('button', { type: 'button', textContent: `\u25B6 ${v.title}${v.durationText ? ' \u00B7 ' + v.durationText : ''} \u00B7 ${v.grades}` });
+        b.title = v.channel; b.onclick = () => open(topic, role, v);
+        box.append(b);
+      }
+    }
   }
 
   // Called only for a completed answer. Never infer questions from arbitrary chat DOM.
