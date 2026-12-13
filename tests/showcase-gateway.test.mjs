@@ -15,5 +15,9 @@ for (const [route, field] of [['top/board', 'grades'], ['top/film', 'readers'], 
     assert.equal(data.ok, true);
     assert.ok(Array.isArray(data[field]));
     assert.ok(!data.unavailable);
+    if (route.startsWith('top/')) {
+      assert.ok(Array.isArray(data.books));
+      assert.equal(data.term, 1, 'expected a loaded board, not the storage error fallback');
+    }
   });
 }
