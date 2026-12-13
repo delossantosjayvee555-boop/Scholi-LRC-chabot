@@ -40,13 +40,13 @@
 .sv-open{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;border:0;border-radius:999px;padding:10px 16px;background:#0f2a4a;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 14px #0004;cursor:pointer}
 .sv-inline{margin:8px 0 0;border:1px solid currentColor;border-radius:8px;padding:6px 12px;background:transparent;color:inherit;font:600 13px system-ui,sans-serif;cursor:pointer}
 .sv-sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.sv-sug button{border:1px solid #c5cedb;border-radius:999px;padding:5px 12px;background:#f4f7fc;color:#14213d;font:600 12.5px system-ui,sans-serif;cursor:pointer;text-align:left}
-.sv-dialog{width:min(720px,94vw);max-height:90vh;border:0;border-radius:14px;padding:18px;background:#fff;color:#14213d;font:14px/1.5 system-ui,sans-serif}
+.sv-dialog{box-sizing:border-box;width:min(1050px,96vw);max-height:94vh;border:0;border-radius:14px;padding:18px;background:#fff;color:#14213d;font:14px/1.5 system-ui,sans-serif}
 .sv-dialog::backdrop{background:#0009}
 .sv-dialog form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .sv-dialog input{flex:1 1 220px}
 .sv-dialog input,.sv-dialog select,.sv-dialog button{font:inherit;padding:8px 12px;border:1px solid #c5cedb;border-radius:8px;background:#fff;color:#14213d}
 .sv-dialog h2{margin:0;font-size:19px}.sv-dialog h3{font-size:15px;margin:14px 0 4px}
-.sv-card{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:12px;margin:12px 0;padding:10px;border:1px solid #dde3f0;border-radius:12px}
+.sv-card{display:grid;grid-template-columns:minmax(220px,42%) minmax(0,1fr);gap:12px;margin:12px 0;padding:10px;border:1px solid #dde3f0;border-radius:12px}
 .sv-media{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#0f2a4a}
 .sv-media button{all:unset;display:block;width:100%;height:100%;cursor:pointer}.sv-media button:focus-visible{outline:3px solid #f2b705}
 .sv-media img,.sv-media iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
@@ -57,7 +57,16 @@
 .sv-about{margin:4px 0;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sv-note{font-size:12.5px;font-style:italic;margin:2px 0}
 .sv-small{font-size:12px;color:#4a5878}
-@media(max-width:560px){.sv-card{grid-template-columns:1fr}}
+@media(max-width:680px){.sv-card{grid-template-columns:minmax(0,1fr)}.sv-dialog{padding:10px}.sv-dialog input,.sv-dialog select{min-width:0;max-width:100%}}
+.sv-card.sv-playing,.sv-dialog .sv-card:only-child{grid-template-columns:minmax(0,1fr)}
+.sv-viewer{min-width:0;align-self:start}
+.sv-media{width:100%}
+.sv-viewer .sv-size{display:block;margin:6px auto 0;min-height:44px;padding:8px 16px;border:0;border-radius:9px;color:white;background:#103665;font:600 14px system-ui;cursor:pointer}
+.sv-viewer .sv-size:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+.sv-viewer.sv-wide{position:fixed;inset:0;z-index:2147483647;background:#060d18;display:grid;align-content:center;justify-items:center;align-self:stretch;padding:8px;box-sizing:border-box}
+.sv-wide .sv-media{width:min(100%,calc((100vh - 76px)*16/9));width:min(100%,calc((100dvh - 76px)*16/9))}
+.sv-wide .sv-size{background:white;color:#103665}
+body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){.sv-play i{transition:transform .15s}.sv-media button:hover .sv-play i{transform:scale(1.1)}}` });
 
   const tag = (text, cls) => el('span', { textContent: text, className: cls || '' });
@@ -70,7 +79,34 @@
       el('img', { src: v.thumb, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }),
       el('span', { className: 'sv-play' }, el('i', { textContent: '\u25B6', ariaHidden: 'true' })));
     if (v.durationText) pick.append(el('span', { className: 'sv-dur', textContent: v.durationText }));
-    pick.onclick = () => media.replaceChildren(el('iframe', { src: v.embed, title: v.title, allow: 'encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' }));
+    const size = el('button', { type: 'button', className: 'sv-size', textContent: 'Expand video' });
+    const viewer = el('div', { className: 'sv-viewer' }, media, size);
+    // Resize in place so the YouTube frame and playback position survive both changes.
+    const resize = wide => {
+      viewer.classList.toggle('sv-wide', wide);
+      size.textContent = wide ? 'Return to page' : 'Expand video';
+      size.setAttribute('aria-expanded', String(wide));
+      size.focus({ preventScroll: true });
+      if (!wide) viewer.scrollIntoView({ block: 'center' });
+    };
+    size.setAttribute('aria-expanded', 'false');
+    size.onclick = () => resize(!viewer.classList.contains('sv-wide'));
+    viewer.onkeydown = event => {
+      if (!viewer.classList.contains('sv-wide')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        resize(false);
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        (event.target === size ? media.firstElementChild : size).focus();
+      }
+    };
+    pick.onclick = () => {
+      container.classList.add('sv-playing');
+      media.replaceChildren(el('iframe', { src: v.embed, title: v.title, allow: 'encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' }));
+      media.firstElementChild.focus({ preventScroll: true });
+      if (!viewer.classList.contains('sv-wide')) viewer.scrollIntoView({ block: 'nearest' });
+    };
     media.append(pick);
     const tags = el('div', { className: 'sv-tags' }, tag(v.grades), v.subject ? tag(v.subject) : '', v.kind && v.kind !== 'lesson' ? tag(v.kind) : '', tag({ en: 'English', fil: 'Filipino', both: 'English + Filipino' }[v.lang] || 'English'));
     for (const t of v.tags || []) tags.append(tag(t));
@@ -84,7 +120,8 @@
       v.curriculum ? el('div', { className: 'sv-small', textContent: 'Curriculum: ' + v.curriculum }) : '',
       v.note ? el('p', { className: 'sv-note', textContent: 'Librarian\u2019s note: ' + v.note }) : '',
       el('div', { className: 'sv-small' }, v.trusted ? tag('Verified channel', 'ok') : tag('Approved by your librarian', 'ok'), ' ', ytLink(v)));
-    return el('div', { className: 'sv-card' }, media, body);
+    const container = el('div', { className: 'sv-card' }, viewer, body);
+    return container;
   }
   const showCards = (title, items) => { if (items.length) list.append(el('h3', { textContent: title }), ...items.map(card)); };
 
