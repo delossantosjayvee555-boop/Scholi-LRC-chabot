@@ -85,7 +85,7 @@ test('the admin endpoint needs the PIN', async () => {
 test('recommend is public, GET only, and needs a topic', async () => {
   assert.equal((await videolib(req('/api/videolib/recommend?q=a'), { env })).status, 400);
   assert.equal((await videolib(req('/api/videolib/recommend?q=water', { method: 'POST' }), { env })).status, 405);
-  const r = await videolib(req('/api/videolib/recommend?q=water+cycle&grade=2'), { env }); assert.equal(r.status, 200); assert.deepEqual((await r.json()).items, []);
+  const r = await videolib(req('/api/videolib/recommend?q=lunar+eclipse&grade=2'), { env }); assert.equal(r.status, 200); assert.deepEqual((await r.json()).items, []);
 });
 test('librarian adds a video: checked with YouTube once, held when unsafe, then shown to learners', async () => {
   await withRedis(async () => {
@@ -223,4 +223,19 @@ test('"I curated these": starter import can approve on add, but unsafe-looking t
     const g = await (await videolib(admin({ action: 'get' }), opt)).json();
     assert.equal(g.videos.filter((v) => v.status === 'approved').length, 4);
   });
+});
+
+test('curated starter lessons are discoverable by topic and come from the selected channels', async () => {
+  store.resetCache();
+  for (const [topic, id, channel] of [
+    ['mdas', 'xJBmbfs0R6M', 'Knowledge Channel'],
+    ['tap+water', 'cGi4PugN4qY', 'SciShow Kids'],
+    ['bayanihan', '7PDsjaIZmpI', 'Knowledge Channel'],
+    ['pandiwa', 'Mme3TG_5IG8', 'Knowledge Channel'],
+  ]) {
+    const response = await videolib(req('/api/videolib/recommend?q=' + topic + '&grade=4'), { env });
+    const item = (await response.json()).items.find(v => v.id === id);
+    assert.equal(item?.channel, channel);
+    assert.equal(item.trusted, true);
+  }
 });
