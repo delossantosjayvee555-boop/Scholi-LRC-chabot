@@ -820,7 +820,11 @@ async function send(text, already) {
         row.querySelector(".bub").append(d);
       }
       if (j.consulted?.length) {const d=document.createElement("details");d.className="scholi-learning-card small";const h=document.createElement("summary");h.textContent="Further reading / retrieved materials ("+j.consulted.length+")";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
-      if (!j.answerStatus && !j.sources?.length && !j.book && !j.books && !j.intent && window.ScholiRefs) ScholiRefs.attach(row, text);
+      const generalReply = j.general === true || (!j.answerStatus && !j.intent);
+      if (generalReply && !j.references?.length && !j.sources?.length && !j.book && !j.books &&
+          options.online && !options.noAI && !j.local && !j.onDevice && window.ScholiRefs) {
+        ScholiRefs.attach(row, text);
+      }
       const explicitOpenVisual=/\b(?:photos?|photographs?|pictures?|images?|maps?|Wikimedia|open[- ]access visuals?)\b/i.test(text);
       if (options.online && window.ScholiVisuals && (j.answerStatus && !/^Institutional index/.test(j.answerStatus) || explicitOpenVisual) && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?publicHistory.filter(m=>previousReviewedTopic&&m.content===previousReviewedTopic):publicHistory, AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
       if (!j.local && j.research?.length && window.ScholiMetadataLibrary) {
