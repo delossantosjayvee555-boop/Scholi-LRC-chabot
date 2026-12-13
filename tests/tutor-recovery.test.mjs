@@ -25,3 +25,11 @@ test('quotes relevant evidence without requiring every word in the question', ()
   assert.equal(result.references[0].id,'S1');
   assert.equal(passageAnswer(question,[{...source,text:'Cats have very sensitive hearing.'}]), null);
 });
+
+test('explanations remain available without a model or remote search', async () => {
+  const { answerQuestion } = await import('../lib/pipeline/answer.mjs');
+  for (const [text, expected] of [['Why do cats purr when they are happy?', /communicate/], ['How do airplanes stay in the air?', /lift/]]) {
+    const result = await answerQuestion({text,history:[]}, {generalKnowledge:true,tutorMode:true,autoLocal:true,retrieveFn:async()=>({sources:[],failed:[]})});
+    assert.match(result.reply,expected);
+  }
+});
