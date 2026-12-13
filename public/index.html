@@ -745,7 +745,7 @@ async function send(text, already) {
       try {
         res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
         try{j=await res.json();}catch{j={};}
-        if(res.ok && j.deviceTutor && window.LanguageModel){
+        if(res.ok && j.deviceTutor && !j.references?.length && window.LanguageModel){
           const device=await import("/device-tutor.mjs").catch(()=>null);
           const answer=await device?.respond(window.LanguageModel,text,deviceHistory.length?deviceHistory:publicHistory,options);
           if(answer)j=answer;
