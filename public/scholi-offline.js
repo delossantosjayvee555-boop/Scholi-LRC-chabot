@@ -9,7 +9,12 @@
     if(!index&&window.ScholiLocalKnowledge)index=window.ScholiLocalKnowledge.createIndex(lessons);
     const lesson=index?index.exact(q):lessons.find(l=>l.aliases.some(a=>norm(a)===q));
     if(!lesson)return {reply:'This question is not covered by the downloaded learning guide. Reconnect for live research, or use Study Studio with your own documents.',answerStatus:'Local learning guide · no matching reviewed lesson',local:true,references:[],chips:(index?.related(q)||[]).map(l=>({label:'Related lesson: '+l.title,q:l.title}))};
-    return {lessonId:lesson.id,lessonTitle:lesson.title,reply:level==='primary'&&lesson.simple?lesson.simple:lesson.text,answerStatus:'Local learning guide · reviewed teaching notes in English; sources not checked live',local:true,references:[lesson.source,lesson.secondary].filter(Boolean).map(s=>({text:s.reference,url:s.url,kind:'educational'}))};
+    const references=[lesson.source,lesson.secondary].filter(s=>s?.reference&&s.url).map(s=>({
+      text:s.reference,url:s.url,kind:'educational',intext:s.author&&s.year?'('+s.author+', '+s.year+')':''
+    }));
+    const body=level==='primary'&&lesson.simple?lesson.simple:lesson.text;
+    const marks=references.map(r=>r.intext).filter(Boolean).join(' ');
+    return {lessonId:lesson.id,lessonTitle:lesson.title,reply:marks?body+' '+marks:body,answerStatus:'Local learning guide · reviewed teaching notes in English; sources not checked live',local:true,references};
   }
   window.ScholiOffline={answer};
   const button=document.getElementById('offline-download'),status=document.getElementById('offline-status');
