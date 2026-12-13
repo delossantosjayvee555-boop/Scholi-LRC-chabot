@@ -12,7 +12,9 @@ test('chat tries a second model after a model-specific limit and returns only fi
     if (models.length === 1) return new Response('', {status:429});
     return Response.json({choices:[{message:{content:'<think>draft</think>Final answer'}}]});
   });
-  assert.equal(await aiText('test','test',{tutor:true}), 'Final answer');
+  const errors = [];
+  assert.equal(await aiText('test','test',{tutor:true,onFailure:(name,status)=>errors.push([name,status])}), 'Final answer');
+  assert.deepEqual(errors,[['nvidia-text',429]]);
   assert.equal(new Set(models).size, 2);
 });
 
