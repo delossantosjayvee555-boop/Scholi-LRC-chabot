@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased: Scholi Video Library (Grades 1-6)
+- New curated library on top of the existing "Videos" button. Learners see only videos a librarian approved; each card shows thumbnail, duration, grade range, subject, language, channel (verified-channel mark), description, curriculum note and an "Open on YouTube" link.
+- Chat: under each answer, up to two suggested videos (stored metadata only, no YouTube request until the learner presses play). Grade comes from the question ("grade 4") or the learner's saved choice (kept on the device).
+- Privacy: playback uses youtube-nocookie.com and starts only after a press; nothing is sent to YouTube when the panel opens, except thumbnails.
+- Librarian page `/video-admin.html` (PIN): add by link or in bulk, edit grade/subject/language/keywords/curriculum, approve, hide, remove, refresh. Each add is checked with YouTube oEmbed (must exist and allow embedding); titles with flagged words are held for review.
+- API: `GET /api/videolib/recommend`, `GET /api/videolib/channels`, `POST /api/videolib/admin`, `GET /api/videolib/cron` (weekly recheck; YouTube data older than 30 days is refreshed).
+- API use: learners cause no YouTube API calls. The old unreviewed YouTube search is now behind an explicit "Look beyond the library" button.
+- Files: `lib/videolib/*`, `public/video-admin.{html,js}`, `tests/videolib.test.mjs`; `public/scholi-videos.js` extended (same exports plus `words`, `STOP`, `gradeOf`).
+- Faculty and role support: videos have an audience (learners, teachers, both). Faculty subjects: Lesson Planning, Differentiated Instruction, Classroom Management, Assessment, Inclusive Education, Professional Development, Teaching Strategies. Learners never receive teacher-only videos.
+- Intent and classification: the question's intent (lesson planning, story, song, Dewey, Scratch, Filipino grammar...) gently boosts matching videos; new videos get suggested subject, grades, type, language and keywords that the librarian confirms. New fields: learning objectives, curriculum tags.
+- Starter pack of the first 20 resources in the librarian page: 8 direct links are added for review; 12 searches are resolved to real video ids with a librarian-chosen pick (needs YOUTUBE_API_KEY; one search = 100 quota units, run by hand).
+- New `GET /api/videolib/browse` and `/video-library.html` (search by topic, grade, subject, language, type, role). Playback never autoplays.
+- Launch library: one video approved by the librarian before launch (Math Antics, "What Are Fractions?", Grades 3-5). It loads the first time the library is saved; after that, hiding or removing it sticks. The other 19 starter resources wait for review in the librarian page.
+- Librarian shortcuts: "Add and approve" for the curated direct links (one click) and for any search result; flagged text or disabled embedding still holds a video for review.
+- Not verified live: YouTube oEmbed/Data API calls and embedded playback (the build sandbox cannot reach YouTube). The library starts empty: no video is pre-approved.
+
 ## 4.9.0: read-aloud voices and the Groq free-tier pool
 - New `public/scholi-voice.js`: one cross-device read-aloud engine (natural, neutral, child-like voices; speed; pause/resume; sentence-by-sentence; markdown/citation clean-up; Filipino support; privacy-first voice choice). Used by the homepage, the brand pages and Study Studio.
 - New `lib/groq-pool.mjs`: Groq free-tier pool with per-key, per-model daily allowances, spreading, reserve for students, minute guards, cooldowns, circuit breakers, cache, optional Redis-shared counters. `aiText()` order: Groq, NVIDIA, OpenCheap, OpenAI (fallback rules unchanged), then local answers. No change when Groq is not configured.

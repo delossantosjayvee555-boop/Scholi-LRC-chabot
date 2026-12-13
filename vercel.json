@@ -1,5 +1,5 @@
 {
-  "crons": [{"path":"/api/top/cron","schedule":"0 10 * * *"}],
+  "crons": [{"path":"/api/top/cron","schedule":"0 10 * * *"},{"path":"/api/videolib/cron","schedule":"0 20 * * 0"}],
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "rewrites": [
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "source": "/((?!api/|requests-admin|visual-admin|top-admin|writing).*)",
+      "source": "/((?!api/|requests-admin|visual-admin|top-admin|video-admin|writing).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -87,7 +87,7 @@
       ]
     },
     {
-      "source": "/(requests-admin|visual-admin|top-admin)(\\.html)?",
+      "source": "/(requests-admin|visual-admin|top-admin|video-admin)(\\.html)?",
       "headers": [
         {
           "key": "Content-Security-Policy",
