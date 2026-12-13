@@ -180,8 +180,13 @@ async function external(q){const kw=words(clean(q)).slice(0,6).join(' ');if(!kw)
   get('https://doaj.org/api/search/articles/'+e+'?pageSize=4').then(j=>j.results.map(r=>({title:r.bibjson.title,url:'https://doaj.org/article/'+r.id,doi:r.bibjson.identifier?.find(i=>i.type==='doi')?.id,year:r.bibjson.year,journal:r.bibjson.journal?.title,authors:(r.bibjson.author||[]).map(a=>a.name),src:'DOAJ'}))),
   get('https://api.semanticscholar.org/graph/v1/paper/search?limit=3&fields=title,year,venue,authors,externalIds,url&query='+e).then(j=>(j.data||[]).map(r=>({title:r.title,url:r.url,doi:r.externalIds?.DOI,year:r.year,journal:r.venue,authors:(r.authors||[]).map(a=>nm(a.name)),src:'Semantic Scholar'}))),
   get('https://archive.org/advancedsearch.php?output=json&rows=3&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&q='+e).then(j=>(j.response?.docs||[]).map(r=>({title:r.title,url:'https://archive.org/details/'+r.identifier,year:r.year,authors:[].concat(r.creator||[]),src:'Internet Archive'})))];
- if($('#kOA').value.trim())jobs.push(get('https://api.openalex.org/works?per-page=3&search='+e+'&api_key='+encodeURIComponent($('#kOA').value.trim())).then(j=>j.results.map(r=>({title:r.title,url:r.doi||r.id,doi:r.doi?.replace('https://doi.org/',''),year:r.publication_year,journal:r.primary_location?.source?.display_name,authors:(r.authorships||[]).map(a=>nm(a.author.display_name)),src:'OpenAlex'}))));
- if($('#kCORE').value.trim())jobs.push(get('https://api.core.ac.uk/v3/search/works?limit=3&q='+e,{Authorization:'Bearer '+$('#kCORE').value.trim()}).then(j=>j.results.map(r=>({title:r.title,url:'https://core.ac.uk/works/'+r.id,doi:r.doi,year:r.yearPublished,authors:(r.authors||[]).map(a=>nm(a.name)),src:'CORE'}))));
+ if($('#schoolIndexes').checked)jobs.push(fetch('/api/studio-indexes',{
+   method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:term}),
+   signal:AbortSignal.timeout(9000),referrerPolicy:'no-referrer'
+ }).then(r=>r.ok?r.json():Promise.reject()).then(j=>j.records).catch(()=>{
+   if(c.isConnected)c.append(el('p','School indexes unavailable. Other searches are unaffected.','note'));
+   return [];
+ }));
  const res=await Promise.allSettled(jobs);if(!c.isConnected)return;
  if(res.some(r=>r.status==='rejected'))c.append(el('p','Some indexes did not respond. Showing the rest.','note'));
  const seen=new Set();let n=0;res.flatMap(r=>r.value||[]).forEach(r=>{const key=(r.doi||r.url||'').toLowerCase();if(!r.title||!/^https:/.test(r.url)||seen.has(key))return;seen.add(key);n++;
@@ -327,7 +332,7 @@ $('#psave').onclick=saveWs;$('#pload').onclick=loadWs;$('#perase').onclick=async
 /* ---------- timer and privacy ---------- */
 let left=1500,tick;$('#timer').onclick=()=>{if(tick){clearInterval(tick);tick=0}else tick=setInterval(()=>{if(--left<=0){clearInterval(tick);tick=0;left=1500;say('Focus session done. Take a 5 minute break.')}show()},1000);show()};
 const show=()=>$('#timer').textContent=(tick?'❚❚ ':'▶ ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-function wipe(msg){sessionGeneration++;reading=false;$('#toolSearch').value='';filterTools();pdfTask?.destroy();pdfTask=null;for(const id of ['pw','kOA','kCORE','file'])$('#'+id).value='';ocrWorker?.terminate();ocrWorker=null;docs=[];notes=[];refs=[];deck=[];stats={n:0,ok:0,miss:{}};idx=null;list();$('#chat').textContent='';$('#q').value='';window.speechSynthesis?.cancel();say(msg)}
+function wipe(msg){sessionGeneration++;reading=false;$('#toolSearch').value='';filterTools();pdfTask?.destroy();pdfTask=null;$('#schoolIndexes').checked=false;for(const id of ['pw','file'])$('#'+id).value='';ocrWorker?.terminate();ocrWorker=null;docs=[];notes=[];refs=[];deck=[];stats={n:0,ok:0,miss:{}};idx=null;list();$('#chat').textContent='';$('#q').value='';window.speechSynthesis?.cancel();say(msg)}
 $('#wipe').onclick=()=>wipe('Session deleted from this tab.');
 let idle;const rest=()=>{clearTimeout(idle);idle=setTimeout(()=>wipe('Session cleared after 20 idle minutes.'),12e5)};['pointerdown','keydown'].forEach(e=>addEventListener(e,rest));rest();
 addEventListener('pagehide',()=>wipe(''));

@@ -3,6 +3,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "rewrites": [
+    {"source": "/api/studio-indexes", "destination": "/api/gateway?__p=studio-indexes"},
+    {"source": "/api/usage-counts", "destination": "/api/gateway?__p=usage-counts"},
     {
       "source": "/api/videos",
       "destination": "/api/gateway?__p=videos"
