@@ -831,6 +831,9 @@ async function send(text, already) {
       if(j.classroomDiagram&&window.ScholiVisuals)ScholiVisuals.attachLocal(row,j.classroomDiagram);
       if (window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
       if (options.online && window.ScholiCompanion) ScholiCompanion.attach(row, text);
+      if (options.online && route.mode === "normal" && !j.guideId && !j.books && !j.book) {
+        window.ScholiVideos?.attach?.(row, text, {intent:j.intent, audience:AUD, context:route.contextTopic});
+      }
       if(!j.local) addFeedback(row, j.intent || "", text);
       if(j.guideId && !j.directory)j.chips=[...(j.chips||[]),{label:"Browse library questions",q:"Library questions"}];
       if (j.chips && j.chips.length) { const cr = chipRow(j.chips.map((c) => ({ label: c.label, alt: true, run: () => ask(c.q) }))); cr.classList.add("next"); row.querySelector(".bub").appendChild(cr); scroll(); }
