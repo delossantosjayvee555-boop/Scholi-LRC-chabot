@@ -15,6 +15,7 @@
     "check:groq": "node scripts/check-groq.mjs"
   },
   "dependencies": {
-    "pdfjs-dist": "5.4.624"
+    "pdfjs-dist": "5.4.624",
+    "pg": "^8.23.1"
   }
 }
