@@ -1,6 +1,9 @@
 name: Library incremental harvest
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/universal-digital-library]
+    paths: ['.github/workflows/library-harvest.yml']
   schedule:
     - cron: '17 19 * * *'
 permissions:
