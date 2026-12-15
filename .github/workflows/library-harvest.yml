@@ -1,0 +1,26 @@
+name: Library incremental harvest
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: library-harvest
+  cancel-in-progress: false
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Import one bounded page
+        env:
+          SCHOLI_HARVEST_DATABASE_URL: ${{ secrets.SCHOLI_HARVEST_DATABASE_URL }}
+          SCHOLI_LIBRARY_CA_CERT: ${{ secrets.SCHOLI_LIBRARY_CA_CERT }}
+          SCHOLI_HARVEST_CONTACT: ${{ vars.SCHOLI_HARVEST_CONTACT }}
+        run: node scripts/harvest-incremental.mjs education
