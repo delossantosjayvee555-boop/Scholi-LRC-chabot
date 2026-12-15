@@ -12,7 +12,9 @@
     "check-providers": "node scripts/check-providers.mjs",
     "verify:refs": "node scripts/verify-curated-references.mjs",
     "check:questions": "node scripts/question-battery.mjs",
-    "check:groq": "node scripts/check-groq.mjs"
+    "check:groq": "node scripts/check-groq.mjs",
+    "pretest": "node scripts/build-icons.mjs",
+    "prebuild": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "5.4.624",
