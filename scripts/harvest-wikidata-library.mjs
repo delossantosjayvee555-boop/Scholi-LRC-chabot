@@ -1,0 +1,13 @@
+import {writeFile} from 'node:fs/promises';
+import {normalizeRecord} from '../lib/universal-library.mjs';
+const output=process.argv[2];
+if(!output) throw Error('Supply a new JSONL output path');
+const query='SELECT DISTINCT ?item ?itemLabel WHERE { ?item wdt:P31 wd:Q8274 . SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } ORDER BY ?item LIMIT 500';
+const url=new URL('https://query.wikidata.org/sparql');
+url.searchParams.set('query',query);
+const response=await fetch(url,{headers:{Accept:'application/sparql-results+json','User-Agent':'SCHOLI-Nexus-Library/1.0 (https://scholinexus.com)'},signal:AbortSignal.timeout(60000)});
+if(!response.ok) throw Error('Wikidata HTTP '+response.status);
+const data=await response.json();
+const records=data.results.bindings.map(b=>normalizeRecord({source:'wikidata',id:b.item.value.split('/').at(-1),title:b.itemLabel.value,kind:'manga'})).filter(r=>r&&!/^Q\d+$/.test(r.title));
+await writeFile(output,records.map(r=>JSON.stringify(r)).join('\n')+'\n',{flag:'wx'});
+console.log(JSON.stringify({count:records.length,output}));
