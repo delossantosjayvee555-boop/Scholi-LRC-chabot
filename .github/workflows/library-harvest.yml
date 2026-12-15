@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/universal-digital-library]
-    paths: ['.github/workflows/library-harvest.yml']
+    paths: ['.github/workflows/library-harvest.yml', 'scripts/harvest-incremental.mjs']
   schedule:
     - cron: '17 19 * * *'
 permissions:
@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
-      - name: Import one bounded page
+      - name: Import one bounded page (configuration validation enabled)
         env:
           SCHOLI_HARVEST_DATABASE_URL: ${{ secrets.SCHOLI_HARVEST_DATABASE_URL }}
           SCHOLI_LIBRARY_CA_CERT: ${{ secrets.SCHOLI_LIBRARY_CA_CERT }}
