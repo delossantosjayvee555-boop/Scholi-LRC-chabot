@@ -20,14 +20,14 @@ test('provider order: unchanged without Groq; Groq first with paid providers as 
 }));
 test('with NVIDIA configured too: Groq first, NVIDIA free endpoint next, paid providers last; without Groq the NVIDIA routing is unchanged',withEnv({NVIDIA_API_KEY:'n',OPENCHEAP_API_KEY:'oc'},async()=>{
   assert.deepEqual(providerOrder(),['nvidia','opencheap']);
-  process.env.GROQ_API_KEY=K1;assert.deepEqual(providerOrder(),['groq','nvidia','opencheap']);
+  process.env.GROQ_API_KEY=K1;assert.deepEqual(providerOrder(),['groq','nvidia']);process.env.SCHOLI_AI_FALLBACK='on';assert.deepEqual(providerOrder(),['groq','nvidia','opencheap']);
   process.env.SCHOLI_PAID_EMERGENCY='off';assert.deepEqual(providerOrder(),['groq','nvidia']);delete process.env.SCHOLI_PAID_EMERGENCY;
-  process.env.SCHOLI_AI_FALLBACK='off';assert.deepEqual(providerOrder(),['groq','nvidia']);delete process.env.SCHOLI_AI_FALLBACK;
+  process.env.SCHOLI_AI_FALLBACK='off';assert.deepEqual(providerOrder(),['groq','nvidia']);process.env.SCHOLI_AI_FALLBACK='on';
   process.env.SCHOLI_AI_PRIMARY='nvidia';assert.deepEqual(providerOrder(),['nvidia','groq','opencheap']);
 }));
 test('Groq alone makes AI available',withEnv({GROQ_API_KEY:K1},async()=>{assert.equal(hasAI(),true);assert.deepEqual(providerOrder(),['groq']);}));
 
-test('emergency chain: exhausted Groq pool → paid provider answers; both fail → a status the callers treat as "use local tiers"',withEnv({GROQ_API_KEYS:K1+','+K2,GROQ_CACHE_SEC:'0',OPENCHEAP_API_KEY:'oc'},async()=>{
+test('emergency chain: exhausted Groq pool → paid provider answers; both fail → a status the callers treat as "use local tiers"',withEnv({GROQ_API_KEYS:K1+','+K2,GROQ_CACHE_SEC:'0',OPENCHEAP_API_KEY:'oc',SCHOLI_AI_FALLBACK:'on'},async()=>{
   const calls=[];
   globalThis.fetch=async(url,init)=>{calls.push(String(url));
     if(String(url).includes('api.groq.com'))return new Response(JSON.stringify({error:{message:'Rate limit reached for requests per day (RPD). Please try again in 3h.'}}),{status:429});
@@ -50,4 +50,11 @@ test('the admin endpoint needs the PIN and never returns key material',withEnv({
   assert.notEqual((await call('wrong')).status,200);
   const r=await call('482913');assert.equal(r.status,200);assert.deepEqual(r.json.order,['groq']);assert.equal(r.json.groq.configured,true);assert.ok(!JSON.stringify(r.json).includes('gsk_'));
   let st=0;await aiUsage({method:'GET',headers:{}},{setHeader(){},set statusCode(v){st=v},get statusCode(){return st},end(){}});assert.equal(st,405);
+}));
+
+test('paid fallback is never enabled by provider order or primary alone when Groq is configured',withEnv({GROQ_API_KEY:K1,NVIDIA_API_KEY:'n',OPENCHEAP_API_KEY:'oc',OPENAI_API_KEY:'k',OPENAI_MODEL:'m'},async()=>{
+ assert.deepEqual(providerOrder(),['groq','nvidia']);
+ process.env.SCHOLI_AI_PRIMARY='opencheap';assert.deepEqual(providerOrder(),['groq','nvidia']);
+ process.env.SCHOLI_AI_ORDER='openai,groq,nvidia';assert.deepEqual(providerOrder(),['groq','nvidia']);
+ process.env.SCHOLI_AI_FALLBACK='on';process.env.SCHOLI_PAID_EMERGENCY='off';assert.deepEqual(providerOrder(),['groq','nvidia']);
 }));
