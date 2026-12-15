@@ -43,7 +43,7 @@ async function adapt(request, handler) {
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
  if(p==='/api/library/discover')return universalLibrary(r);
- if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.8.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
+ if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);
  if(p==='/api/videos')return videos(r);
  if(p.startsWith('/api/videolib/'))return videolib(r);
