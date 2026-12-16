@@ -1,0 +1,32 @@
+name: Modern manga manhwa manhua acquisition
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/read-modern-acquisition.yml'
+      - 'scripts/acquire-modern-wikidata.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: read-modern-acquisition
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/read-wikidata-import.test.mjs
+      - run: node scripts/acquire-modern-wikidata.mjs
+      - name: Publish modern metadata
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/read-modern-catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data: acquire modern manga manhwa manhua metadata"
+            git push origin HEAD:main
+          fi

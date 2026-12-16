@@ -24,7 +24,7 @@ for (const w of Object.values(store.works())) if (!reg.has(w.id)) reg.set(w.id, 
 const prefs = () => store.prefs();
 // Optional pre-harvested catalogue (scripts/harvest-read-catalog.mjs). Used when live sources are unreachable.
 let STATIC = [];
-const catalogReady = Promise.all(['read-catalog.json','read-modern-starter.json'].map(p=>fetch(new URL(p,location.href),{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).catch(()=>null))).then(items=>({ok:true,json:async()=>({works:items.flatMap(j=>j?.works||[])})})).then(r => r.ok ? r.json() : null).then(j => { if (j?.works) { STATIC = j.works.map(normalizeWork).filter(Boolean); STATIC.forEach(w => { if (!reg.has(w.id)) reg.set(w.id, w); }); } }).catch(() => {});
+const catalogReady = Promise.all(['read-catalog.json','read-modern-starter.json', 'read-modern-catalog.json'].map(p=>fetch(new URL(p,location.href),{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).catch(()=>null))).then(items=>({ok:true,json:async()=>({works:items.flatMap(j=>j?.works||[])})})).then(r => r.ok ? r.json() : null).then(j => { if (j?.works) { STATIC = j.works.map(normalizeWork).filter(Boolean); STATIC.forEach(w => { if (!reg.has(w.id)) reg.set(w.id, w); }); } }).catch(() => {});
 
 // ---------- helpers ----------
 const PAL = [['#16296a', '#0a1536'], ['#0f2c4a', '#07152a'], ['#251a48', '#110c28'], ['#1d3068', '#0b1434'], ['#12302f', '#08191a'], ['#2e1a2c', '#150c18']];

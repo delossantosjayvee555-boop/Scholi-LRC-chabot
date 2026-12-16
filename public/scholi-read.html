@@ -3670,7 +3670,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
   for (const w of Object.values(store.works())) if (!reg.has(w.id)) reg.set(w.id, w);
   var prefs = () => store.prefs();
   var STATIC = [];
-  const catalogReady = Promise.all(['read-catalog.json','read-modern-starter.json'].map(p=>fetch(new URL(p,location.href),{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).catch(()=>null))).then(items=>({ok:true,json:async()=>({works:items.flatMap(j=>j?.works||[])})})).then((r) => r.ok ? r.json() : null).then((j) => {
+  const catalogReady = Promise.all(['read-catalog.json','read-modern-starter.json', 'read-modern-catalog.json'].map(p=>fetch(new URL(p,location.href),{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).catch(()=>null))).then(items=>({ok:true,json:async()=>({works:items.flatMap(j=>j?.works||[])})})).then((r) => r.ok ? r.json() : null).then((j) => {
     if (j?.works) {
       STATIC = j.works.map(normalizeWork).filter(Boolean);
       STATIC.forEach((w) => {
