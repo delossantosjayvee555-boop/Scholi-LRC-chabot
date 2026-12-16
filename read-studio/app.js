@@ -24,7 +24,7 @@ for (const w of Object.values(store.works())) if (!reg.has(w.id)) reg.set(w.id, 
 const prefs = () => store.prefs();
 // Optional pre-harvested catalogue (scripts/harvest-read-catalog.mjs). Used when live sources are unreachable.
 let STATIC = [];
-fetch(new URL('read-catalog.json', location.href)).then(r => r.ok ? r.json() : null).then(j => { if (j?.works) { STATIC = j.works.map(normalizeWork).filter(Boolean); STATIC.forEach(w => { if (!reg.has(w.id)) reg.set(w.id, w); }); } }).catch(() => {});
+const catalogReady = Promise.all(['read-catalog.json','read-modern-starter.json'].map(p=>fetch(new URL(p,location.href),{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).catch(()=>null))).then(items=>({ok:true,json:async()=>({works:items.flatMap(j=>j?.works||[])})})).then(r => r.ok ? r.json() : null).then(j => { if (j?.works) { STATIC = j.works.map(normalizeWork).filter(Boolean); STATIC.forEach(w => { if (!reg.has(w.id)) reg.set(w.id, w); }); } }).catch(() => {});
 
 // ---------- helpers ----------
 const PAL = [['#16296a', '#0a1536'], ['#0f2c4a', '#07152a'], ['#251a48', '#110c28'], ['#1d3068', '#0b1434'], ['#12302f', '#08191a'], ['#2e1a2c', '#150c18']];
@@ -149,8 +149,12 @@ function renderHome() {
   view.append(f);
 }
 async function loadRail(holder, kind) {
+  await catalogReady;
+  const localTitles=STATIC.filter(w=>w.kind===kind&&(!prefs().school||w.rating==='general')).slice(0,14);
+  if(localTitles.length){holder.textContent='';holder.append(rail(localTitles));return;}
+
   const my = routeToken;
-  try { const r = await live(['mangadex', 'mal'], { kind, limit: 12 }, 'rail-' + kind); if (my !== routeToken) return; holder.textContent = ''; if (r.works.length) holder.append(rail(r.works.slice(0, 14))); else holder.append(notice(Object.keys(r.errors).length ? 'Live catalogue unavailable right now. ' + errText(r.errors) : 'No titles matched School mode right now.', !!Object.keys(r.errors).length)); if (Object.keys(r.errors).length && r.works.length) holder.append(notice('Some sources failed: ' + errText(r.errors))); }
+  try { const r = await live(['anilist','mangadex','mal'], { kind, limit: 12 }, 'rail-' + kind); if (my !== routeToken) return; holder.textContent = ''; if (r.works.length) holder.append(rail(r.works.slice(0, 14))); else holder.append(notice(Object.keys(r.errors).length ? 'Live catalogue unavailable right now. ' + errText(r.errors) : 'No titles matched School mode right now.', !!Object.keys(r.errors).length)); if (Object.keys(r.errors).length && r.works.length) holder.append(notice('Some sources failed: ' + errText(r.errors))); }
   catch (e) { if (my === routeToken) { holder.textContent = ''; holder.append(notice('Live catalogue unavailable: ' + e.message, true)); } }
 }
 
@@ -229,6 +233,14 @@ function renderPolicies() {
 
 // ---------- detail dialog ----------
 const dlg = $('#dlg');
+const volumeDirectory=fetch('/read-volume-links.json',{signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+function volumePanel(w){
+ const box=el('div');box.append(el('h3',null,'Volumes and editions'));
+ volumeDirectory.then(j=>{const entries=j?.works?.[w.id];const links=Array.isArray(entries)?entries:[];let count=0;
+ for(const x of links.slice(0,300)){try{const u=new URL(x.url);if(u.protocol!=='https:'||u.username||u.password||!x.label||!x.verifiedOn)continue;const a=el('a','btn ghost',String(x.label)+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';box.append(a);count++;}catch{}}
+ if(!count){box.append(el('p','sub',w.volumes? w.volumes+' volumes reported by catalogue. Individual official volume links are not yet verified.':'Individual official volume links are not yet verified.'));const off=w.links.find(l=>l.kind==='official');if(off){const a=el('a','btn ghost','Browse volumes on official site ↗');a.href=off.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}}
+ });return box;
+}
 function showDetail(id) {
   const w = reg.get(id); if (!w) return; const b = $('#dlgBody'); b.textContent = ''; const wrap = el('div', 'detail'); const left = el('div'); left.append(cover(w)); const right = el('div');
   right.append(el('h3', null, w.title)); if (w.subtitle) right.append(el('div', 'by', w.subtitle)); right.append(el('div', 'by', w.creators.map(c => c.name + (c.role !== 'author' ? ` (${c.role})` : '')).join(', ') || 'Unknown creator'));
@@ -236,7 +248,7 @@ function showDetail(id) {
   if (w.description) { const p = el('p', null, w.description.slice(0, 900)); p.style.fontSize = '.88rem'; right.append(p); }
   const dl = el('dl', 'fields'); const F = (k, v) => { if (v != null && v !== '' && !(Array.isArray(v) && !v.length)) { dl.append(el('dt', null, k), el('dd', null, Array.isArray(v) ? v.join(', ') : String(v))); } };
   F('Year', w.year); F('Language', [w.language, w.originalLanguage && w.originalLanguage !== w.language ? 'original: ' + w.originalLanguage : ''].filter(Boolean).join(' · ')); F('Status', w.status !== 'unknown' ? w.status + (w.chapters ? ` · ${w.chapters} chapters` : '') : ''); F('Publisher', w.publisher);
-  F('Categories', w.categories.map(c => CATEGORIES.find(x => x.slug === c)?.label || c)); F('Call number', callNumber(w)); F('Rights', w.rights.status + (w.rights.statement ? ' — ' + w.rights.statement : '')); F('Subjects', w.subjects.slice(0, 6)); F('Tags', w.tags.slice(0, 10)); F('Source', w.source + (w.harvestedAt ? ' · ' + w.harvestedAt.slice(0, 10) : '')); right.append(dl);
+  F('Categories', w.categories.map(c => CATEGORIES.find(x => x.slug === c)?.label || c)); F('Call number', callNumber(w)); F('Rights', w.rights.status + (w.rights.statement ? ' — ' + w.rights.statement : '')); F('Subjects', w.subjects.slice(0, 6)); F('Tags', w.tags.slice(0, 10)); F('Source', w.source + (w.harvestedAt ? ' · ' + w.harvestedAt.slice(0, 10) : '')); right.append(dl); right.append(volumePanel(w));
   const ac = el('div', 'actions');
   if (w.access === 'read-here') { const r = el('button', 'btn', store.progress(w.id) ? 'Continue reading' : 'Read now'); r.onclick = () => { dlg.close(); openWork(w); }; ac.append(r); }
   w.links.filter(l => l.kind !== 'info').forEach(l => { const a = el('a', 'btn' + (w.access === 'read-here' ? ' ghost' : ''), l.label + ' ↗'); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; ac.append(a); });

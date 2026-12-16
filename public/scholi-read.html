@@ -3670,7 +3670,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
   for (const w of Object.values(store.works())) if (!reg.has(w.id)) reg.set(w.id, w);
   var prefs = () => store.prefs();
   var STATIC = [];
-  fetch(new URL("read-catalog.json", location.href)).then((r) => r.ok ? r.json() : null).then((j) => {
+  const catalogReady = Promise.all(['read-catalog.json','read-modern-starter.json'].map(p=>fetch(new URL(p,location.href),{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).catch(()=>null))).then(items=>({ok:true,json:async()=>({works:items.flatMap(j=>j?.works||[])})})).then((r) => r.ok ? r.json() : null).then((j) => {
     if (j?.works) {
       STATIC = j.works.map(normalizeWork).filter(Boolean);
       STATIC.forEach((w) => {
@@ -3931,9 +3931,13 @@ function renderHome() {
     view.append(f);
   }
   async function loadRail(holder, kind) {
+  await catalogReady;
+  const localTitles=STATIC.filter(w=>w.kind===kind&&(!prefs().school||w.rating==='general')).slice(0,14);
+  if(localTitles.length){holder.textContent='';holder.append(rail(localTitles));return;}
+
     const my = routeToken;
     try {
-      const r = await live(["mangadex", "mal"], { kind, limit: 12 }, "rail-" + kind);
+      const r = await live(['anilist','mangadex','mal'], { kind, limit: 12 }, "rail-" + kind);
       if (my !== routeToken) return;
       holder.textContent = "";
       if (r.works.length) holder.append(rail(r.works.slice(0, 14)));
@@ -4187,7 +4191,15 @@ function renderHome() {
     view.append(d);
   }
   var dlg = $2("#dlg");
-  function showDetail(id) {
+  const volumeDirectory=fetch('/read-volume-links.json',{signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+function volumePanel(w){
+ const box=el2('div');box.append(el2('h3',null,'Volumes and editions'));
+ volumeDirectory.then(j=>{const entries=j?.works?.[w.id];const links=Array.isArray(entries)?entries:[];let count=0;
+ for(const x of links.slice(0,300)){try{const u=new URL(x.url);if(u.protocol!=='https:'||u.username||u.password||!x.label||!x.verifiedOn)continue;const a=el2('a','btn ghost',String(x.label)+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';box.append(a);count++;}catch{}}
+ if(!count){box.append(el2('p','sub',w.volumes? w.volumes+' volumes reported by catalogue. Individual official volume links are not yet verified.':'Individual official volume links are not yet verified.'));const off=w.links.find(l=>l.kind==='official');if(off){const a=el2('a','btn ghost','Browse volumes on official site ↗');a.href=off.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}}
+ });return box;
+}
+function showDetail(id) {
     const w = reg.get(id);
     if (!w) return;
     const b = $2("#dlgBody");
@@ -4225,7 +4237,7 @@ function renderHome() {
     F("Subjects", w.subjects.slice(0, 6));
     F("Tags", w.tags.slice(0, 10));
     F("Source", w.source + (w.harvestedAt ? " \xB7 " + w.harvestedAt.slice(0, 10) : ""));
-    right.append(dl);
+    right.append(dl); right.append(volumePanel(w));
     const ac = el2("div", "actions");
     if (w.access === "read-here") {
       const r = el2("button", "btn", store.progress(w.id) ? "Continue reading" : "Read now");
