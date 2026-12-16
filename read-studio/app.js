@@ -116,8 +116,8 @@ async function live(sources,o,key){
  const q=String(o.q||'').normalize('NFKC').toLowerCase().trim();
  const modern=['manga','manhwa','manhua','webcomic','light-novel'];
  const local=STATIC.filter(w=>(!o.kind||w.kind===o.kind)&&(sources.includes(w.source)||(['wikidata','publisher-directory'].includes(w.source)&&modern.includes(w.kind)))&&(!q||[w.title,...w.creators.map(c=>c.name)].join(' ').normalize('NFKC').toLowerCase().includes(q))&&(!school||w.rating==='general'));
- const merge=ws=>[...new Map([...local,...ws].map(w=>[w.id,w])).values()].slice(0,Math.max(24,Number(o.limit)||24));
- const cached=k&&cacheGet(k);if(cached)return {works:merge(cached),errors:{},cached:true};
+ const merge=ws=>[...new Map([...local,...ws].filter(w=>!school||w.rating==='general').map(w=>[w.id,w])).values()].slice(0,Math.min(100,Math.max(24,Number(o.limit)||24)));
+ const cached=k&&cacheGet(k);if(cached)return {works:merge(cached.filter(w=>!['mangadex','mal','anilist'].includes(w.source))),errors:{},cached:true};
  // Commercial catalogue uses independently acquired metadata; restricted providers require separate permission.
  const active=sources.filter(s=>!['mangadex','mal','anilist'].includes(s)&&(readProviderCooldown.get(s)||0)<=Date.now());
  if(!active.length)return {works:merge([]),errors:{},offline:true};
