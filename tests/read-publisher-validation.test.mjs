@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {officialUrl,approvedRecord} from '../read-studio/publishers/validate.mjs';
+const provider={id:'example',allowedHosts:['publisher.example'],metadataPermission:'approved'};
+const record={publisherId:'example',metadataApproved:true,schoolApproved:true,rating:'general',title:'Test work',author:'Test author',category:'Manga',url:'https://publisher.example/title/1',cover:'https://assets.example/cover.jpg',coverRights:{permission:'approved',commercialUse:true,evidence:'test permission',reviewedAt:'2025-01-01',assetUrl:'https://assets.example/cover.jpg'}};
+const now=Date.parse('2026-12-16');
+test('official host only',()=>{assert.ok(officialUrl(record.url,provider));for(const u of ['http://publisher.example/a','https://publisher.example.evil.example/a','https://publisher.example@evil.example/a','https://publisher.example:8443/a'])assert.equal(officialUrl(u,provider),null)});
+test('approved record accepted',()=>assert.equal(approvedRecord(record,provider,now).approved,true));
+test('pending permissions rejected',()=>assert.equal(approvedRecord(record,{...provider,metadataPermission:'pending'},now),null));
+test('unapproved school rating rejected',()=>assert.equal(approvedRecord({...record,rating:'teen'},provider,now),null));
+test('expired cover rejected',()=>assert.equal(approvedRecord({...record,coverRights:{...record.coverRights,expiresAt:'2025-01-02'}},provider,now),null));
+test('cover substitution rejected',()=>assert.equal(approvedRecord({...record,cover:'https://assets.example/other.jpg'},provider,now),null));
