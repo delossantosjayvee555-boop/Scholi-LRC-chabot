@@ -4203,7 +4203,13 @@ function volumePanel(w){
  const entries=j?.works?.[w.id];const links=Array.isArray(entries)?entries:[];const seen=new Set();
  for(const [kind,label] of [['volume','Volumes and editions'],['chapter','Chapters and episodes']]){
  const section=el2('div');let count=0;
- for(const x of links.slice(0,300)){if((x.kind==='chapter'?'chapter':'volume')!==kind)continue;try{const u=new URL(x.url);if(u.protocol!=='https:'||u.username||u.password||!x.label||!x.verifiedOn||seen.has(u.href))continue;seen.add(u.href);const a=el2('a','btn ghost',String(x.label)+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';section.append(a);count++;}catch{}}
+ for(const x of links.slice(0,300)){if((x.kind==='chapter'?'chapter':'volume')!==kind)continue;try{const u=new URL(x.url);if(u.protocol!=='https:'||u.username||u.password||!x.label||!x.verifiedOn||seen.has(u.href))continue;seen.add(u.href);const a=el2('a','btn ghost',String(x.label)+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';const item=el2('div');item.style.cssText='display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.35rem 0';item.append(a);
+ const key='scholi:read:unit-progress:v1:'+encodeURIComponent(w.id);const unit=u.href;
+ const load=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{return {};}};
+ const update=(field)=>{try{const state=load();const old=state[unit]||{};state[unit]={...old,label:String(x.label),kind, [field]:field==='lastOpened'?Date.now():!old[field]};localStorage.setItem(key,JSON.stringify(state));refresh();}catch{status.textContent='Progress could not be saved on this device.';}};
+ const bookmark=el2('button','btn ghost');bookmark.type='button';const done=el2('button','btn ghost');done.type='button';const status=el2('span','sub');
+ const refresh=()=>{const v=load()[unit]||{};bookmark.textContent=v.bookmarked?'Bookmarked ✓':'Bookmark';done.textContent=v.completed?'Completed ✓':'Mark complete';bookmark.setAttribute('aria-pressed',String(!!v.bookmarked));done.setAttribute('aria-pressed',String(!!v.completed));status.textContent=v.lastOpened?'Last opened '+new Date(v.lastOpened).toLocaleDateString():'';};
+ bookmark.onclick=()=>update('bookmarked');done.onclick=()=>update('completed');a.addEventListener('click',()=>update('lastOpened'));refresh();item.append(bookmark,done,status);section.append(item);count++;}catch{}}
  if(count){box.append(el2('h4',null,label),section);}
  }
  if(!seen.size)box.append(el2('p','sub','Individual publisher links have not yet been verified.'));
