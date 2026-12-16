@@ -4,12 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b2a5b">
-<meta name="robots" content="noindex, nofollow">
+
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
-<title>SCHOLINEXUS | The Intelligent Learning Ecosystem</title>
-<meta name="description" content="SCHOLINEXUS: where knowledge meets intelligence. Discover, research, create and learn with your school library.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>ScholiNexus | Ask your school library</title>
+<meta name="description" content="Ask a library question, find a book or explore recommended learning videos with ScholiNexus.">
+<link rel="canonical" href="https://scholi-nexus.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://scholi-nexus.vercel.app/">
+<meta property="og:title" content="ScholiNexus | Ask your school library">
+<meta property="og:description" content="Ask a library question, find a book or explore recommended learning videos with ScholiNexus.">
+<meta property="og:image" content="https://scholi-nexus.vercel.app/social-preview.jpg">
+<meta property="og:image:alt" content="ScholiNexus school library">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="/scholi-privacy.js" data-page="home"></script>
+
+<link rel="preload" as="style" href="/scholi-layout.css?v=16">
 <style>
 :root{--navy:#0b2a5b;--navy2:#1a49a8;--navy3:#081d42;--gold:#f2b705;--gold2:#ffd966;--cream:#f5f7fc;--ink:#10213f;--mute:#5a6788;--line:#dde3f0;--ok:#116a3a;--bad:#9b1c2e;--card:#fff;--fs:19px;--r:26px;--shadow:0 18px 50px -18px rgba(11,42,91,.35);--ease:cubic-bezier(.2,.9,.25,1.15)}
 body.tv{--fs:27px}
@@ -336,7 +346,7 @@ body.chatting #hero{max-height:0}
       <div id="quick" aria-label="Quick replies"></div>
       <form id="f" autocomplete="off" role="search">
         <label for="q" style="position:absolute;left:-9999px">Ask ScholiNexus or search the library catalog</label>
-        <input id="q" maxlength="4000" placeholder="Ask a question or search books..." enterkeyhint="send">
+        <input id="q" required pattern=".*\S.*" aria-label="Ask a question or search books" title="Enter a question or book title" maxlength="4000" placeholder="Ask a question or search books..." enterkeyhint="send">
         <button id="catBtn" type="button" title="Search the library catalog for this" aria-label="Search the library catalog">📚<span> Catalog</span></button>
         <button id="send" type="submit" aria-label="Ask ScholiNexus"><span>Ask</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button>
       </form>
@@ -386,7 +396,7 @@ body.chatting #hero{max-height:0}
 
 <footer>
   <b>SCHOLINEXUS</b>
-  <p>Privacy note: ScholiNexus does not ask who you are. Questions are saved without any names so the library can learn which books and answers are needed. ScholiNexus can make mistakes - please check with the librarian.</p>
+  <p>Keep personal details out of chat. Questions may be saved. Verify answers with a librarian. <a style="color:inherit" href="/privacy.html">Privacy and cookies</a> · <a style="color:inherit" href="/terms.html">Terms</a></p>
   <p id="kbdate" style="font-size:.7em;margin:6px 0"></p>
   <button id="admOpen" type="button">Librarian dashboard</button>
 </footer>
@@ -880,7 +890,7 @@ async function suggest(s, holder) {
   cp.onclick = async () => { try { await navigator.clipboard.writeText(body); cp.textContent = "Copied!"; } catch (e) { window.prompt("Copy this request:", body); } };
   row.appendChild(cp); d.appendChild(row); holder.appendChild(d); scroll();
 }
-$("f").addEventListener("submit", (e) => { e.preventDefault(); const v = $("q").value; $("q").value = ""; $("cnt").textContent = "0 / 4000"; send(v); });
+$("f").addEventListener("submit", (e) => { e.preventDefault(); const v = $("q").value.trim(); if (!v || busy) return; document.dispatchEvent(new Event("scholi:ask")); $("q").value = ""; $("cnt").textContent = "0 / 4000"; send(v); });
 $("q").addEventListener("input", () => { $("cnt").textContent = $("q").value.length + " / " + $("q").maxLength; });
 
 const STARTERS_FALLBACK = { learner: ["How many books can I borrow?", "Can you recommend a funny book?", "What time is the library open?", "Gusto ko ng libro tungkol sa hayop", "How do I find a book about space?", "Tell me a joke"], teacher: ["How do I reserve a library section?", "Show me the teachers' professional reading list", "How do I request books for my subject?", "What are the collection plan priorities?", "Does the library meet the standards?", "Can the librarian teach my class?"], parent: ["How many books can my child borrow?", "What is the late fine?", "How does the library choose books?", "I have a concern about a book", "Can I donate books?", "What online resources can my child use at home?"] };
@@ -1073,6 +1083,12 @@ function summarize() {
 }
 function tLogs() {
   $("tabBody").innerHTML = '<h3>What people ask</h3><p class="small">Questions are saved without names, addresses or IP numbers. Emails and long numbers are removed automatically.</p><button class="btn gold" id="lLoad" type="button">Load questions</button><button class="btn" id="lXls" type="button" disabled>Export to Excel</button><button class="btn red" id="lClr" type="button">Clear log</button><div id="lOut"></div>';
+  const totals = document.createElement("p");
+  totals.className = "small";
+  $("lLoad").before(totals);
+  api("usage-counts").then(d => {
+    totals.textContent = "Optional counts (" + d.day + " UTC) · Home " + d.home + " · Ask submissions " + d.ask + " · Video library " + d.videos + " · Study Studio " + d.studio;
+  }).catch(() => { totals.textContent = "Optional counts unavailable."; });
   $("lLoad").onclick = async () => {
     try { note("Loading..."); LOGS = (await api("admin/logs")).records.sort((a, b) => a.ts.localeCompare(b.ts)); SUGS = (await api("admin/suggestions")).records.sort((a, b) => a.ts.localeCompare(b.ts)); FB = (await api("admin/feedback")).records.sort((a, b) => a.ts.localeCompare(b.ts)); note("", true); drawLogs(); $("lXls").disabled = false; }
     catch (e) { note(e.message, false); }
