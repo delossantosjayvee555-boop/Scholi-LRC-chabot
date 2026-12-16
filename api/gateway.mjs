@@ -12,7 +12,9 @@ import {nativeSimilarity} from '../lib/native-similarity.mjs';
 import {supabaseHealth} from '../lib/supabase-health.mjs';
 import {deep} from '../lib/pilot/deep.mjs';
 import {vision} from '../lib/vision.mjs';
-import {providerOrder,hasOpenAIText} from '../lib/ai-text.mjs';
+import {providerOrder,hasOpenAIText,aiText} from '../lib/ai-text.mjs';
+import {admit,busyResponse,sameOrigin,boundedJson} from '../lib/admission.mjs';
+import {createReadApi,readRoute} from '../lib/read/api.mjs';
 import {teacherPolish} from '../lib/teacher.mjs';
 import {teacherResources} from '../lib/teacher-resources.mjs';
 import {teacherMicrosoft} from '../lib/teacher-microsoft.mjs';
@@ -23,6 +25,8 @@ import {capabilities as nexusCapabilities} from '../lib/search/engine.mjs';
 import {top} from '../lib/top/handler.mjs';
 import {videos} from '../lib/videos.mjs';
 import {videolib} from '../lib/videolib/handler.mjs';
+import {universalLibrary} from '../lib/universal-library-api.mjs';
+const readApi=readRoute(createReadApi({aiText,admit,busyResponse,sameOrigin,boundedJson}));
 export const config = { maxDuration: 60 };
 
 export function restore(request) {
@@ -41,7 +45,9 @@ async function adapt(request, handler) {
 }
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
- if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.8.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
+ if(p==='/api/library/discover')return universalLibrary(r);
+ if(p.startsWith('/api/read/')){const x=readApi(r);if(x)return x;}
+ if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);
  if(p==='/api/videos')return videos(r);
  if(p.startsWith('/api/videolib/'))return videolib(r);
