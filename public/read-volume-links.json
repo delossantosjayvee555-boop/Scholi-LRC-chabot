@@ -27,6 +27,26 @@
         "publisher": "VIZ Media",
         "evidence": "Official chapter directory"
       }
+    ],
+    "publisher-directory:solo-leveling": [
+      {
+        "kind": "chapter",
+        "label": "Official episode directory",
+        "url": "https://tapas.io/series/solo-leveling-comic/info",
+        "publisher": "Tapas",
+        "verifiedOn": "2026-12-16",
+        "evidence": "HTTP 200 in GitHub Actions run 49825439653; directory only"
+      }
+    ],
+    "publisher-directory:tower-of-god": [
+      {
+        "kind": "chapter",
+        "label": "Official episode directory",
+        "url": "https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95",
+        "publisher": "WEBTOON",
+        "verifiedOn": "2026-12-16",
+        "evidence": "HTTP 200 in GitHub Actions run 49825439653; directory only"
+      }
     ]
   }
 }
