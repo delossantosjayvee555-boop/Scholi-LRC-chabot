@@ -1,8 +1,29 @@
 {
-  "crons": [{"path":"/api/top/cron","schedule":"0 10 * * *"},{"path":"/api/videolib/cron","schedule":"0 20 * * 0"}],
+  "crons": [
+    {
+      "path": "/api/top/cron",
+      "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/videolib/cron",
+      "schedule": "0 20 * * 0"
+    }
+  ],
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "rewrites": [
+    {
+      "source": "/api/read/catalog",
+      "destination": "/api/gateway?__p=read/catalog"
+    },
+    {
+      "source": "/api/read/text",
+      "destination": "/api/gateway?__p=read/text"
+    },
+    {
+      "source": "/api/read/translate",
+      "destination": "/api/gateway?__p=read/translate"
+    },
     {
       "source": "/api/videos",
       "destination": "/api/gateway?__p=videos"
