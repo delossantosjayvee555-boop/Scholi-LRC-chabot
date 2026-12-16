@@ -108,11 +108,26 @@ const ttl = 6 * 3600e3;
 function cacheGet(k) { try { const v = JSON.parse(localStorage.getItem('scholi-read:v1:cache:' + k)); if (v && Date.now() - v.at < ttl) return v.works; } catch { /* no cache */ } return null; }
 function cacheSet(k, works) { try { localStorage.setItem('scholi-read:v1:cache:' + k, JSON.stringify({ at: Date.now(), works })); } catch { /* quota */ } }
 async function serverCatalog(source, o) { const u = new URL(CFG.api + '/catalog', location.href); u.searchParams.set('source', source); for (const [k, v] of Object.entries({ q: o.q, kind: o.kind, page: o.page, schoolMode: o.schoolMode })) if (v != null && v !== '') u.searchParams.set(k, v); const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); return (j.works || []).map(normalizeWork).filter(Boolean); }
-async function live(sources, o, key) {
-  const k = key && key + '|' + prefs().school; const c = k && cacheGet(k); if (c) return { works: c, errors: {}, cached: true };
-  const r = await searchAll(sources, { ...o, schoolMode: prefs().school }, { fallback: serverCatalog, signal: AbortSignal.timeout(15000) });
-  if (!r.works.length && Object.keys(r.errors).length && STATIC.length) { const q = (o.q || '').toLowerCase(); const ws = STATIC.filter(w => (!o.kind || w.kind === o.kind) && sources.includes(w.source) && (!q || w.title.toLowerCase().includes(q)) && (!prefs().school || w.rating === 'general')).slice(0, 24); if (ws.length) return { works: ws, errors: {}, offline: true }; }
-  if (k && r.works.length) cacheSet(k, r.works); return r;
+const readProviderCooldown = new Map();
+const readPending = new Map();
+async function live(sources,o,key){
+ await catalogReady;
+ const school=prefs().school, k=key&&key+'|'+school;
+ const q=String(o.q||'').normalize('NFKC').toLowerCase().trim();
+ const modern=['manga','manhwa','manhua','webcomic','light-novel'];
+ const local=STATIC.filter(w=>(!o.kind||w.kind===o.kind)&&(sources.includes(w.source)||(['wikidata','publisher-directory'].includes(w.source)&&modern.includes(w.kind)))&&(!q||[w.title,...w.creators.map(c=>c.name)].join(' ').normalize('NFKC').toLowerCase().includes(q))&&(!school||w.rating==='general'));
+ const merge=ws=>[...new Map([...local,...ws].map(w=>[w.id,w])).values()].slice(0,Math.max(24,Number(o.limit)||24));
+ const cached=k&&cacheGet(k);if(cached)return {works:merge(cached),errors:{},cached:true};
+ // Commercial catalogue uses independently acquired metadata; restricted providers require separate permission.
+ const active=sources.filter(s=>!['mangadex','mal','anilist'].includes(s)&&(readProviderCooldown.get(s)||0)<=Date.now());
+ if(!active.length)return {works:merge([]),errors:{},offline:true};
+ const pendingKey=JSON.stringify([active,o,school]);
+ if(readPending.has(pendingKey))return readPending.get(pendingKey);
+ const task=(async()=>{let r;try{r=await searchAll(active,{...o,schoolMode:school},{fallback:serverCatalog,signal:AbortSignal.timeout(8000)});}catch{r={works:[],errors:Object.fromEntries(active.map(s=>[s,'Temporarily unavailable']))};}
+ for(const s of Object.keys(r.errors||{}))readProviderCooldown.set(s,Date.now()+120000);
+ if(k&&r.works.length)cacheSet(k,r.works);
+ return {...r,works:merge(r.works),offline:!r.works.length&&local.length>0};
+ })();readPending.set(pendingKey,task);try{return await task;}finally{readPending.delete(pendingKey);}
 }
 const errText = e => Object.entries(e).map(([s, m]) => `${SOURCES[s]?.label || s}: ${m}`).join(' · ');
 
@@ -143,7 +158,7 @@ function renderHome() {
   f.append(hero);
   const featured = [...reg.values()].filter(w => w.coverUrl && (!pf.school || w.rating === 'general') && w.id !== DEMO_WORK.id);
   if(featured.length) f.append(featuredRead(featured[0]));
-  const t = el('div', 'tiles'); CATS.forEach(([slug, label, glyph], i) => { const a = el('a', 'tile'); a.href = '#/browse/' + slug; const [c1, c2] = PAL[i % PAL.length]; a.style.setProperty('--c1', c1); a.style.setProperty('--c2', c2); const n = inCat(slug).length; a.append(el('span', 'glyph', glyph), el('b', null, label), el('small', null, n ? n + ' free to read here' : 'Browse the live catalogue')); t.append(a); });
+  const t = el('div', 'tiles'); CATS.forEach(([slug, label, glyph], i) => { const a = el('a', 'tile'); a.href = '#/browse/' + slug; const [c1, c2] = PAL[i % PAL.length]; a.style.setProperty('--c1', c1); a.style.setProperty('--c2', c2); const n = inCat(slug).length; a.append(el('span', 'glyph', glyph), el('b', null, label), el('small', null, n ? n + ' catalogue records' : 'Browse the live catalogue')); t.append(a); });
   f.append(section('Explore your next story', null, t));
   const prog = store.allProgress().map(p => reg.get(p.id)).filter(Boolean).slice(0, 12); if (prog.length) f.append(section('Continue reading', 'Pick up exactly where you left off.', rail(prog)));
   f.append(section('Read free here', 'Public-domain and open-licence works you can open right now.', rail([DEMO_WORK, ...SEED_WORKS.slice(0, 14)])));
