@@ -1,6 +1,6 @@
 // EPUB reader (browser only: uses DOMParser). Content is rebuilt from an allow-list; scripts, styles,
 // event handlers, links and external resources never reach the page. Images come from the archive as blob URLs.
-import { openZip, sniffImage, imageSize, LIMITS } from '../../lib/read/zip.mjs';
+import { openZip, sniffImage, imageSize, LIMITS } from '../../lib/zip.mjs';
 
 const ALLOW = new Set(['p','h1','h2','h3','h4','h5','h6','em','strong','i','b','u','blockquote','ul','ol','li','br','hr','span','div','section','article','figure','figcaption','sup','sub','table','thead','tbody','tr','td','th','pre','code','img','dl','dt','dd','small','cite','q','ruby','rt','rp']);
 const BLOCK = new Set(['p','h1','h2','h3','h4','h5','h6','li','blockquote','figcaption','dt','dd','pre']);
