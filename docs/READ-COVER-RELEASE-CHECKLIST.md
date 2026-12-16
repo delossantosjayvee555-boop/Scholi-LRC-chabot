@@ -1,0 +1,2 @@
+# Cover engine release checklist
+Run node --test tests/read-cover-regression.test.mjs and npm test before release. On production verify Read Studio cards, image fallback, school mode, featured panel, admin login with owner PIN, registry save/reload using authorized test data, mobile layout, and existing top borrower/book showcases. Do not overwrite live borrowing data. Check Vercel deployment commit and runtime logs. Verify commercial permission separately for each artwork. No live acceptance test is asserted by this checklist.

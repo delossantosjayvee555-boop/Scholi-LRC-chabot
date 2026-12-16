@@ -75,7 +75,7 @@ function cover(w) {
   const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = 'Cover of '+w.title; i.referrerPolicy = 'no-referrer';
   let n = 0;
   const next = () => { while(n<candidates.length){const url=candidates[n++];if((failedCoverUrls.get(url)||0)>Date.now())continue;i.src=url;return;}i.remove();c.dataset.cover='unavailable'; };
-  i.onload = () => { if (i.naturalWidth < 20 || i.naturalHeight < 20) { failedCoverUrls.set(i.src,Date.now()+60000);return next(); } c.dataset.cover = 'loaded'; fb.hidden = true;
+  i.onload = () => { if (i.naturalWidth < 20 || i.naturalHeight < 20) { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);return next(); } c.dataset.cover = 'loaded'; fb.hidden = true;
     const approved=authorizedCovers.get(w.id); if(!approved || i.src!==approved.coverUrl)rememberCover(w.id,i.src); if(approved && i.src===approved.coverUrl){c.title=approved.attribution+' — permission recorded';i.alt='Cover of '+w.title+' — '+approved.attribution;}else{c.title='Catalogue cover; display rights not independently verified';} };
   i.onerror = () => { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);next(); };
   coverPermissionsReady.then(()=>{

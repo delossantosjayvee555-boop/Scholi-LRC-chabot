@@ -99,7 +99,7 @@
       ]
     },
     {
-      "source": "/((?!api/|requests-admin|visual-admin|top-admin|video-admin|writing).*)",
+      "source": "/((?!api/|requests-admin|visual-admin|top-admin|video-admin|read-cover-admin|writing).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -108,7 +108,7 @@
       ]
     },
     {
-      "source": "/(requests-admin|visual-admin|top-admin|video-admin)(\\.html)?",
+      "source": "/(requests-admin|visual-admin|top-admin|video-admin|read-cover-admin)(\\.html)?",
       "headers": [
         {
           "key": "Content-Security-Policy",
