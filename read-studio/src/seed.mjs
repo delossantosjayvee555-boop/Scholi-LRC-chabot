@@ -1,6 +1,6 @@
 // Built-in catalogue: public-domain classics (read via Project Gutenberg) and one ORIGINAL demo webcomic drawn for SCHOLI READ.
 // Gutenberg ids are given only where known; otherwise the reader resolves the title through Gutendex at open time.
-import { normalizeWork } from '../../lib/read/schema.mjs';
+import { normalizeWork } from '../../lib/schema.mjs';
 
 const pd = (id, title, author, born, died, year, lang, subjects, extra = {}) => normalizeWork({
   source: 'gutenberg', sourceId: id ? String(id) : 'q-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40), sourceUrl: id ? 'https://www.gutenberg.org/ebooks/' + id : 'https://www.gutenberg.org/ebooks/search/?query=' + encodeURIComponent(title + ' ' + author),
