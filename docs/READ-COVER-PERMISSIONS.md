@@ -1,0 +1,3 @@
+# Publisher cover permissions
+
+The registry public/read-cover-permissions.json is maintained by the repository owner. Add entries only after obtaining documented permission. Each entry requires workId (exact source:id), coverUrl (HTTPS), authorizer, permissionReference (non-confidential reference), attribution, scope (commercial-cover-display), grantedOn (YYYY-MM-DD), and optionally expiresOn. Do not publish private contracts or credentials. Expired entries are ignored. Remove revoked entries promptly. Catalogue fallback covers are not independently verified; this registry does not grant rights or establish commercial clearance. No permissions are asserted by the initial empty registry. School-mode rules remain in force.

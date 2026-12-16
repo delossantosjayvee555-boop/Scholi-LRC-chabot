@@ -32,11 +32,23 @@ const pal = id => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)
 const KIND_LABEL = { novel: 'Novel', 'light-novel': 'Light novel', manga: 'Manga', manhwa: 'Manhwa', manhua: 'Manhua', webcomic: 'Webcomic', 'graphic-novel': 'Graphic novel', 'picture-book': 'Picture book', nonfiction: 'Non-fiction', academic: 'Academic', filipiniana: 'Filipiniana', other: 'Other' };
 const ACCESS_LABEL = { 'read-here': ['Read here', 'read'], 'official-link': ['Official site', 'official'], 'metadata-only': ['Info only', 'meta'] };
 function badge(text, cls) { return el('span', 'badge ' + (cls || ''), text); }
+// Repository-maintained permission registry; never infer authorization from a catalogue URL.
+const authorizedCovers = new Map();
+const coverPermissionsReady = fetch('/read-cover-permissions.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(j?.version!==1 || !Array.isArray(j.covers)) return;
+  for(const x of j.covers.slice(0,5000)){
+    if(!x || typeof x.workId!=='string' || !x.authorizer || !x.permissionReference || !x.attribution || x.scope!=='commercial-cover-display' || !/^\d{4}-\d{2}-\d{2}$/.test(x.grantedOn||'') || x.grantedOn>new Date().toISOString().slice(0,10)) continue;
+    if(x.expiresOn && (!/^\d{4}-\d{2}-\d{2}$/.test(x.expiresOn)||x.expiresOn<new Date().toISOString().slice(0,10))) continue;
+    try {const u=new URL(x.coverUrl);if(u.protocol!=='https:'||u.username||u.password)continue;authorizedCovers.set(x.workId,{...x,coverUrl:u.href});}catch{}
+  }
+}).catch(()=>{});
 function cover(w) {
   const c = el('div', 'cover2'); const [c1, c2] = pal(w.id); c.style.setProperty('--c1', c1); c.style.setProperty('--c2', c2);
   const fb = el('div', 'fallback'); fb.append(el('span', null, KIND_LABEL[w.kind] || ''), el('strong', null, w.title), el('span', null, w.creators[0]?.name || '')); c.append(fb);
     const candidates = [];
   const add = raw => { try { const u = new URL(raw); if (u.protocol !== 'https:' || u.username || u.password) return; if (u.hostname === 'covers.openlibrary.org') u.searchParams.set('default','false'); if (!candidates.includes(u.href)) candidates.push(u.href); } catch {} };
+  const permission = authorizedCovers.get(w.id);
+  if(permission) add(permission.coverUrl);
   add(w.coverUrl);
   // Only reuse artwork from records sharing a verified catalogue identifier.
   const schemes = ['isbn','mangadex','mal','anilist','openlibrary','gutenberg'];
@@ -57,9 +69,14 @@ function cover(w) {
   const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = 'Cover of '+w.title; i.referrerPolicy = 'no-referrer';
   let n = 0;
   const next = () => { if (n < candidates.length) i.src = candidates[n++]; else { i.remove(); c.dataset.cover = 'unavailable'; } };
-  i.onload = () => { if (i.naturalWidth < 20 || i.naturalHeight < 20) return next(); c.dataset.cover = 'loaded'; fb.hidden = true; };
+  i.onload = () => { if (i.naturalWidth < 20 || i.naturalHeight < 20) return next(); c.dataset.cover = 'loaded'; fb.hidden = true;
+    const approved=authorizedCovers.get(w.id); if(approved && i.src===approved.coverUrl){c.title=approved.attribution+' — permission recorded';i.alt='Cover of '+w.title+' — '+approved.attribution;}else{c.title='Catalogue cover; display rights not independently verified';} };
   i.onerror = next;
-  if (candidates.length) { c.prepend(i); next(); } else c.dataset.cover = 'unavailable';
+  coverPermissionsReady.then(()=>{
+    const approved=authorizedCovers.get(w.id);
+    if(approved){const idx=candidates.indexOf(approved.coverUrl);if(idx>=0)candidates.splice(idx,1);candidates.unshift(approved.coverUrl);}
+    if(candidates.length){c.prepend(i);next();}else c.dataset.cover='unavailable';
+  });
 return c;
 }
 function card(w) {
