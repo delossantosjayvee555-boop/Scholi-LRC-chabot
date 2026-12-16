@@ -33,8 +33,14 @@ const KIND_LABEL = { novel: 'Novel', 'light-novel': 'Light novel', manga: 'Manga
 const ACCESS_LABEL = { 'read-here': ['Read here', 'read'], 'official-link': ['Official site', 'official'], 'metadata-only': ['Info only', 'meta'] };
 function badge(text, cls) { return el('span', 'badge ' + (cls || ''), text); }
 // Repository-maintained permission registry; never infer authorization from a catalogue URL.
+const coverCacheKey='scholi-read:cover-success:v1';
+const coverCacheTTL=7*86400000;
+let coverCache={};
+try{const raw=JSON.parse(localStorage.getItem(coverCacheKey)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))coverCache=Object.fromEntries(Object.entries(raw).filter(([k,v])=>v&&typeof v.url==='string'&&Number.isFinite(v.at)&&Date.now()-v.at<coverCacheTTL).slice(0,400));}catch{}
+function rememberCover(id,url){try{coverCache[id]={url,at:Date.now()};coverCache=Object.fromEntries(Object.entries(coverCache).sort((a,b)=>b[1].at-a[1].at).slice(0,400));localStorage.setItem(coverCacheKey,JSON.stringify(coverCache));}catch{}}
+const failedCoverUrls=new Map();
 const authorizedCovers = new Map();
-const coverPermissionsReady = Promise.all(['/read-cover-permissions.json','/api/read/cover-admin'].map(url=>fetch(url,{credentials:'same-origin'}).then(r=>r.ok?r.json():null).catch(()=>null))).then(results=>({version:1,covers:results.flatMap(j=>j?.version===1&&Array.isArray(j.covers)?j.covers:[])})).then(j=>{
+const coverPermissionsReady = Promise.all(['/read-cover-permissions.json','/api/read/cover-admin'].map(url=>fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():null).catch(()=>null))).then(results=>({version:1,covers:results.flatMap(j=>j?.version===1&&Array.isArray(j.covers)?j.covers:[])})).then(j=>{
   if(j?.version!==1 || !Array.isArray(j.covers)) return;
   for(const x of j.covers.slice(0,5000)){
     if(!x || typeof x.workId!=='string' || !x.authorizer || !x.permissionReference || !x.attribution || x.scope!=='commercial-cover-display' || !/^\d{4}-\d{2}-\d{2}$/.test(x.grantedOn||'') || x.grantedOn>new Date().toISOString().slice(0,10)) continue;
@@ -68,12 +74,13 @@ function cover(w) {
   if (isbn) add('https://covers.openlibrary.org/b/isbn/'+isbn+'-M.jpg?default=false');
   const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = 'Cover of '+w.title; i.referrerPolicy = 'no-referrer';
   let n = 0;
-  const next = () => { if (n < candidates.length) i.src = candidates[n++]; else { i.remove(); c.dataset.cover = 'unavailable'; } };
-  i.onload = () => { if (i.naturalWidth < 20 || i.naturalHeight < 20) return next(); c.dataset.cover = 'loaded'; fb.hidden = true;
-    const approved=authorizedCovers.get(w.id); if(approved && i.src===approved.coverUrl){c.title=approved.attribution+' — permission recorded';i.alt='Cover of '+w.title+' — '+approved.attribution;}else{c.title='Catalogue cover; display rights not independently verified';} };
-  i.onerror = next;
+  const next = () => { while(n<candidates.length){const url=candidates[n++];if((failedCoverUrls.get(url)||0)>Date.now())continue;i.src=url;return;}i.remove();c.dataset.cover='unavailable'; };
+  i.onload = () => { if (i.naturalWidth < 20 || i.naturalHeight < 20) { failedCoverUrls.set(i.src,Date.now()+60000);return next(); } c.dataset.cover = 'loaded'; fb.hidden = true;
+    const approved=authorizedCovers.get(w.id); if(!approved || i.src!==approved.coverUrl)rememberCover(w.id,i.src); if(approved && i.src===approved.coverUrl){c.title=approved.attribution+' — permission recorded';i.alt='Cover of '+w.title+' — '+approved.attribution;}else{c.title='Catalogue cover; display rights not independently verified';} };
+  i.onerror = () => { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);next(); };
   coverPermissionsReady.then(()=>{
     const approved=authorizedCovers.get(w.id);
+    const cached=coverCache[w.id];if(cached&&Date.now()-cached.at<coverCacheTTL){const pos=candidates.indexOf(cached.url);if(pos>0){candidates.splice(pos,1);candidates.unshift(cached.url);}}
     if(approved){const idx=candidates.indexOf(approved.coverUrl);if(idx>=0)candidates.splice(idx,1);candidates.unshift(approved.coverUrl);}
     if(candidates.length){c.prepend(i);next();}else c.dataset.cover='unavailable';
   });
