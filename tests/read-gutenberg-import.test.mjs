@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {importRecords,parseCsv} from '../scripts/import-gutenberg-catalog.mjs';
+test('CSV quotes and newlines',()=>assert.deepEqual(parseCsv('a,b\n"x,y","z\nq"'),[['a','b'],['x,y','z\nq']]));
+test('metadata import deduplicates and keeps unreviewed titles unrated',()=>{const csv='Text#,Type,Title,Authors,Language,Subjects\n1,Text,Example,Author,en,Fiction\n2,Text,Example,Author,en,Fiction\n3,Sound,Audio,Author,en,Fiction';const r=importRecords(csv);assert.equal(r.added,1);assert.equal(r.works[0].rating,'unrated');assert.equal(r.works[0].access,'official-link');assert.equal(importRecords(csv,r.works).added,0);});
