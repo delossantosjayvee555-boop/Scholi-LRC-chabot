@@ -1,0 +1,20 @@
+{
+  "sources": {
+    "gutenberg": {
+      "enabled": false,
+      "permissionReference": ""
+    },
+    "openlibrary": {
+      "enabled": false,
+      "permissionReference": ""
+    },
+    "mangadex": {
+      "enabled": false,
+      "permissionReference": ""
+    },
+    "mal": {
+      "enabled": false,
+      "permissionReference": ""
+    }
+  }
+}
