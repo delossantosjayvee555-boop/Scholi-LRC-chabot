@@ -38,6 +38,18 @@ function cover(w) {
     const candidates = [];
   const add = raw => { try { const u = new URL(raw); if (u.protocol !== 'https:' || u.username || u.password) return; if (u.hostname === 'covers.openlibrary.org') u.searchParams.set('default','false'); if (!candidates.includes(u.href)) candidates.push(u.href); } catch {} };
   add(w.coverUrl);
+  // Only reuse artwork from records sharing a verified catalogue identifier.
+  const schemes = ['isbn','mangadex','mal','anilist','openlibrary','gutenberg'];
+  const ids = (record, scheme) => {
+    const values = [...(record.identifiers?.[scheme] || [])];
+    if (record.source === scheme && record.sourceId) values.push(record.sourceId);
+    return values.map(String).filter(Boolean);
+  };
+  const matched = [...reg.values()].filter(other => other.id !== w.id && other.kind === w.kind && other.coverUrl &&
+    (!prefs().school || other.rating === 'general') &&
+    schemes.some(scheme => ids(w,scheme).some(id => ids(other,scheme).includes(id))));
+  for (const other of matched.slice(0,5)) add(other.coverUrl);
+
   if (w.source === 'mangadex' && w.coverUrl) add(w.coverUrl.replace(/\.512\.jpg$/, '.256.jpg'));
   if (w.source === 'gutenberg' && /^\d+$/.test(String(w.sourceId))) add('https://www.gutenberg.org/cache/epub/'+w.sourceId+'/pg'+w.sourceId+'.cover.medium.jpg');
   const isbn = (w.identifiers?.isbn || []).find(x => /^(?:\d{13}|\d{9}[\dX])$/.test(x));
