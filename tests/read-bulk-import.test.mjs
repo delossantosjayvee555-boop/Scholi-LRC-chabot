@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {importRows} from '../scripts/import-gutenberg-catalog.mjs';
+test('quoted CSV and duplicate titles',()=>{const rows=importRows('Text#,Type,Title,Authors,Language\n1,Text,"A, book",Author,en\n2,Text,"A, book",Author,en\n3,Sound,Audio,Author,en\n');assert.equal(rows.length,1);assert.equal(rows[0].title,'A, book');assert.equal(rows[0].rating,'unrated');});

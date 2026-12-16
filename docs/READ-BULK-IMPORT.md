@@ -1,0 +1,2 @@
+# Stage 4 bulk import
+Download the official CSV from https://www.gutenberg.org/ebooks/offline_catalogs.html and run `node scripts/import-gutenberg-catalog.mjs /absolute/path/pg_catalog.csv`. This imports up to 10,000 distinct title/author pairs, preserves existing records, and links to official ebook records. Unrated titles remain excluded from school mode. This is not a modern comics dataset. Do not treat metadata availability as territorial text or cover rights. Actual import counts must be measured after execution.
