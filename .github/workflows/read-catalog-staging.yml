@@ -1,0 +1,32 @@
+name: Read catalog staging
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/read-catalog-staging.yml'
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test importers
+        run: node --test tests/read-bulk-import.test.mjs tests/read-wikidata-import.test.mjs tests/read-openlibrary-import.test.mjs tests/read-open-catalog.test.mjs
+      - name: Download official catalog
+        run: curl --fail --location --retry 2 --max-time 180 https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv -o /tmp/pg_catalog.csv
+      - name: Assemble and audit
+        run: |
+          mkdir -p staging
+          node scripts/build-open-catalog.mjs /tmp/pg_catalog.csv public/read-catalog.json staging/catalog.json
+          cat staging/catalog.json.report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: read-catalog-staging
+          path: staging/
+          retention-days: 7
