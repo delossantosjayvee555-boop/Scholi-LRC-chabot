@@ -4193,10 +4193,18 @@ function renderHome() {
   var dlg = $2("#dlg");
   const volumeDirectory=fetch('/read-volume-links.json',{signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():null).catch(()=>null);
 function volumePanel(w){
- const box=el2('div');box.append(el2('h3',null,'Volumes and editions'));
- volumeDirectory.then(j=>{const entries=j?.works?.[w.id];const links=Array.isArray(entries)?entries:[];let count=0;
- for(const x of links.slice(0,300)){try{const u=new URL(x.url);if(u.protocol!=='https:'||u.username||u.password||!x.label||!x.verifiedOn)continue;const a=el2('a','btn ghost',String(x.label)+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';box.append(a);count++;}catch{}}
- if(!count){box.append(el2('p','sub',w.volumes? w.volumes+' volumes reported by catalogue. Individual official volume links are not yet verified.':'Individual official volume links are not yet verified.'));const off=w.links.find(l=>l.kind==='official');if(off){const a=el2('a','btn ghost','Browse volumes on official site ↗');a.href=off.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}}
+ const box=el2('div');box.append(el2('h3',null,'Volumes, editions and chapters'));
+ const totals=[w.volumes? w.volumes+' volumes':null,w.chapters?w.chapters+' chapters':null].filter(Boolean);
+ if(totals.length)box.append(el2('p','sub',totals.join(' · ')+' (catalogue reported)'));
+ volumeDirectory.then(j=>{
+ const entries=j?.works?.[w.id];const links=Array.isArray(entries)?entries:[];const seen=new Set();
+ for(const [kind,label] of [['volume','Volumes and editions'],['chapter','Chapters and episodes']]){
+ const section=el2('div');let count=0;
+ for(const x of links.slice(0,300)){if((x.kind==='chapter'?'chapter':'volume')!==kind)continue;try{const u=new URL(x.url);if(u.protocol!=='https:'||u.username||u.password||!x.label||!x.verifiedOn||seen.has(u.href))continue;seen.add(u.href);const a=el2('a','btn ghost',String(x.label)+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';section.append(a);count++;}catch{}}
+ if(count){box.append(el2('h4',null,label),section);}
+ }
+ if(!seen.size)box.append(el2('p','sub','Individual publisher links have not yet been verified.'));
+ const off=w.links.find(l=>l.kind==='official');if(off){const a=el2('a','btn ghost','Browse on official publisher site ↗');a.href=off.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}
  });return box;
 }
 function showDetail(id) {
