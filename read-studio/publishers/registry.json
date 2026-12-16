@@ -1,0 +1,98 @@
+[
+  {
+    "id": "webtoon",
+    "name": "WEBTOON",
+    "homepage": "https://www.webtoons.com/",
+    "allowedHosts": [
+      "www.webtoons.com"
+    ],
+    "terms": "https://www.webtoons.com/en/terms",
+    "metadataPermission": "pending",
+    "coverPermission": "pending",
+    "automatedImport": false
+  },
+  {
+    "id": "mangaplus",
+    "name": "MANGA Plus",
+    "homepage": "https://mangaplus.shueisha.co.jp/",
+    "allowedHosts": [
+      "mangaplus.shueisha.co.jp"
+    ],
+    "terms": null,
+    "metadataPermission": "pending",
+    "coverPermission": "pending",
+    "automatedImport": false
+  },
+  {
+    "id": "tapas",
+    "name": "Tapas",
+    "homepage": "https://tapas.io/",
+    "allowedHosts": [
+      "tapas.io"
+    ],
+    "terms": "https://help.tapas.io/hc/en-us/articles/115005545248-Terms-of-Service",
+    "metadataPermission": "pending",
+    "coverPermission": "pending",
+    "automatedImport": false
+  },
+  {
+    "id": "tappytoon",
+    "name": "Tappytoon",
+    "homepage": "https://www.tappytoon.com/",
+    "allowedHosts": [
+      "www.tappytoon.com"
+    ],
+    "terms": null,
+    "metadataPermission": "pending",
+    "coverPermission": "pending",
+    "automatedImport": false
+  },
+  {
+    "id": "manta",
+    "name": "Manta",
+    "homepage": "https://manta.net/",
+    "allowedHosts": [
+      "manta.net"
+    ],
+    "terms": null,
+    "metadataPermission": "pending",
+    "coverPermission": "pending",
+    "automatedImport": false
+  },
+  {
+    "id": "viz",
+    "name": "VIZ",
+    "homepage": "https://www.viz.com/",
+    "allowedHosts": [
+      "www.viz.com"
+    ],
+    "terms": null,
+    "metadataPermission": "pending",
+    "coverPermission": "pending",
+    "automatedImport": false
+  },
+  {
+    "id": "webnovel",
+    "name": "WebNovel",
+    "homepage": "https://www.webnovel.com/",
+    "allowedHosts": [
+      "www.webnovel.com"
+    ],
+    "terms": null,
+    "metadataPermission": "pending",
+    "coverPermission": "pending",
+    "automatedImport": false
+  },
+  {
+    "id": "inkr",
+    "name": "INKR",
+    "homepage": "https://inkr.com/",
+    "allowedHosts": [
+      "inkr.com"
+    ],
+    "terms": null,
+    "metadataPermission": "pending",
+    "coverPermission": "pending",
+    "automatedImport": false
+  }
+]
