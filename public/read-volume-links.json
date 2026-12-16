@@ -1,4 +1,32 @@
 {
   "version": 1,
-  "works": {}
+  "works": {
+    "publisher-directory:spy-family": [
+      {
+        "kind": "volume",
+        "label": "Volume 1 — official preview / purchase",
+        "url": "https://www.viz.com/manga-books/manga/spy-x-family-volume-1/product/6302",
+        "verifiedOn": "2026-12-16",
+        "publisher": "VIZ Media",
+        "evidence": "Official product page",
+        "isbn": "9781974715466"
+      },
+      {
+        "kind": "volume",
+        "label": "All published volumes",
+        "url": "https://www.viz.com/manga-books/manga/spy-x-family/all",
+        "verifiedOn": "2026-12-16",
+        "publisher": "VIZ Media",
+        "evidence": "Official series catalogue"
+      },
+      {
+        "kind": "chapter",
+        "label": "Official chapter directory (regional availability varies)",
+        "url": "https://www.viz.com/shonenjump/chapters/spy-x-family",
+        "verifiedOn": "2026-12-16",
+        "publisher": "VIZ Media",
+        "evidence": "Official chapter directory"
+      }
+    ]
+  }
 }

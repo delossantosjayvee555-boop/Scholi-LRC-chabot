@@ -51,6 +51,7 @@ const coverPermissionsReady = Promise.all(['/read-cover-permissions.json','/api/
 function cover(w) {
   const c = el('div', 'cover2'); const [c1, c2] = pal(w.id); c.style.setProperty('--c1', c1); c.style.setProperty('--c2', c2);
   const fb = el('div', 'fallback'); fb.append(el('span', null, KIND_LABEL[w.kind] || ''), el('strong', null, w.title), el('span', null, w.creators[0]?.name || '')); c.append(fb);
+    fb.style.background='linear-gradient(145deg,var(--c1),var(--c2))'; fb.style.padding='12% 9%'; fb.style.boxSizing='border-box'; fb.style.overflow='hidden'; fb.style.textAlign='center'; fb.style.border='1px solid rgba(255,255,255,.22)'; fb.style.borderRadius='inherit'; fb.append(el('span',null,'SCHOLI · ORIGINAL TITLE CARD')); c.setAttribute('aria-label','Cover or original title card for '+w.title);
     const candidates = [];
   const add = raw => { try { const u = new URL(raw); if (u.protocol !== 'https:' || u.username || u.password) return; if (u.hostname === 'covers.openlibrary.org') u.searchParams.set('default','false'); if (!candidates.includes(u.href)) candidates.push(u.href); } catch {} };
   const permission = authorizedCovers.get(w.id);
@@ -75,11 +76,13 @@ function cover(w) {
   const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = 'Cover of '+w.title; i.referrerPolicy = 'no-referrer';
   let n = 0;
   const next = () => { while(n<candidates.length){const url=candidates[n++];if((failedCoverUrls.get(url)||0)>Date.now())continue;i.src=url;return;}i.remove();c.dataset.cover='unavailable'; };
-  i.onload = () => { if (i.naturalWidth < 20 || i.naturalHeight < 20) { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);return next(); } c.dataset.cover = 'loaded'; fb.hidden = true;
+  i.onload = () => { if (i.naturalWidth < 120 || i.naturalHeight < 160) { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);return next(); } c.dataset.cover = 'loaded'; fb.hidden = true;
     const approved=authorizedCovers.get(w.id); if(!approved || i.src!==approved.coverUrl)rememberCover(w.id,i.src); if(approved && i.src===approved.coverUrl){c.title=approved.attribution+' — permission recorded';i.alt='Cover of '+w.title+' — '+approved.attribution;}else{c.title='Catalogue cover; display rights not independently verified';} };
   i.onerror = () => { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);next(); };
   coverPermissionsReady.then(()=>{
     const approved=authorizedCovers.get(w.id);
+    if(['manga','manhwa','manhua','webcomic','light-novel'].includes(w.kind)){candidates.splice(0,candidates.length);if(approved)add(approved.coverUrl);}
+
     const cached=coverCache[w.id];if(cached&&Date.now()-cached.at<coverCacheTTL){const pos=candidates.indexOf(cached.url);if(pos>0){candidates.splice(pos,1);candidates.unshift(cached.url);}}
     if(approved){const idx=candidates.indexOf(approved.coverUrl);if(idx>=0)candidates.splice(idx,1);candidates.unshift(approved.coverUrl);}
     if(candidates.length){c.prepend(i);next();}else c.dataset.cover='unavailable';
