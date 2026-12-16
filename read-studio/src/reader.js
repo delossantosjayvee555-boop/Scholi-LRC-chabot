@@ -1,6 +1,6 @@
 // Reader engine: paged / vertical-strip image reading, paginated or scrolling text, transitions, zoom,
 // themes + brightness/warmth, auto-translate (text and speech-bubble overlays), bookmarks and resume.
-import { OCR_LANG, LANGS, detectLang, createTranslator, clamp, isNight } from '../../lib/read/core.mjs';
+import { OCR_LANG, LANGS, detectLang, createTranslator, clamp, isNight } from '../../lib/core.mjs';
 
 const $ = s => document.querySelector(s);
 const el = (t, c, txt) => { const n = document.createElement(t); if (c) n.className = c; if (txt != null) n.textContent = txt; return n; };
