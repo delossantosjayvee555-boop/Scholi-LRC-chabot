@@ -35,8 +35,20 @@ function badge(text, cls) { return el('span', 'badge ' + (cls || ''), text); }
 function cover(w) {
   const c = el('div', 'cover2'); const [c1, c2] = pal(w.id); c.style.setProperty('--c1', c1); c.style.setProperty('--c2', c2);
   const fb = el('div', 'fallback'); fb.append(el('span', null, KIND_LABEL[w.kind] || ''), el('strong', null, w.title), el('span', null, w.creators[0]?.name || '')); c.append(fb);
-  if (w.coverUrl) { const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onload = () => c.append(i); i.onerror = () => {}; i.src = w.coverUrl; }
-  return c;
+    const candidates = [];
+  const add = raw => { try { const u = new URL(raw); if (u.protocol !== 'https:' || u.username || u.password) return; if (u.hostname === 'covers.openlibrary.org') u.searchParams.set('default','false'); if (!candidates.includes(u.href)) candidates.push(u.href); } catch {} };
+  add(w.coverUrl);
+  if (w.source === 'mangadex' && w.coverUrl) add(w.coverUrl.replace(/\.512\.jpg$/, '.256.jpg'));
+  if (w.source === 'gutenberg' && /^\d+$/.test(String(w.sourceId))) add('https://www.gutenberg.org/cache/epub/'+w.sourceId+'/pg'+w.sourceId+'.cover.medium.jpg');
+  const isbn = (w.identifiers?.isbn || []).find(x => /^(?:\d{13}|\d{9}[\dX])$/.test(x));
+  if (isbn) add('https://covers.openlibrary.org/b/isbn/'+isbn+'-M.jpg?default=false');
+  const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = 'Cover of '+w.title; i.referrerPolicy = 'no-referrer';
+  let n = 0;
+  const next = () => { if (n < candidates.length) i.src = candidates[n++]; else { i.remove(); c.dataset.cover = 'unavailable'; } };
+  i.onload = () => { if (i.naturalWidth < 20 || i.naturalHeight < 20) return next(); c.dataset.cover = 'loaded'; fb.hidden = true; };
+  i.onerror = next;
+  if (candidates.length) { c.prepend(i); next(); } else c.dataset.cover = 'unavailable';
+return c;
 }
 function card(w) {
   remember(w); const b = el('button', 'card'); b.type = 'button'; b.dataset.id = w.id; b.setAttribute('aria-label', `${w.title}${w.creators[0] ? ' by ' + w.creators[0].name : ''}, ${KIND_LABEL[w.kind]}, ${ACCESS_LABEL[w.access][0]}`);

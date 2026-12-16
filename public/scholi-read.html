@@ -415,6 +415,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
 .tracker .bar i{display:block;height:100%;background:#d6b46a}
 
 </style>
+<style>.cover2 img{z-index:1;object-fit:contain;background:#10182a}.cover2 .prog{z-index:2}.cover2 .fallback[hidden]{display:none}.cover2[data-cover="unavailable"]::after{content:"Cover unavailable";position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:.65rem;color:var(--mist)}</style>
 </head>
 <body>
 <div class="stage" aria-hidden="true">
@@ -3694,18 +3695,20 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
     const fb = el2("div", "fallback");
     fb.append(el2("span", null, KIND_LABEL[w.kind] || ""), el2("strong", null, w.title), el2("span", null, w.creators[0]?.name || ""));
     c.append(fb);
-    if (w.coverUrl) {
-      const i = new Image();
-      i.loading = "lazy";
-      i.decoding = "async";
-      i.alt = "";
-      i.referrerPolicy = "no-referrer";
-      i.onload = () => c.append(i);
-      i.onerror = () => {
-      };
-      i.src = w.coverUrl;
-    }
-    return c;
+      const candidates = [];
+  const add = raw => { try { const u = new URL(raw); if (u.protocol !== 'https:' || u.username || u.password) return; if (u.hostname === 'covers.openlibrary.org') u.searchParams.set('default','false'); if (!candidates.includes(u.href)) candidates.push(u.href); } catch {} };
+  add(w.coverUrl);
+  if (w.source === 'mangadex' && w.coverUrl) add(w.coverUrl.replace(/\.512\.jpg$/, '.256.jpg'));
+  if (w.source === 'gutenberg' && /^\d+$/.test(String(w.sourceId))) add('https://www.gutenberg.org/cache/epub/'+w.sourceId+'/pg'+w.sourceId+'.cover.medium.jpg');
+  const isbn = (w.identifiers?.isbn || []).find(x => /^(?:\d{13}|\d{9}[\dX])$/.test(x));
+  if (isbn) add('https://covers.openlibrary.org/b/isbn/'+isbn+'-M.jpg?default=false');
+  const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = 'Cover of '+w.title; i.referrerPolicy = 'no-referrer';
+  let n = 0;
+  const next = () => { if (n < candidates.length) i.src = candidates[n++]; else { i.remove(); c.dataset.cover = 'unavailable'; } };
+  i.onload = () => { if (i.naturalWidth < 20 || i.naturalHeight < 20) return next(); c.dataset.cover = 'loaded'; fb.hidden = true; };
+  i.onerror = next;
+  if (candidates.length) { c.prepend(i); next(); } else c.dataset.cover = 'unavailable';
+return c;
   }
   function card(w) {
     remember(w);
