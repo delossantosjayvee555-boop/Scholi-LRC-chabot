@@ -1,13 +1,13 @@
 // SCHOLI READ studio: views, source adapters, catalogue, policies.
-import { CATEGORIES, KINDS, COMIC_KINDS, normalizeWork, validateWork, toJson, toCsv, toSql, callNumber, apaReference } from '../../lib/read/schema.mjs';
-import { SOURCES, searchAll } from '../../lib/read/sources.mjs';
+import { CATEGORIES, KINDS, COMIC_KINDS, normalizeWork, validateWork, toJson, toCsv, toSql, callNumber, apaReference } from '../../lib/schema.mjs';
+import { SOURCES, searchAll } from '../../lib/sources.mjs';
 import { SEED_WORKS, DEMO_WORK, DEMO_CHAPTERS } from './seed.mjs';
-import { createStore, parseBookText, LANGS, escapeHtml } from '../../lib/read/core.mjs';
-import { openCbz, pageBlob } from '../../lib/read/zip.mjs';
+import { createStore, parseBookText, LANGS, escapeHtml } from '../../lib/core.mjs';
+import { openCbz, pageBlob } from '../../lib/zip.mjs';
 import { openEpub } from './epub.mjs';
 import { createReader } from './reader.js';
-import SQL1 from '../../supabase/scholi_read/001_scholi_read.sql';
-import SQL2 from '../../supabase/scholi_read/002_reader_user_data.sql';
+import SQL1 from '../../supabase/migrations/001_scholi_read.sql';
+import SQL2 from '../../supabase/migrations/002_reader_user_data.sql';
 
 const $ = s => document.querySelector(s);
 const el = (t, c, txt) => { const n = document.createElement(t); if (c) n.className = c; if (txt != null) n.textContent = txt; return n; };
