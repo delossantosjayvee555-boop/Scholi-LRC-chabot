@@ -1,0 +1,27 @@
+name: Acquire official modern volume links
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/read-publisher-editions.yml'
+      - 'scripts/discover-modern-publisher-editions.mjs'
+permissions:
+  contents: write
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/discover-modern-publisher-editions.mjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/read-volume-links.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data: acquire official modern volume destinations"
+            git push origin HEAD:main
+          fi
