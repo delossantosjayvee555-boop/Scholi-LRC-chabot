@@ -23,7 +23,8 @@ jobs:
       - name: Assemble and audit
         run: |
           mkdir -p staging
-          node scripts/build-open-catalog.mjs /tmp/pg_catalog.csv public/read-catalog.json staging/catalog.json
+          if [ ! -f public/read-catalog.json ]; then printf '{"works":[]}' > staging/base.json; else cp public/read-catalog.json staging/base.json; fi
+          node scripts/build-open-catalog.mjs /tmp/pg_catalog.csv staging/base.json staging/catalog.json
           cat staging/catalog.json.report.json
       - uses: actions/upload-artifact@v4
         with:
