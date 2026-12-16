@@ -46,6 +46,7 @@ async function adapt(request, handler) {
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
  if(p==='/api/library/discover')return Response.json({error:'Library discovery temporarily unavailable'},{status:503});
+ if(p==='/api/read/cover-admin'){const {coverAdmin}=await import('../lib/read/cover-admin.mjs');return coverAdmin(r);}
  if(p.startsWith('/api/read/')){const x=readApi(r);if(x)return x;}
  if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);

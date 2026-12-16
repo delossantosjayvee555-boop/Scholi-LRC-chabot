@@ -34,7 +34,7 @@ const ACCESS_LABEL = { 'read-here': ['Read here', 'read'], 'official-link': ['Of
 function badge(text, cls) { return el('span', 'badge ' + (cls || ''), text); }
 // Repository-maintained permission registry; never infer authorization from a catalogue URL.
 const authorizedCovers = new Map();
-const coverPermissionsReady = fetch('/read-cover-permissions.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
+const coverPermissionsReady = Promise.all(['/read-cover-permissions.json','/api/read/cover-admin'].map(url=>fetch(url,{credentials:'same-origin'}).then(r=>r.ok?r.json():null).catch(()=>null))).then(results=>({version:1,covers:results.flatMap(j=>j?.version===1&&Array.isArray(j.covers)?j.covers:[])})).then(j=>{
   if(j?.version!==1 || !Array.isArray(j.covers)) return;
   for(const x of j.covers.slice(0,5000)){
     if(!x || typeof x.workId!=='string' || !x.authorizer || !x.permissionReference || !x.attribution || x.scope!=='commercial-cover-display' || !/^\d{4}-\d{2}-\d{2}$/.test(x.grantedOn||'') || x.grantedOn>new Date().toISOString().slice(0,10)) continue;
