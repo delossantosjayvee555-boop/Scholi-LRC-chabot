@@ -47,6 +47,8 @@
         "verifiedOn": "2026-12-16",
         "evidence": "HTTP 200 in GitHub Actions run 49825439653; directory only"
       }
-    ]
+    ],
+    "publisher-directory:one-piece": [],
+    "publisher-directory:naruto": []
   }
 }
