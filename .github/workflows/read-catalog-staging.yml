@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/read-catalog-staging.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   acquire:
     runs-on: ubuntu-latest
@@ -26,6 +26,17 @@ jobs:
           if [ ! -f public/read-catalog.json ]; then printf '{"works":[]}' > staging/base.json; else cp public/read-catalog.json staging/base.json; fi
           node scripts/build-open-catalog.mjs /tmp/pg_catalog.csv staging/base.json staging/catalog.json
           cat staging/catalog.json.report.json
+      - name: Publish validated literature snapshot
+        run: |
+          node -e 'const c=require("./staging/catalog.json"); if(c.works.length<1000 || c.works.some(w=>w.rating!=="unrated" || w.source!=="gutenberg")) process.exit(1)'
+          cp staging/catalog.json public/read-catalog.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/read-catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data: publish validated Gutenberg literature catalog"
+            git push origin HEAD:main
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: read-catalog-staging
