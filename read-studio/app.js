@@ -160,7 +160,7 @@ function renderHome() {
   if(featured.length) f.append(featuredRead(featured[0]));
   const t = el('div', 'tiles'); CATS.forEach(([slug, label, glyph], i) => { const a = el('a', 'tile'); a.href = '#/browse/' + slug; const [c1, c2] = PAL[i % PAL.length]; a.style.setProperty('--c1', c1); a.style.setProperty('--c2', c2); const n = inCat(slug).length; a.append(el('span', 'glyph', glyph), el('b', null, label), el('small', null, n ? n + ' catalogue records' : 'Browse the live catalogue')); t.append(a); });
   f.append(section('Explore your next story', null, t));
-  const prog = store.allProgress().map(p => reg.get(p.id)).filter(Boolean).slice(0, 12); if (prog.length) f.append(section('Continue reading', 'Pick up exactly where you left off.', rail(prog)));
+  const prog = store.allProgress().map(p => reg.get(p.id)).filter(w=>w&&(!prefs().school||w.rating==='general')).slice(0, 12); if (prog.length) f.append(section('Continue reading', 'Pick up exactly where you left off.', rail(prog)));
   f.append(section('Read free here', 'Public-domain and open-licence works you can open right now.', rail([DEMO_WORK, ...SEED_WORKS.slice(0, 14)])));
   const liveRails = [['manga', 'Popular manga'], ['manhwa', 'Popular manhwa'], ['manhua', 'Popular manhua']];
   for (const [kind, title] of liveRails) { const holder = el('div'); holder.append(skeletons(6)); f.append(section(title, 'Catalogue records from open sources. Titles link to their official publisher or platform.', holder)); loadRail(holder, kind); }
@@ -274,7 +274,7 @@ function volumePanel(w){
  });return box;
 }
 function showDetail(id) {
-  const w = reg.get(id); if (!w) return; const b = $('#dlgBody'); b.textContent = ''; const wrap = el('div', 'detail'); const left = el('div'); left.append(cover(w)); const right = el('div');
+  const w = reg.get(id); if (!w || (prefs().school && w.rating !== 'general')) return; const b = $('#dlgBody'); b.textContent = ''; const wrap = el('div', 'detail'); const left = el('div'); left.append(cover(w)); const right = el('div');
   right.append(el('h3', null, w.title)); if (w.subtitle) right.append(el('div', 'by', w.subtitle)); right.append(el('div', 'by', w.creators.map(c => c.name + (c.role !== 'author' ? ` (${c.role})` : '')).join(', ') || 'Unknown creator'));
   const row = el('div', 'row'); row.style.display = 'flex'; row.style.gap = '.4rem'; row.append(badge(...ACCESS_LABEL[w.access]), badge(KIND_LABEL[w.kind]), badge('Rated ' + w.rating)); right.append(row);
   if (w.description) { const p = el('p', null, w.description.slice(0, 900)); p.style.fontSize = '.88rem'; right.append(p); }

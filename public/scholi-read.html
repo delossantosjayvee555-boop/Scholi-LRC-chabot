@@ -3929,7 +3929,7 @@ function renderHome() {
       t.append(a);
     });
     f.append(section("Explore your next story", null, t));
-    const prog = store.allProgress().map((p) => reg.get(p.id)).filter(Boolean).slice(0, 12);
+    const prog = store.allProgress().map((p) => reg.get(p.id)).filter(w=>w&&(!prefs().school||w.rating==='general')).slice(0, 12);
     if (prog.length) f.append(section("Continue reading", "Pick up exactly where you left off.", rail(prog)));
     f.append(section("Read free here", "Public-domain and open-licence works you can open right now.", rail([DEMO_WORK, ...SEED_WORKS.slice(0, 14)])));
     const liveRails = [["manga", "Popular manga"], ["manhwa", "Popular manhwa"], ["manhua", "Popular manhua"]];
@@ -4226,7 +4226,7 @@ function volumePanel(w){
 }
 function showDetail(id) {
     const w = reg.get(id);
-    if (!w) return;
+    if (!w || (prefs().school && w.rating !== 'general')) return;
     const b = $2("#dlgBody");
     b.textContent = "";
     const wrap2 = el2("div", "detail");
