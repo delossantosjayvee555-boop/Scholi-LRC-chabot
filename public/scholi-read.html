@@ -416,6 +416,9 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
 
 </style>
 <style>.cover2 img{z-index:1;object-fit:contain;background:#10182a}.cover2 .prog{z-index:2}.cover2 .fallback[hidden]{display:none}.cover2[data-cover="unavailable"]::after{content:"Cover unavailable";position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:.65rem;color:var(--mist)}</style>
+<style>
+.featured-read{display:grid;grid-template-columns:minmax(100px,160px) minmax(0,1fr);gap:clamp(1rem,4vw,2.5rem);align-items:center;padding:clamp(1rem,3vw,2rem);border:1px solid var(--gold-dim);border-radius:18px;background:linear-gradient(125deg,#142747,#0b1429);margin:1rem 0 2rem;overflow:hidden}.featured-read .cover2{width:100%;max-width:160px}.featured-read h2{font-size:clamp(1.25rem,3vw,2.2rem);margin:.4rem 0;color:var(--gold-hi)}.featured-read p{line-height:1.5}.featured-read .actions{display:flex;flex-wrap:wrap;gap:.5rem}.cover2 img{z-index:1;object-fit:contain;background:#10182a}.cover2 .prog{z-index:2}.cover2 .fallback[hidden]{display:none}.cover2[data-cover="unavailable"]::after{content:"Cover unavailable";position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:.65rem;color:var(--mist)}@media(max-width:480px){.featured-read{grid-template-columns:100px minmax(0,1fr)}.featured-read p{font-size:.8rem}}
+</style>
 </head>
 <body>
 <div class="stage" aria-hidden="true">
@@ -3835,7 +3838,17 @@ return c;
     ["academic", "Academic", "\xA7", ["openlibrary"], "academic"]
   ];
   var inCat = (slug) => [...reg.values()].filter((w) => w.categories.includes(slug));
-  function renderHome() {
+  function featuredRead(w) {
+  const panel = el2('section','featured-read');
+  panel.setAttribute('aria-label','Featured reading');
+  const info = el2('div');
+  info.append(el2('span','eyebrow','Featured reading'),el2('h2',null,w.title),el2('p','sub',w.creators.map(x=>x.name).join(', ')),el2('p',null,(w.description || 'Discover this title and explore its catalogue record.').slice(0,240)));
+  const actions = el2('div','actions');
+  const detail = el2('button','btn','Explore title'); detail.type='button'; detail.onclick=()=>showDetail(w.id); actions.append(detail);
+  if(w.access==='read-here'){const read=el2('button','btn ghost','Read now');read.type='button';read.onclick=()=>openWork(w);actions.append(read);}
+  info.append(actions); panel.append(cover(w),info); return panel;
+}
+function renderHome() {
     const f = document.createDocumentFragment(), hero = el2("section", "hero2"), pf = prefs();
     hero.append(Object.assign(el2("span", "eyebrow"), { textContent: "SCHOLI Nexus" }), el2("h1", null, "SCHOLI READ"), el2("p", "lede", "Discover. Read. Translate. Explore."));
     const form = el2("form", "search");
@@ -3855,6 +3868,8 @@ return c;
     hero.append(form);
     if (pf.school) hero.append(notice("School mode is on: only titles rated suitable for all ages are listed. Open Settings to change this."));
     f.append(hero);
+  const featured = [...reg.values()].filter(w => w.coverUrl && (!pf.school || w.rating === 'general') && w.id !== DEMO_WORK.id);
+  if(featured.length) f.append(featuredRead(featured[0]));
     const t = el2("div", "tiles");
     CATS.forEach(([slug, label, glyph], i) => {
       const a = el2("a", "tile");

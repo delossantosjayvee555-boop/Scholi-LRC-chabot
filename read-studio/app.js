@@ -84,6 +84,16 @@ const CATS = [['novels', 'Novels', 'Aa', ['gutenberg', 'openlibrary'], 'novel'],
   ['filipiniana', 'Filipiniana', 'Ph', ['gutenberg', 'openlibrary'], 'filipiniana'], ['academic', 'Academic', '§', ['openlibrary'], 'academic']];
 const inCat = slug => [...reg.values()].filter(w => w.categories.includes(slug));
 
+function featuredRead(w) {
+  const panel = el('section','featured-read');
+  panel.setAttribute('aria-label','Featured reading');
+  const info = el('div');
+  info.append(el('span','eyebrow','Featured reading'),el('h2',null,w.title),el('p','sub',w.creators.map(x=>x.name).join(', ')),el('p',null,(w.description || 'Discover this title and explore its catalogue record.').slice(0,240)));
+  const actions = el('div','actions');
+  const detail = el('button','btn','Explore title'); detail.type='button'; detail.onclick=()=>showDetail(w.id); actions.append(detail);
+  if(w.access==='read-here'){const read=el('button','btn ghost','Read now');read.type='button';read.onclick=()=>openWork(w);actions.append(read);}
+  info.append(actions); panel.append(cover(w),info); return panel;
+}
 function renderHome() {
   const f = document.createDocumentFragment(), hero = el('section', 'hero2'), pf = prefs();
   hero.append(Object.assign(el('span', 'eyebrow'), { textContent: 'SCHOLI Nexus' }), el('h1', null, 'SCHOLI READ'), el('p', 'lede', 'Discover. Read. Translate. Explore.'));
@@ -92,6 +102,8 @@ function renderHome() {
   hero.append(form);
   if (pf.school) hero.append(notice('School mode is on: only titles rated suitable for all ages are listed. Open Settings to change this.'));
   f.append(hero);
+  const featured = [...reg.values()].filter(w => w.coverUrl && (!pf.school || w.rating === 'general') && w.id !== DEMO_WORK.id);
+  if(featured.length) f.append(featuredRead(featured[0]));
   const t = el('div', 'tiles'); CATS.forEach(([slug, label, glyph], i) => { const a = el('a', 'tile'); a.href = '#/browse/' + slug; const [c1, c2] = PAL[i % PAL.length]; a.style.setProperty('--c1', c1); a.style.setProperty('--c2', c2); const n = inCat(slug).length; a.append(el('span', 'glyph', glyph), el('b', null, label), el('small', null, n ? n + ' free to read here' : 'Browse the live catalogue')); t.append(a); });
   f.append(section('Explore your next story', null, t));
   const prog = store.allProgress().map(p => reg.get(p.id)).filter(Boolean).slice(0, 12); if (prog.length) f.append(section('Continue reading', 'Pick up exactly where you left off.', rail(prog)));
