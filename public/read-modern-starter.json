@@ -47,7 +47,12 @@
           "url": "https://www.viz.com/spy-x-family",
           "kind": "official"
         }
-      ]
+      ],
+      "identifiers": {
+        "isbn": [
+          "9781974715466"
+        ]
+      }
     },
     {
       "source": "publisher-directory",

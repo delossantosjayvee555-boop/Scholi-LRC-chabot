@@ -24,13 +24,14 @@ article span.l{display:block;font-size:.68rem;text-transform:uppercase;letter-sp
 .tag{display:inline-block;margin-top:4px;background:#eaf0fc;color:var(--blue);border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:800}
 @media(max-width:700px){article{grid-template-columns:1fr 1fr}article>div:first-child{grid-column:1/-1}}
 @media print{.bar,.areas,header a{display:none}body{background:#fff;font-size:12px}header{background:#fff;color:#000}header p{color:#000}}
+.cv{float:left;width:48px;height:70px;object-fit:cover;border-radius:4px;margin:0 10px 4px 0}@media print{.cv{display:none}}
 </style>
 <link rel="stylesheet" href="/scholi-theme.css"><link rel="stylesheet" href="/scholi-nexus.css">
 <link rel="stylesheet" href="/scholi-pro.css">
 <script src="/scholi-nexus.js"></script><script src="/scholi-motion.js" defer></script>
 <script defer src="/scholi-embed.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ScholiNexus">
 <script src="/scholi-install.js" defer></script>
@@ -54,8 +55,10 @@ const cmp=new Intl.Collator("en",{numeric:true}).compare;
 const short=(a)=>a.replace(/ Area$/,"");
 let ALL=[],area=new URLSearchParams(location.search).get("area")||"",shown=[];
 const by={new:(x,y)=>cmp(y.y,x.y)||cmp(x.t,y.t),title:(x,y)=>cmp(x.t,y.t),author:(x,y)=>cmp(x.a,y.a)||cmp(x.t,y.t),call:(x,y)=>cmp(x.cn,y.cn)};
+let COVERS={};
 function card(b){
-  return '<article><div><span class="l">Title</span><b>'+esc(b.t)+'</b>'+(b.y?" ("+esc(b.y)+")":"")+(b.top?'<br><span class="tag">'+esc(b.top)+'</span>':"")+'</div><div><span class="l">Author</span>'+esc(b.a||"No author listed")+'</div><div><span class="l">Call number</span><span class="cn">'+esc(b.cn||"None")+'</span></div><div><span class="l">Copies</span>'+esc(b.n)+(b.acq?'<br><small>Added '+esc(b.acq)+'</small>':"")+"</div></article>"}
+  const c=COVERS['gs:'+b.id];
+  return '<article><div>'+(c?'<img class="cv" loading="lazy" referrerpolicy="no-referrer" alt="" title="Cover from '+esc(c.source)+'" src="'+esc(c.url)+'">':'')+'<span class="l">Title</span><b>'+esc(b.t)+'</b>'+(b.y?" ("+esc(b.y)+")":"")+(b.top?'<br><span class="tag">'+esc(b.top)+'</span>':"")+'</div><div><span class="l">Author</span>'+esc(b.a||"No author listed")+'</div><div><span class="l">Call number</span><span class="cn">'+esc(b.cn||"None")+'</span></div><div><span class="l">Copies</span>'+esc(b.n)+(b.acq?'<br><small>Added '+esc(b.acq)+'</small>':"")+"</div></article>"}
 function draw(){
   const count={};for(const b of ALL)count[b.area]=(count[b.area]||0)+1;
   if(area&&!count[area])area="";
@@ -73,6 +76,7 @@ $("csv").onclick=()=>{
   const rows=[["Subject area","Title","Author","Year","Call number","Copies","Topic"],...shown.map((b)=>[b.area,b.t,b.a,b.y,b.cn,b.n,b.top])];
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+rows.map((r)=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv"}));a.download="GS LRC professional reading list.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 fetch("/reading-list.json").then((r)=>{if(!r.ok)throw 0;return r.json()}).then((d)=>{ALL=d;draw()}).catch(()=>{$("sum").textContent="The reading list could not be loaded. Please refresh the page."});
+fetch("/read-covers.json").then((r)=>r.json()).then((j)=>{if(j.enabled===true){COVERS=j.covers||{};if(ALL.length)draw()}}).catch(()=>{});
 </script>
 </body>
 </html>
