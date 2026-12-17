@@ -11,7 +11,7 @@ A page-by-page reading studio inside Scholi Nexus: `/scholi-read.html` (built fr
 
 ## Catalogue: custom JSON + SQL schema (replaces MARC 21)
 - `lib/read/schema.mjs`: work record v1, 14-slug category taxonomy, JSON/CSV/SQL exporters, call number, APA reference, ISBN check.
-- `supabase/scholi_read/001_scholi_read.sql`, `002_reader_user_data.sql`: schema `scholi_read`, RLS, `works_school` view, per-user progress/bookmarks/shelf.
+- `supabase/migrations/001_scholi_read.sql`, `002_reader_user_data.sql`: schema `scholi_read`, RLS, `works_school` view, per-user progress/bookmarks/shelf.
 - Rule enforced in code and by SQL CHECK: `access = 'read-here'` only for rights `public-domain`, `open-license`, `user-upload`, `institutional`.
 - Metadata connectors (`lib/read/sources.mjs`): MangaDex, AniList, MyAnimeList (Jikan), Open Library, Gutendex. Commercial titles are metadata + link-out only. School mode keeps `rating = general` only.
 
@@ -36,7 +36,7 @@ A page-by-page reading studio inside Scholi Nexus: `/scholi-read.html` (built fr
 
 ## Setup
 1. Run both SQL files in Supabase (SQL editor).
-2. `cd read-studio && npm i -D esbuild three && node build.mjs` (writes `public/scholi-read.html`; already built in this package).
+2. `npm run build:read` (esbuild is a devDependency; run from the repo root) (writes `public/scholi-read.html`; already built in this package).
 3. Optional: `node scripts/harvest-read-catalog.mjs` writes `public/read-catalog.json` (+ SQL) for an offline fallback shelf.
 4. Gateway: `/api/read/{translate,text,catalog}` are wired in `api/gateway.mjs` and `vercel.json`.
 5. Optional launcher: `public/scholi-read-launcher.js` (already included in `public/index.html` by this patch; remove that one `<script>` line to opt out).
