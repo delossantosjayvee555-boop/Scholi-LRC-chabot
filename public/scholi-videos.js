@@ -157,9 +157,9 @@ body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
       const found = await fetch('/api/videos?q=' + encodeURIComponent([subject.value, topic].filter(Boolean).join(' '))).then((r) => r.json()).catch(() => ({}));
       if (mine !== run) return;
       const seen = new Set(items.map((v) => v.id)), extra = (found.items || []).filter((v) => !seen.has(v.id)).map((v) => ({ ...v, grades: '', thumb: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, embed: `https://www.youtube-nocookie.com/embed/${v.id}?rel=0&modestbranding=1&playsinline=1`, watch: `https://www.youtube.com/watch?v=${v.id}` }));
-      status.textContent = extra.length ? '' : 'Nothing suitable found outside the library.';
+      status.textContent = extra.length ? '' : found.configured === false ? 'Live YouTube search is not configured. Ask your librarian to enable it.' : found.unavailable ? 'YouTube search is temporarily unavailable. Please try again later.' : 'Nothing suitable found outside the library.';
       if (extra.length) { list.append(el('h3', { textContent: 'From YouTube, not yet reviewed by the library' }), el('p', { className: 'sv-small', textContent: 'Ask a teacher or parent before relying on these.' }), ...extra.map(card)); }
-      more.remove();
+      if (extra.length) more.remove(); else more.disabled = false;
     };
     outside.append(more);
   }
