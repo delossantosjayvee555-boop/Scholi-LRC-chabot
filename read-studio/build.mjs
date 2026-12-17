@@ -1,8 +1,9 @@
-// Bundles src/ into one self-contained dist/scholi-read.html on top of the user's backdrop code.
+// Bundles src/ into one self-contained public/scholi-read.html on top of the user's backdrop code.
 import { build } from 'esbuild'; // devDependency: npm i -D esbuild
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 const r = p => readFileSync(new URL(p, import.meta.url), 'utf8');
-const out = await build({ entryPoints: ['src/app.js'], bundle: true, write: false, format: 'iife', target: 'es2022', loader: { '.sql': 'text' }, legalComments: 'none', logLevel: 'warning', minify: false });
+const out = await build({ absWorkingDir: fileURLToPath(new URL('../', import.meta.url)), entryPoints: [fileURLToPath(new URL('src/app.js', import.meta.url))], bundle: true, write: false, format: 'iife', target: 'es2022', loader: { '.sql': 'text' }, legalComments: 'none', logLevel: 'warning', minify: false });
 let appJs = out.outputFiles[0].text;
 let bg = r('src/bg.js'), css = r('src/bg.css');
 // ---- patches to the supplied backdrop code (each asserted so a mismatch fails the build) ----
@@ -32,5 +33,5 @@ bg = patch(bg, "paused = !paused; setPauseUI();", "paused = !paused; window.__us
 let html = r('src/template.html');
 const put = (tag, val) => { html = html.replace(tag, () => val); };
 put('/*BGCSS*/', css); put('/*APPCSS*/', r('src/app.css')); put('/*BGJS*/', bg.replace(/<\/script/gi, '<\\/script')); put('/*APPJS*/', appJs.replace(/<\/script/gi, '<\\/script'));
- writeFileSync('../public/scholi-read.html', html);
+ writeFileSync(new URL('../public/scholi-read.html', import.meta.url), html);
 console.log('public/scholi-read.html', (html.length / 1024).toFixed(0) + ' KB');
