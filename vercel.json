@@ -25,6 +25,10 @@
       "destination": "/api/gateway?__p=read/translate"
     },
     {
+      "source": "/api/shelf",
+      "destination": "/api/gateway?__p=shelf"
+    },
+    {
       "source": "/api/videos",
       "destination": "/api/gateway?__p=videos"
     },
@@ -132,6 +136,7 @@
   ],
   "functions": {
     "api/gateway.mjs": {
+      "includeFiles": "public/shelf-picks.json",
       "maxDuration": 60
     },
     "api/[...path].mjs": {

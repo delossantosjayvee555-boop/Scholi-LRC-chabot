@@ -6,16 +6,21 @@
   "description": "Scholi SSAM Grade School Library Assistant - Vercel deployment bundle",
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",
-    "build": "node scripts/build-public.mjs",
+    "build": "node read-studio/build.mjs && node scripts/build-public.mjs",
     "benchmark:retrieval": "node scripts/benchmark-retrieval.mjs",
     "load-test": "node scripts/load-test.mjs",
     "check-providers": "node scripts/check-providers.mjs",
     "verify:refs": "node scripts/verify-curated-references.mjs",
     "check:questions": "node scripts/question-battery.mjs",
-    "check:groq": "node scripts/check-groq.mjs"
+    "check:groq": "node scripts/check-groq.mjs",
+    "build:read": "node read-studio/build.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "5.4.624",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "esbuild": "^0.28.2"
   }
 }
