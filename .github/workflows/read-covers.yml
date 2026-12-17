@@ -1,0 +1,25 @@
+name: Harvest book covers
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  covers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/harvest-covers.mjs
+        env:
+          GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
+      - name: Push the result to a branch for review
+        run: |
+          git diff --quiet public/read-covers.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b covers-data-${{ github.run_number }}
+          git commit -m "data: add cover thumbnail links" public/read-covers.json
+          git push origin HEAD
