@@ -132,7 +132,7 @@ body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
     if (langSel.value) q.set('lang', langSel.value);
     q.set('role', roleSel.value);
     const r = await fetch('/api/videolib/recommend?' + q).then((x) => (x.ok ? x.json() : null)).catch(() => null);
-    return r && Array.isArray(r.items) ? r : null;
+    return r && !r.unavailable && Array.isArray(r.items) ? r : null;
   }
 
   async function search() {
@@ -162,6 +162,7 @@ body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
       if (extra.length) more.remove(); else more.disabled = false;
     };
     outside.append(more);
+    if (!items.length && roleSel.value === 'faculty') await more.onclick();
   }
 
   const link = (href, textContent) => el('a', { href, textContent, target: '_blank', rel: 'noopener noreferrer' });
