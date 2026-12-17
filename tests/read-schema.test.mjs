@@ -29,8 +29,8 @@ test('csv/json exporters', () => { assert.match(toCsv([pd]), /gutenberg:1342,Pri
 test('SQL migrations and generated inserts run on real Postgres (pglite)', async () => {
   const db = new PGlite();
   await db.exec("create schema auth; create function auth.uid() returns uuid language sql as $$ select '00000000-0000-0000-0000-000000000001'::uuid $$;");
-  await db.exec(readFileSync(new URL('../supabase/scholi_read/001_scholi_read.sql', import.meta.url), 'utf8'));
-  await db.exec(readFileSync(new URL('../supabase/scholi_read/002_reader_user_data.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/001_scholi_read.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/002_reader_user_data.sql', import.meta.url), 'utf8'));
   const evil = normalizeWork({ source:'mangadex', sourceId:"o'brien", title:"It's; drop table x;--", kind:'manga', rating:'general', creators:['A'], tags:["q'"] });
   const sql = toSql([pd, evil]);
   await db.exec(sql); await db.exec(sql); // idempotent
