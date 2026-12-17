@@ -414,10 +414,17 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
 .tracker .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:.4rem 0}
 .tracker .bar i{display:block;height:100%;background:#d6b46a}
 
-</style>
-<style>.cover2 img{z-index:1;object-fit:contain;background:#10182a}.cover2 .prog{z-index:2}.cover2 .fallback[hidden]{display:none}.cover2[data-cover="unavailable"]::after{content:"Cover unavailable";position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:.65rem;color:var(--mist)}</style>
-<style>
 .featured-read{display:grid;grid-template-columns:minmax(100px,160px) minmax(0,1fr);gap:clamp(1rem,4vw,2.5rem);align-items:center;padding:clamp(1rem,3vw,2rem);border:1px solid var(--gold-dim);border-radius:18px;background:linear-gradient(125deg,#142747,#0b1429);margin:1rem 0 2rem;overflow:hidden}.featured-read .cover2{width:100%;max-width:160px}.featured-read h2{font-size:clamp(1.25rem,3vw,2.2rem);margin:.4rem 0;color:var(--gold-hi)}.featured-read p{line-height:1.5}.featured-read .actions{display:flex;flex-wrap:wrap;gap:.5rem}.cover2 img{z-index:1;object-fit:contain;background:#10182a}.cover2 .prog{z-index:2}.cover2 .fallback[hidden]{display:none}.cover2[data-cover="unavailable"]::after{content:"Cover unavailable";position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:.65rem;color:var(--mist)}@media(max-width:480px){.featured-read{grid-template-columns:100px minmax(0,1fr)}.featured-read p{font-size:.8rem}}
+/* Mobile header: one scrollable row each for navigation and tools, comfortable touch targets, no wrapped clutter above the content */
+@media(max-width:640px){
+  .app-top{gap:.55rem;margin-bottom:.8rem}
+  .nav,.tools{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .nav::-webkit-scrollbar,.tools::-webkit-scrollbar{display:none}
+  .nav a,.pill{flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+  .nav,.tools{mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+}
+:focus-visible{outline:2px solid var(--gold-hi,#f1cf80);outline-offset:2px}
+
 </style>
 </head>
 <body>
@@ -1216,7 +1223,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
 </script>
 <script>
 (() => {
-  // ../lib/read/schema.mjs
+  // lib/read/schema.mjs
   var SCHEMA_VERSION = 1;
   var KINDS = [
     "novel",
@@ -1445,7 +1452,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
     return `${head}(${w.year || "n.d."}). ${w.title}${w.subtitle ? ": " + w.subtitle : ""}. ${publisher ? publisher + ". " : ""}${w.sourceUrl || ""}`.replace(/\s+$/, "").replace(/\.\s*\.$/, ".");
   }
 
-  // ../lib/read/sources.mjs
+  // lib/read/sources.mjs
   var BLOCKED_GENRES = /\b(ecchi|hentai|erotica|smut|adult|gore|sexual violence|nudity)\b/i;
   var TEEN_GENRES = /\b(horror|psychological|thriller|seinen|josei)\b/i;
   var ORIGIN_KIND = { ja: "manga", ko: "manhwa", zh: "manhua", "zh-hk": "manhua", "zh-ro": "manhua", cn: "manhua", tw: "manhua", kr: "manhwa", jp: "manga" };
@@ -1790,7 +1797,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
   }
   var applySchoolMode = (works, on) => on ? works.filter((w) => w.rating === "general") : works;
 
-  // src/seed.mjs
+  // read-studio/src/seed.mjs
   var pd = (id, title, author, born, died, year, lang, subjects, extra = {}) => normalizeWork({
     source: "gutenberg",
     sourceId: id ? String(id) : "q-" + title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40),
@@ -1923,7 +1930,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
     harvestedAt: "2026-12-16T00:00:00Z"
   });
 
-  // ../lib/read/core.mjs
+  // lib/read/core.mjs
   var LANGS = [["en", "English"], ["tl", "Filipino (Tagalog)"], ["es", "Spanish"], ["ja", "Japanese"], ["ko", "Korean"], ["zh", "Chinese (Simplified)"], ["fr", "French"], ["de", "German"], ["id", "Indonesian"], ["vi", "Vietnamese"], ["th", "Thai"], ["hi", "Hindi"], ["ar", "Arabic"]];
   var OCR_LANG = { en: "eng", ja: "jpn", ko: "kor", zh: "chi_sim", es: "spa", fr: "fra", de: "deu", tl: "tgl", id: "ind", vi: "vie", th: "tha", hi: "hin", ar: "ara" };
   function detectLang(text, fallback = "en") {
@@ -2188,7 +2195,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
   var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   var isNight = (d = /* @__PURE__ */ new Date()) => d.getHours() >= 19 || d.getHours() < 6;
 
-  // ../lib/read/zip.mjs
+  // lib/read/zip.mjs
   var LIMITS = { file: 150 * 1024 * 1024, entries: 5e3, entry: 30 * 1024 * 1024, total: 600 * 1024 * 1024, pixels: 64e6, images: 600 };
   var IMG = /\.(png|jpe?g|webp|gif|avif)$/i;
   async function openZip(file, limits = LIMITS) {
@@ -2317,7 +2324,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
     return { count: pages.length, names: pages.map((p) => p.name), comicInfo: info, page: async (i) => pageBlob(await zip.read(pages[i]), limits) };
   }
 
-  // src/epub.mjs
+  // read-studio/src/epub.mjs
   var ALLOW = /* @__PURE__ */ new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "em", "strong", "i", "b", "u", "blockquote", "ul", "ol", "li", "br", "hr", "span", "div", "section", "article", "figure", "figcaption", "sup", "sub", "table", "thead", "tbody", "tr", "td", "th", "pre", "code", "img", "dl", "dt", "dd", "small", "cite", "q", "ruby", "rt", "rp"]);
   var dirOf = (p) => p.includes("/") ? p.slice(0, p.lastIndexOf("/") + 1) : "";
   function resolve(base, href) {
@@ -2424,7 +2431,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
     };
   }
 
-  // src/reader.js
+  // read-studio/src/reader.js
   var $ = (s) => document.querySelector(s);
   var el = (t, c, txt) => {
     const n = document.createElement(t);
@@ -3024,6 +3031,8 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
         } else hi = m;
       }
       b.style.fontSize = best + "px";
+      void ih;
+      void iw;
     }
     async function translatePage(p) {
       if (p._tr === "busy" || p._tr === "done") {
@@ -3558,7 +3567,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
     }, _debug: () => ({ ch, pg, ratio, trOn, prefs: prefs2, count: book ? count() : 0 }) };
   }
 
-  // ../supabase/scholi_read/001_scholi_read.sql
+  // supabase/migrations/001_scholi_read.sql
   var scholi_read_default = `-- SCHOLI READ catalogue schema (custom, replaces MARC 21). Postgres / Supabase.
 -- Public bibliographic metadata only. Full text is never stored here.
 create schema if not exists scholi_read;
@@ -3634,10 +3643,10 @@ do $$ declare t text; begin
 create or replace view scholi_read.works_school as select * from scholi_read.works where rating = 'general';
 `;
 
-  // ../supabase/scholi_read/002_reader_user_data.sql
+  // supabase/migrations/002_reader_user_data.sql
   var reader_user_data_default = "-- Per-user reading state (individual-accounts Supabase project; user_id = auth.uid()).\ncreate table if not exists scholi_read.progress(\n  user_id uuid not null, work_id text not null, chapter int not null default 0, page int not null default 0,\n  ratio real not null default 0 check (ratio between 0 and 1), mode text, updated_at timestamptz not null default now(),\n  primary key(user_id, work_id));\ncreate table if not exists scholi_read.bookmarks(\n  id uuid primary key default gen_random_uuid(), user_id uuid not null, work_id text not null,\n  chapter int not null, page int not null, note text check (length(note) <= 500), created_at timestamptz not null default now());\ncreate index if not exists bookmarks_user_work on scholi_read.bookmarks(user_id, work_id);\ncreate table if not exists scholi_read.shelf(\n  user_id uuid not null, work_id text not null, shelf text not null default 'saved' check (shelf in ('saved','reading','finished')),\n  added_at timestamptz not null default now(), primary key(user_id, work_id));\nalter table scholi_read.progress enable row level security;\nalter table scholi_read.bookmarks enable row level security;\nalter table scholi_read.shelf enable row level security;\ndo $$ declare t text; begin\n  foreach t in array array['progress','bookmarks','shelf'] loop\n    execute format('drop policy if exists own_rows on scholi_read.%I', t);\n    execute format('create policy own_rows on scholi_read.%I for all using (user_id = auth.uid()) with check (user_id = auth.uid())', t);\n  end loop; end $$;\n";
 
-  // src/app.js
+  // read-studio/src/app.js
   var $2 = (s) => document.querySelector(s);
   var el2 = (t, c, txt) => {
     const n = document.createElement(t);
@@ -3670,7 +3679,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
   for (const w of Object.values(store.works())) if (!reg.has(w.id)) reg.set(w.id, w);
   var prefs = () => store.prefs();
   var STATIC = [];
-  const catalogReady = Promise.all(['read-catalog.json','read-modern-starter.json', 'read-modern-catalog.json'].map(p=>fetch(new URL(p,location.href),{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).catch(()=>null))).then(items=>({ok:true,json:async()=>({works:items.flatMap(j=>j?.works||[])})})).then((r) => r.ok ? r.json() : null).then((j) => {
+  var catalogReady = Promise.all(["read-catalog.json", "read-modern-starter.json", "read-modern-catalog.json"].map((p) => fetch(new URL(p, location.href), { signal: AbortSignal.timeout(5e3) }).then((r) => r.ok ? r.json() : null).catch(() => null))).then((items) => ({ ok: true, json: async () => ({ works: items.flatMap((j) => j?.works || []) }) })).then((r) => r.ok ? r.json() : null).then((j) => {
     if (j?.works) {
       STATIC = j.works.map(normalizeWork).filter(Boolean);
       STATIC.forEach((w) => {
@@ -3690,23 +3699,44 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
   function badge(text, cls) {
     return el2("span", "badge " + (cls || ""), text);
   }
-  // Repository-maintained permission registry; never infer authorization from a catalogue URL.
-const coverCacheKey='scholi-read:cover-success:v1';
-const coverCacheTTL=7*86400000;
-let coverCache={};
-try{const raw=JSON.parse(localStorage.getItem(coverCacheKey)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))coverCache=Object.fromEntries(Object.entries(raw).filter(([k,v])=>v&&typeof v.url==='string'&&Number.isFinite(v.at)&&Date.now()-v.at<coverCacheTTL).slice(0,400));}catch{}
-function rememberCover(id,url){try{coverCache[id]={url,at:Date.now()};coverCache=Object.fromEntries(Object.entries(coverCache).sort((a,b)=>b[1].at-a[1].at).slice(0,400));localStorage.setItem(coverCacheKey,JSON.stringify(coverCache));}catch{}}
-const failedCoverUrls=new Map();
-const authorizedCovers = new Map();
-const coverPermissionsReady = Promise.all(['/read-cover-permissions.json','/api/read/cover-admin'].map(url=>fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():null).catch(()=>null))).then(results=>({version:1,covers:results.flatMap(j=>j?.version===1&&Array.isArray(j.covers)?j.covers:[])})).then(j=>{
-  if(j?.version!==1 || !Array.isArray(j.covers)) return;
-  for(const x of j.covers.slice(0,5000)){
-    if(!x || typeof x.workId!=='string' || !x.authorizer || !x.permissionReference || !x.attribution || x.scope!=='commercial-cover-display' || !/^\d{4}-\d{2}-\d{2}$/.test(x.grantedOn||'') || x.grantedOn>new Date().toISOString().slice(0,10)) continue;
-    if(x.expiresOn && (!/^\d{4}-\d{2}-\d{2}$/.test(x.expiresOn)||x.expiresOn<new Date().toISOString().slice(0,10))) continue;
-    try {const u=new URL(x.coverUrl);if(u.protocol!=='https:'||u.username||u.password)continue;authorizedCovers.set(x.workId,{...x,coverUrl:u.href});}catch{}
+  var coverCacheKey = "scholi-read:cover-success:v1";
+  var coverCacheTTL = 7 * 864e5;
+  var coverCache = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(coverCacheKey) || "{}");
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) coverCache = Object.fromEntries(Object.entries(raw).filter(([k, v]) => v && typeof v.url === "string" && Number.isFinite(v.at) && Date.now() - v.at < coverCacheTTL).slice(0, 400));
+  } catch {
   }
-}).catch(()=>{});
-function cover(w) {
+  function rememberCover(id, url) {
+    try {
+      coverCache[id] = { url, at: Date.now() };
+      coverCache = Object.fromEntries(Object.entries(coverCache).sort((a, b) => b[1].at - a[1].at).slice(0, 400));
+      localStorage.setItem(coverCacheKey, JSON.stringify(coverCache));
+    } catch {
+    }
+  }
+  var failedCoverUrls = /* @__PURE__ */ new Map();
+  var authorizedCovers = /* @__PURE__ */ new Map();
+  var referenceCovers = /* @__PURE__ */ new Map();
+  var referenceCoversReady = fetch("/read-covers.json", { signal: AbortSignal.timeout(4e3) }).then((r) => r.ok ? r.json() : null).then((j) => {
+    if (j?.version === 1 && j.enabled === true) for (const [k, v] of Object.entries(j.covers || {})) referenceCovers.set(k, v);
+  }).catch(() => {
+  });
+  var coverPermissionsReady = Promise.all(["/read-cover-permissions.json", "/api/read/cover-admin"].map((url) => fetch(url, { credentials: "same-origin", signal: AbortSignal.timeout(4e3) }).then((r) => r.ok ? r.json() : null).catch(() => null))).then((results) => ({ version: 1, covers: results.flatMap((j) => j?.version === 1 && Array.isArray(j.covers) ? j.covers : []) })).then((j) => {
+    if (j?.version !== 1 || !Array.isArray(j.covers)) return;
+    for (const x of j.covers.slice(0, 5e3)) {
+      if (!x || typeof x.workId !== "string" || !x.authorizer || !x.permissionReference || !x.attribution || x.scope !== "commercial-cover-display" || !/^\d{4}-\d{2}-\d{2}$/.test(x.grantedOn || "") || x.grantedOn > (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)) continue;
+      if (x.expiresOn && (!/^\d{4}-\d{2}-\d{2}$/.test(x.expiresOn) || x.expiresOn < (/* @__PURE__ */ new Date()).toISOString().slice(0, 10))) continue;
+      try {
+        const u = new URL(x.coverUrl);
+        if (u.protocol !== "https:" || u.username || u.password) continue;
+        authorizedCovers.set(x.workId, { ...x, coverUrl: u.href });
+      } catch {
+      }
+    }
+  }).catch(() => {
+  });
+  function cover(w) {
     const c = el2("div", "cover2");
     const [c1, c2] = pal(w.id);
     c.style.setProperty("--c1", c1);
@@ -3714,43 +3744,105 @@ function cover(w) {
     const fb = el2("div", "fallback");
     fb.append(el2("span", null, KIND_LABEL[w.kind] || ""), el2("strong", null, w.title), el2("span", null, w.creators[0]?.name || ""));
     c.append(fb);
-      fb.style.background='linear-gradient(145deg,var(--c1),var(--c2))'; fb.style.padding='12% 9%'; fb.style.boxSizing='border-box'; fb.style.overflow='hidden'; fb.style.textAlign='center'; fb.style.border='1px solid rgba(255,255,255,.22)'; fb.style.borderRadius='inherit'; fb.append(el2('span',null,'SCHOLI · ORIGINAL TITLE CARD')); c.setAttribute('aria-label','Cover or original title card for '+w.title);
+    fb.style.background = "linear-gradient(145deg,var(--c1),var(--c2))";
+    fb.style.padding = "12% 9%";
+    fb.style.boxSizing = "border-box";
+    fb.style.overflow = "hidden";
+    fb.style.textAlign = "center";
+    fb.style.border = "1px solid rgba(255,255,255,.22)";
+    fb.style.borderRadius = "inherit";
+    fb.append(el2("span", null, "SCHOLI \xB7 ORIGINAL TITLE CARD"));
+    c.setAttribute("aria-label", "Cover or original title card for " + w.title);
     const candidates = [];
-  const add = raw => { try { const u = new URL(raw); if (u.protocol !== 'https:' || u.username || u.password) return; if (u.hostname === 'covers.openlibrary.org') u.searchParams.set('default','false'); if (!candidates.includes(u.href)) candidates.push(u.href); } catch {} };
-  const permission = authorizedCovers.get(w.id);
-  if(permission) add(permission.coverUrl);
-  add(w.coverUrl);
-  // Only reuse artwork from records sharing a verified catalogue identifier.
-  const schemes = ['isbn','mangadex','mal','anilist','openlibrary','gutenberg'];
-  const ids = (record, scheme) => {
-    const values = [...(record.identifiers?.[scheme] || [])];
-    if (record.source === scheme && record.sourceId) values.push(record.sourceId);
-    return values.map(String).filter(Boolean);
-  };
-  const matched = [...reg.values()].filter(other => other.id !== w.id && other.kind === w.kind && other.coverUrl &&
-    (!prefs().school || other.rating === 'general') &&
-    schemes.some(scheme => ids(w,scheme).some(id => ids(other,scheme).includes(id))));
-  for (const other of matched.slice(0,5)) add(other.coverUrl);
-
-  if (w.source === 'mangadex' && w.coverUrl) add(w.coverUrl.replace(/\.512\.jpg$/, '.256.jpg'));
-  if (w.source === 'gutenberg' && /^\d+$/.test(String(w.sourceId))) add('https://www.gutenberg.org/cache/epub/'+w.sourceId+'/pg'+w.sourceId+'.cover.medium.jpg');
-  const isbn = (w.identifiers?.isbn || []).find(x => /^(?:\d{13}|\d{9}[\dX])$/.test(x));
-  if (isbn) add('https://covers.openlibrary.org/b/isbn/'+isbn+'-M.jpg?default=false');
-  const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = 'Cover of '+w.title; i.referrerPolicy = 'no-referrer';
-  let n = 0;
-  const next = () => { while(n<candidates.length){const url=candidates[n++];if((failedCoverUrls.get(url)||0)>Date.now())continue;i.src=url;return;}i.remove();c.dataset.cover='unavailable'; };
-  i.onload = () => { if (i.naturalWidth < 120 || i.naturalHeight < 160) { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);return next(); } c.dataset.cover = 'loaded'; fb.hidden = true;
-    const approved=authorizedCovers.get(w.id); if(!approved || i.src!==approved.coverUrl)rememberCover(w.id,i.src); if(approved && i.src===approved.coverUrl){c.title=approved.attribution+' — permission recorded';i.alt='Cover of '+w.title+' — '+approved.attribution;}else{c.title='Catalogue cover; display rights not independently verified';} };
-  i.onerror = () => { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);next(); };
-  coverPermissionsReady.then(()=>{
-    const approved=authorizedCovers.get(w.id);
-    if(['manga','manhwa','manhua','webcomic','light-novel'].includes(w.kind)){candidates.splice(0,candidates.length);if(approved)add(approved.coverUrl);}
-
-    const cached=coverCache[w.id];if(cached&&Date.now()-cached.at<coverCacheTTL){const pos=candidates.indexOf(cached.url);if(pos>0){candidates.splice(pos,1);candidates.unshift(cached.url);}}
-    if(approved){const idx=candidates.indexOf(approved.coverUrl);if(idx>=0)candidates.splice(idx,1);candidates.unshift(approved.coverUrl);}
-    if(candidates.length){c.prepend(i);next();}else c.dataset.cover='unavailable';
-  });
-return c;
+    const add = (raw) => {
+      try {
+        const u = new URL(raw);
+        if (u.protocol !== "https:" || u.username || u.password) return;
+        if (u.hostname === "covers.openlibrary.org") u.searchParams.set("default", "false");
+        if (!candidates.includes(u.href)) candidates.push(u.href);
+      } catch {
+      }
+    };
+    const permission = authorizedCovers.get(w.id);
+    if (permission) add(permission.coverUrl);
+    add(w.coverUrl);
+    const schemes = ["isbn", "mangadex", "mal", "anilist", "openlibrary", "gutenberg"];
+    const ids = (record, scheme) => {
+      const values = [...record.identifiers?.[scheme] || []];
+      if (record.source === scheme && record.sourceId) values.push(record.sourceId);
+      return values.map(String).filter(Boolean);
+    };
+    const matched = [...reg.values()].filter((other) => other.id !== w.id && other.kind === w.kind && other.coverUrl && (!prefs().school || other.rating === "general") && schemes.some((scheme) => ids(w, scheme).some((id) => ids(other, scheme).includes(id))));
+    for (const other of matched.slice(0, 5)) add(other.coverUrl);
+    if (w.source === "mangadex" && w.coverUrl) add(w.coverUrl.replace(/\.512\.jpg$/, ".256.jpg"));
+    if (w.source === "gutenberg" && /^\d+$/.test(String(w.sourceId))) add("https://www.gutenberg.org/cache/epub/" + w.sourceId + "/pg" + w.sourceId + ".cover.medium.jpg");
+    const isbn = (w.identifiers?.isbn || []).find((x) => /^(?:\d{13}|\d{9}[\dX])$/.test(x));
+    if (isbn) add("https://covers.openlibrary.org/b/isbn/" + isbn + "-M.jpg?default=false");
+    const i = new Image();
+    i.loading = "lazy";
+    i.decoding = "async";
+    i.alt = "Cover of " + w.title;
+    i.referrerPolicy = "no-referrer";
+    let n = 0;
+    const next = () => {
+      while (n < candidates.length) {
+        const url = candidates[n++];
+        if ((failedCoverUrls.get(url) || 0) > Date.now()) continue;
+        i.src = url;
+        return;
+      }
+      i.remove();
+      c.dataset.cover = "unavailable";
+    };
+    i.onload = () => {
+      if (i.naturalWidth < 120 || i.naturalHeight < 160) {
+        if (failedCoverUrls.size >= 500) failedCoverUrls.clear();
+        failedCoverUrls.set(i.src, Date.now() + 6e4);
+        return next();
+      }
+      c.dataset.cover = "loaded";
+      fb.hidden = true;
+      const approved = authorizedCovers.get(w.id);
+      if (!approved || i.src !== approved.coverUrl) rememberCover(w.id, i.src);
+      if (approved && i.src === approved.coverUrl) {
+        c.title = approved.attribution + " \u2014 permission recorded";
+        i.alt = "Cover of " + w.title + " \u2014 " + approved.attribution;
+      } else {
+        c.title = referenceCovers.get(w.id)?.url === i.src ? "Reference thumbnail from " + referenceCovers.get(w.id).source : "Catalogue cover; display rights not independently verified";
+      }
+    };
+    i.onerror = () => {
+      if (failedCoverUrls.size >= 500) failedCoverUrls.clear();
+      failedCoverUrls.set(i.src, Date.now() + 6e4);
+      next();
+    };
+    Promise.all([coverPermissionsReady, referenceCoversReady]).then(() => {
+      const approved = authorizedCovers.get(w.id);
+      if (["manga", "manhwa", "manhua", "webcomic", "light-novel"].includes(w.kind)) {
+        candidates.splice(0, candidates.length);
+        if (approved) add(approved.coverUrl);
+      }
+      const reference = referenceCovers.get(w.id);
+      if (reference) add(reference.url);
+      const cached = coverCache[w.id];
+      if (cached && Date.now() - cached.at < coverCacheTTL) {
+        const pos = candidates.indexOf(cached.url);
+        if (pos > 0) {
+          candidates.splice(pos, 1);
+          candidates.unshift(cached.url);
+        }
+      }
+      if (approved) {
+        const idx = candidates.indexOf(approved.coverUrl);
+        if (idx >= 0) candidates.splice(idx, 1);
+        candidates.unshift(approved.coverUrl);
+      }
+      if (candidates.length) {
+        c.prepend(i);
+        next();
+      } else c.dataset.cover = "unavailable";
+    });
+    return c;
   }
   function card(w) {
     remember(w);
@@ -3841,33 +3933,46 @@ return c;
     const u = new URL(CFG.api + "/catalog", location.href);
     u.searchParams.set("source", source);
     for (const [k, v] of Object.entries({ q: o.q, kind: o.kind, page: o.page, schoolMode: o.schoolMode })) if (v != null && v !== "") u.searchParams.set(k, v);
-    const r = await fetch(u);
+    const tok = unlockGet();
+    const r = await fetch(u, tok ? { headers: { "x-scholi-school-unlock": tok } } : void 0);
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
     return (j.works || []).map(normalizeWork).filter(Boolean);
   }
-  const readProviderCooldown = new Map();
-const readPending = new Map();
-async function live(sources,o,key){
- await catalogReady;
- const school=prefs().school, k=key&&key+'|'+school;
- const q=String(o.q||'').normalize('NFKC').toLowerCase().trim();
- const modern=['manga','manhwa','manhua','webcomic','light-novel'];
- const local=STATIC.filter(w=>(!o.kind||w.kind===o.kind)&&(sources.includes(w.source)||(['wikidata','publisher-directory'].includes(w.source)&&modern.includes(w.kind)))&&(!q||[w.title,...w.creators.map(c=>c.name)].join(' ').normalize('NFKC').toLowerCase().includes(q))&&(!school||w.rating==='general'));
- const merge=ws=>[...new Map([...local,...ws].filter(w=>!school||w.rating==='general').map(w=>[w.id,w])).values()].slice(0,Math.min(100,Math.max(24,Number(o.limit)||24)));
- const cached=k&&cacheGet(k);if(cached)return {works:merge(cached.filter(w=>!['mangadex','mal','anilist'].includes(w.source))),errors:{},cached:true};
- // Commercial catalogue uses independently acquired metadata; restricted providers require separate permission.
- const active=sources.filter(s=>!['mangadex','mal','anilist'].includes(s)&&(readProviderCooldown.get(s)||0)<=Date.now());
- if(!active.length)return {works:merge([]),errors:{},offline:true};
- const pendingKey=JSON.stringify([active,o,school]);
- if(readPending.has(pendingKey))return readPending.get(pendingKey);
- const task=(async()=>{let r;try{r=await searchAll(active,{...o,schoolMode:school},{fallback:serverCatalog,signal:AbortSignal.timeout(8000)});}catch{r={works:[],errors:Object.fromEntries(active.map(s=>[s,'Temporarily unavailable']))};}
- for(const s of Object.keys(r.errors||{}))readProviderCooldown.set(s,Date.now()+120000);
- if(k&&r.works.length)cacheSet(k,r.works);
- return {...r,works:merge(r.works),offline:!r.works.length&&local.length>0};
- })();readPending.set(pendingKey,task);try{return await task;}finally{readPending.delete(pendingKey);}
-}
-var errText = (e) => Object.entries(e).map(([s, m]) => `${SOURCES[s]?.label || s}: ${m}`).join(" \xB7 ");
+  var readProviderCooldown = /* @__PURE__ */ new Map();
+  var readPending = /* @__PURE__ */ new Map();
+  async function live(sources, o, key) {
+    await catalogReady;
+    const school = prefs().school, k = key && key + "|" + school;
+    const q2 = String(o.q || "").normalize("NFKC").toLowerCase().trim();
+    const modern = ["manga", "manhwa", "manhua", "webcomic", "light-novel"];
+    const local = STATIC.filter((w) => (!o.kind || w.kind === o.kind) && (sources.includes(w.source) || ["wikidata", "publisher-directory"].includes(w.source) && modern.includes(w.kind)) && (!q2 || [w.title, ...w.creators.map((c) => c.name)].join(" ").normalize("NFKC").toLowerCase().includes(q2)) && (!school || w.rating === "general"));
+    const merge = (ws) => [...new Map([...local, ...ws].filter((w) => !school || w.rating === "general").map((w) => [w.id, w])).values()].slice(0, Math.min(100, Math.max(24, Number(o.limit) || 24)));
+    const cached = k && cacheGet(k);
+    if (cached) return { works: merge(cached.filter((w) => !["mangadex", "mal", "anilist"].includes(w.source))), errors: {}, cached: true };
+    const active = sources.filter((s) => !["mangadex", "mal", "anilist"].includes(s) && (readProviderCooldown.get(s) || 0) <= Date.now());
+    if (!active.length) return { works: merge([]), errors: {}, offline: true };
+    const pendingKey = JSON.stringify([active, o, school]);
+    if (readPending.has(pendingKey)) return readPending.get(pendingKey);
+    const task = (async () => {
+      let r;
+      try {
+        r = await searchAll(active, { ...o, schoolMode: school }, { fallback: serverCatalog, signal: AbortSignal.timeout(8e3) });
+      } catch {
+        r = { works: [], errors: Object.fromEntries(active.map((s) => [s, "Temporarily unavailable"])) };
+      }
+      for (const s of Object.keys(r.errors || {})) readProviderCooldown.set(s, Date.now() + 12e4);
+      if (k && r.works.length) cacheSet(k, r.works);
+      return { ...r, works: merge(r.works), offline: !r.works.length && local.length > 0 };
+    })();
+    readPending.set(pendingKey, task);
+    try {
+      return await task;
+    } finally {
+      readPending.delete(pendingKey);
+    }
+  }
+  var errText = (e) => Object.entries(e).map(([s, m]) => `${SOURCES[s]?.label || s}: ${m}`).join(" \xB7 ");
   var view = $2("#view");
   var routeToken = 0;
   var CATS = [
@@ -3886,23 +3991,33 @@ var errText = (e) => Object.entries(e).map(([s, m]) => `${SOURCES[s]?.label || s
   ];
   var inCat = (slug) => [...reg.values()].filter((w) => w.categories.includes(slug));
   function featuredRead(w) {
-  const panel = el2('section','featured-read');
-  panel.setAttribute('aria-label','Featured reading');
-  const info = el2('div');
-  info.append(el2('span','eyebrow','Featured reading'),el2('h2',null,w.title),el2('p','sub',w.creators.map(x=>x.name).join(', ')),el2('p',null,(w.description || 'Discover this title and explore its catalogue record.').slice(0,240)));
-  const actions = el2('div','actions');
-  const detail = el2('button','btn','Explore title'); detail.type='button'; detail.onclick=()=>showDetail(w.id); actions.append(detail);
-  if(w.access==='read-here'){const read=el2('button','btn ghost','Read now');read.type='button';read.onclick=()=>openWork(w);actions.append(read);}
-  info.append(actions); panel.append(cover(w),info); return panel;
-}
-function renderHome() {
+    const panel = el2("section", "featured-read");
+    panel.setAttribute("aria-label", "Featured reading");
+    const info = el2("div");
+    info.append(el2("span", "eyebrow", "Featured reading"), el2("h2", null, w.title), el2("p", "sub", w.creators.map((x) => x.name).join(", ")), el2("p", null, (w.description || "Discover this title and explore its catalogue record.").slice(0, 240)));
+    const actions = el2("div", "actions");
+    const detail = el2("button", "btn", "Explore title");
+    detail.type = "button";
+    detail.onclick = () => showDetail(w.id);
+    actions.append(detail);
+    if (w.access === "read-here") {
+      const read = el2("button", "btn ghost", "Read now");
+      read.type = "button";
+      read.onclick = () => openWork(w);
+      actions.append(read);
+    }
+    info.append(actions);
+    panel.append(cover(w), info);
+    return panel;
+  }
+  function renderHome() {
     const f = document.createDocumentFragment(), hero = el2("section", "hero2"), pf = prefs();
     hero.append(Object.assign(el2("span", "eyebrow"), { textContent: "SCHOLI Nexus" }), el2("h1", null, "SCHOLI READ"), el2("p", "lede", "Discover. Read. Translate. Explore."));
     const form = el2("form", "search");
     form.setAttribute("role", "search");
     const inp = el2("input");
     inp.type = "search";
-    inp.placeholder = "Search novels, manga, manhwa, webcomics, Filipiniana\u2026";
+    inp.placeholder = matchMedia("(max-width:640px)").matches ? "Search titles, authors\u2026" : "Search novels, manga, manhwa, webcomics, Filipiniana...";
     inp.setAttribute("aria-label", "Search the catalogue");
     inp.maxLength = 120;
     const go = el2("button", "btn", "Search");
@@ -3915,8 +4030,8 @@ function renderHome() {
     hero.append(form);
     if (pf.school) hero.append(notice("School mode is on: only titles rated suitable for all ages are listed. Open Settings to change this."));
     f.append(hero);
-  const featured = [...reg.values()].filter(w => w.coverUrl && (!pf.school || w.rating === 'general') && w.id !== DEMO_WORK.id);
-  if(featured.length) f.append(featuredRead(featured[0]));
+    const featured = [...reg.values()].filter((w) => w.coverUrl && (!pf.school || w.rating === "general") && w.id !== DEMO_WORK.id);
+    if (featured.length) f.append(featuredRead(featured[0]));
     const t = el2("div", "tiles");
     CATS.forEach(([slug, label, glyph], i) => {
       const a = el2("a", "tile");
@@ -3925,11 +4040,11 @@ function renderHome() {
       a.style.setProperty("--c1", c1);
       a.style.setProperty("--c2", c2);
       const n = inCat(slug).length;
-      a.append(el2("span", "glyph", glyph), el2("b", null, label), el2("small", null, n ? n + ' catalogue records' : "Browse the live catalogue"));
+      a.append(el2("span", "glyph", glyph), el2("b", null, label), el2("small", null, n ? n + " catalogue records" : "Browse the live catalogue"));
       t.append(a);
     });
     f.append(section("Explore your next story", null, t));
-    const prog = store.allProgress().map((p) => reg.get(p.id)).filter(w=>w&&(!prefs().school||w.rating==='general')).slice(0, 12);
+    const prog = store.allProgress().map((p) => reg.get(p.id)).filter((w) => w && (!prefs().school || w.rating === "general")).slice(0, 12);
     if (prog.length) f.append(section("Continue reading", "Pick up exactly where you left off.", rail(prog)));
     f.append(section("Read free here", "Public-domain and open-licence works you can open right now.", rail([DEMO_WORK, ...SEED_WORKS.slice(0, 14)])));
     const liveRails = [["manga", "Popular manga"], ["manhwa", "Popular manhwa"], ["manhua", "Popular manhua"]];
@@ -3942,13 +4057,16 @@ function renderHome() {
     view.append(f);
   }
   async function loadRail(holder, kind) {
-  await catalogReady;
-  const localTitles=STATIC.filter(w=>w.kind===kind&&(!prefs().school||w.rating==='general')).slice(0,14);
-  if(localTitles.length){holder.textContent='';holder.append(rail(localTitles));return;}
-
+    await catalogReady;
+    const localTitles = STATIC.filter((w) => w.kind === kind && (!prefs().school || w.rating === "general")).slice(0, 14);
+    if (localTitles.length) {
+      holder.textContent = "";
+      holder.append(rail(localTitles));
+      return;
+    }
     const my = routeToken;
     try {
-      const r = await live(['anilist','mangadex','mal'], { kind, limit: 12 }, "rail-" + kind);
+      const r = await live(["anilist", "mangadex", "mal"], { kind, limit: 12 }, "rail-" + kind);
       if (my !== routeToken) return;
       holder.textContent = "";
       if (r.works.length) holder.append(rail(r.works.slice(0, 14)));
@@ -4202,31 +4320,94 @@ function renderHome() {
     view.append(d);
   }
   var dlg = $2("#dlg");
-  const volumeDirectory=fetch('/read-volume-links.json',{signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():null).catch(()=>null);
-function volumePanel(w){
- const box=el2('div');box.append(el2('h3',null,'Volumes, editions and chapters'));
- const totals=[w.volumes? w.volumes+' volumes':null,w.chapters?w.chapters+' chapters':null].filter(Boolean);
- if(totals.length)box.append(el2('p','sub',totals.join(' · ')+' (catalogue reported)'));
- volumeDirectory.then(j=>{
- const entries=j?.works?.[w.id];const links=Array.isArray(entries)?entries:[];const seen=new Set();
- for(const [kind,label] of [['volume','Volumes and editions'],['chapter','Chapters and episodes']]){
- const section=el2('div');let count=0;
- for(const x of links.slice(0,300)){if((x.kind==='chapter'?'chapter':'volume')!==kind)continue;try{const u=new URL(x.url);if(u.protocol!=='https:'||u.username||u.password||!x.label||!x.verifiedOn||seen.has(u.href))continue;seen.add(u.href);const a=el2('a','btn ghost',String(x.label)+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';const item=el2('div');item.style.cssText='display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.35rem 0';item.append(a);
- const key='scholi:read:unit-progress:v1:'+encodeURIComponent(w.id);const unit=u.href;
- const load=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{return {};}};
- const update=(field)=>{try{const state=load();const old=state[unit]||{};state[unit]={...old,label:String(x.label),kind, [field]:field==='lastOpened'?Date.now():!old[field]};localStorage.setItem(key,JSON.stringify(state));refresh();}catch{status.textContent='Progress could not be saved on this device.';}};
- const bookmark=el2('button','btn ghost');bookmark.type='button';const done=el2('button','btn ghost');done.type='button';const status=el2('span','sub');
- const refresh=()=>{const v=load()[unit]||{};bookmark.textContent=v.bookmarked?'Bookmarked ✓':'Bookmark';done.textContent=v.completed?'Completed ✓':'Mark complete';bookmark.setAttribute('aria-pressed',String(!!v.bookmarked));done.setAttribute('aria-pressed',String(!!v.completed));status.textContent=v.lastOpened?'Last opened '+new Date(v.lastOpened).toLocaleDateString():'';};
- bookmark.onclick=()=>update('bookmarked');done.onclick=()=>update('completed');a.addEventListener('click',()=>update('lastOpened'));refresh();item.append(bookmark,done,status);section.append(item);count++;}catch{}}
- if(count){box.append(el2('h4',null,label),section);}
- }
- if(!seen.size)box.append(el2('p','sub','Individual publisher links have not yet been verified.'));
- const off=w.links.find(l=>l.kind==='official');if(off){const a=el2('a','btn ghost','Browse on official publisher site ↗');a.href=off.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}
- });return box;
-}
-function showDetail(id) {
+  var volumeDirectory = fetch("/read-volume-links.json", { signal: AbortSignal.timeout(4e3) }).then((r) => r.ok ? r.json() : null).catch(() => null);
+  function volumePanel(w) {
+    const box = el2("div");
+    box.append(el2("h3", null, "Volumes, editions and chapters"));
+    const totals = [w.volumes ? w.volumes + " volumes" : null, w.chapters ? w.chapters + " chapters" : null].filter(Boolean);
+    if (totals.length) box.append(el2("p", "sub", totals.join(" \xB7 ") + " (catalogue reported)"));
+    volumeDirectory.then((j) => {
+      const entries = j?.works?.[w.id];
+      const links = Array.isArray(entries) ? entries : [];
+      const seen = /* @__PURE__ */ new Set();
+      for (const [kind, label] of [["volume", "Volumes and editions"], ["chapter", "Chapters and episodes"]]) {
+        const section2 = el2("div");
+        let count = 0;
+        for (const x of links.slice(0, 300)) {
+          if ((x.kind === "chapter" ? "chapter" : "volume") !== kind) continue;
+          try {
+            const u = new URL(x.url);
+            if (u.protocol !== "https:" || u.username || u.password || !x.label || !x.verifiedOn || seen.has(u.href)) continue;
+            seen.add(u.href);
+            const a = el2("a", "btn ghost", String(x.label) + " \u2197");
+            a.href = u.href;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            const item = el2("div");
+            item.style.cssText = "display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.35rem 0";
+            item.append(a);
+            const key = "scholi:read:unit-progress:v1:" + encodeURIComponent(w.id);
+            const unit = u.href;
+            const load = () => {
+              try {
+                return JSON.parse(localStorage.getItem(key) || "{}") || {};
+              } catch {
+                return {};
+              }
+            };
+            const update = (field) => {
+              try {
+                const state = load();
+                const old = state[unit] || {};
+                state[unit] = { ...old, label: String(x.label), kind, [field]: field === "lastOpened" ? Date.now() : !old[field] };
+                localStorage.setItem(key, JSON.stringify(state));
+                refresh();
+              } catch {
+                status.textContent = "Progress could not be saved on this device.";
+              }
+            };
+            const bookmark = el2("button", "btn ghost");
+            bookmark.type = "button";
+            const done = el2("button", "btn ghost");
+            done.type = "button";
+            const status = el2("span", "sub");
+            const refresh = () => {
+              const v = load()[unit] || {};
+              bookmark.textContent = v.bookmarked ? "Bookmarked \u2713" : "Bookmark";
+              done.textContent = v.completed ? "Completed \u2713" : "Mark complete";
+              bookmark.setAttribute("aria-pressed", String(!!v.bookmarked));
+              done.setAttribute("aria-pressed", String(!!v.completed));
+              status.textContent = v.lastOpened ? "Last opened " + new Date(v.lastOpened).toLocaleDateString() : "";
+            };
+            bookmark.onclick = () => update("bookmarked");
+            done.onclick = () => update("completed");
+            a.addEventListener("click", () => update("lastOpened"));
+            refresh();
+            item.append(bookmark, done, status);
+            section2.append(item);
+            count++;
+          } catch {
+          }
+        }
+        if (count) {
+          box.append(el2("h4", null, label), section2);
+        }
+      }
+      if (!seen.size) box.append(el2("p", "sub", "Individual publisher links have not yet been verified."));
+      const off = w.links.find((l) => l.kind === "official");
+      if (off) {
+        const a = el2("a", "btn ghost", "Browse on official publisher site \u2197");
+        a.href = off.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        box.append(a);
+      }
+    });
+    return box;
+  }
+  function showDetail(id) {
     const w = reg.get(id);
-    if (!w || (prefs().school && w.rating !== 'general')) return;
+    if (!w || prefs().school && w.rating !== "general") return;
     const b = $2("#dlgBody");
     b.textContent = "";
     const wrap2 = el2("div", "detail");
@@ -4262,7 +4443,8 @@ function showDetail(id) {
     F("Subjects", w.subjects.slice(0, 6));
     F("Tags", w.tags.slice(0, 10));
     F("Source", w.source + (w.harvestedAt ? " \xB7 " + w.harvestedAt.slice(0, 10) : ""));
-    right.append(dl); right.append(volumePanel(w));
+    right.append(dl);
+    right.append(volumePanel(w));
     const ac = el2("div", "actions");
     if (w.access === "read-here") {
       const r = el2("button", "btn", store.progress(w.id) ? "Continue reading" : "Read now");
@@ -4569,6 +4751,68 @@ function showDetail(id) {
       if (!dlg.open) dlg.showModal();
     }
   }
+  var acctToken = () => {
+    try {
+      return sessionStorage.getItem("scholi-read:account-token") || "";
+    } catch {
+      return "";
+    }
+  };
+  var acctPost = async (path, body) => {
+    const r = await fetch(CFG.api + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Request failed");
+    return j;
+  };
+  async function acctSignIn() {
+    const email = (prompt("Email address for your SCHOLI READ account (a sign-in code will be sent):") || "").trim();
+    if (!email) return;
+    try {
+      await acctPost("/account/start", { email });
+      const code = (prompt("Enter the code we emailed to " + email + ":") || "").trim();
+      if (!code) return;
+      const j = await acctPost("/account/verify", { email, code });
+      try {
+        sessionStorage.setItem("scholi-read:account-token", j.token);
+      } catch {
+      }
+      toast("Signed in");
+      await acctSync();
+      showSettings();
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+  function acctSignOut() {
+    try {
+      sessionStorage.removeItem("scholi-read:account-token");
+    } catch {
+    }
+    toast("Signed out");
+    showSettings();
+  }
+  async function acctSync() {
+    const t = acctToken();
+    if (!t) return;
+    const h = { authorization: "Bearer " + t };
+    try {
+      const r = await fetch(CFG.api + "/sync", { headers: h });
+      if (r.status === 401) {
+        acctSignOut();
+        return;
+      }
+      if (!r.ok) throw new Error("Sync unavailable");
+      const { state } = await r.json();
+      if (state) store.import(JSON.stringify({ app: "scholi-read", v: 1, ...state }));
+      const { progress, bookmarks, shelf, track } = JSON.parse(store.export());
+      const w = await fetch(CFG.api + "/sync", { method: "PUT", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ state: { progress, bookmarks, shelf, track } }) });
+      if (!w.ok) throw new Error("Upload failed");
+      toast("Synced");
+      route();
+    } catch (e) {
+      toast(e.message || "Sync failed");
+    }
+  }
   var setDlg = $2("#setdlg");
   function showSettings() {
     const b = $2("#setBody"), p = prefs();
@@ -4583,7 +4827,10 @@ function showDetail(id) {
       const c = el2("input");
       c.type = "checkbox";
       c.checked = v;
-      c.onchange = () => fn(c.checked);
+      c.onchange = async () => {
+        const want = c.checked;
+        if (await fn(want) === false) c.checked = !want;
+      };
       return c;
     };
     const sel = (opts, cur, fn) => {
@@ -4602,6 +4849,22 @@ function showDetail(id) {
     b.append(row("Auto-translate when the page language differs", cbx(p.autoTranslate, (v) => store.setPrefs({ autoTranslate: v }))));
     b.append(row("Default theme", sel([["auto", "Auto (device + time of day)"], ["light", "Light"], ["sepia", "Sepia"], ["dim", "Dim"], ["night", "Night"]], p.theme, (v) => store.setPrefs({ theme: v }))));
     b.append(row("Translation order", sel([["chrome,server,mymemory", "On-device \u2192 library server \u2192 public"], ["server,chrome,mymemory", "Library server first"], ["chrome,server", "No public fallback (most private)"]], p.order.join(","), (v) => store.setPrefs({ order: v.split(",") }))));
+    {
+      const a = el2("div", "actions");
+      a.append(el2("strong", null, "Account sync: "));
+      if (acctToken()) {
+        const n = el2("button", "btn sm", "Sync now");
+        n.onclick = acctSync;
+        const o = el2("button", "btn ghost sm", "Sign out");
+        o.onclick = acctSignOut;
+        a.append(n, o);
+      } else {
+        const i = el2("button", "btn sm", "Sign in with email");
+        i.onclick = acctSignIn;
+        a.append(i);
+      }
+      b.append(a, el2("p", "sub", "Syncs progress, bookmarks, shelf and tracker across devices. School mode and display settings stay on each device."));
+    }
     const bar = el2("div", "actions");
     const clr = el2("button", "btn ghost sm", "Clear catalogue cache");
     clr.onclick = () => {
@@ -4618,13 +4881,48 @@ function showDetail(id) {
   setDlg.addEventListener("click", (e) => {
     if (e.target === setDlg) setDlg.close();
   });
-  function setSchool(on) {
-    if (!on && !confirm("Turn off School mode? Titles rated teen, mature or unrated may then appear. A librarian should decide this.")) return false;
-    store.setPrefs({ school: on });
+  var unlockGet = () => {
+    try {
+      const t = sessionStorage.getItem("scholi-read:school-unlock");
+      return t && Number(t.split(".")[0]) > Date.now() ? t : "";
+    } catch {
+      return "";
+    }
+  };
+  async function setSchool(on) {
+    if (on) {
+      try {
+        sessionStorage.removeItem("scholi-read:school-unlock");
+      } catch {
+      }
+      store.setPrefs({ school: true });
+      syncSchool();
+      route();
+      return true;
+    }
+    const pin = prompt("Librarian PIN required to turn School mode off. Titles rated teen, mature or unrated may then appear.");
+    if (!pin) return false;
+    try {
+      const r = await fetch(CFG.api + "/school-unlock", { method: "POST", headers: { "x-admin-pin": pin } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.token) {
+        toast(r.status === 429 ? "Too many wrong PINs. Try again later." : "PIN not accepted. School mode stays on.");
+        return false;
+      }
+      try {
+        sessionStorage.setItem("scholi-read:school-unlock", j.token);
+      } catch {
+      }
+    } catch {
+      toast("Could not verify the PIN. School mode stays on.");
+      return false;
+    }
+    store.setPrefs({ school: false });
     syncSchool();
     route();
     return true;
   }
+  if (!prefs().school && !unlockGet()) store.setPrefs({ school: true });
   function syncSchool() {
     const b = $2("#schoolBtn"), on = prefs().school;
     b.setAttribute("aria-pressed", String(on));

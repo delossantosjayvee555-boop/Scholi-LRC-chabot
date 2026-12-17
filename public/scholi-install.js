@@ -37,7 +37,7 @@
       '#scholi-install button{min-height:44px;padding:0 18px;border-radius:999px;font:700 14px system-ui,sans-serif;cursor:pointer;border:1px solid #ffd966;background:transparent;color:#fff}'+
       '#scholi-install button.go{background:#f2b705;color:#081d42}'+
       '@media print{#scholi-install{display:none}}</style>'+
-      '<img src="/icons/icon-192.png" alt=""><div><strong id="scholi-install-title">Install ScholiNexus</strong><p></p></div><div class="row"><button type="button" class="later">Not now</button></div>';
+      '<img src="/icon-192.png" alt=""><div><strong id="scholi-install-title">Install ScholiNexus</strong><p></p></div><div class="row"><button type="button" class="later">Not now</button></div>';
     box.querySelector('p').textContent=promptEvent?'Add it to your device for one-tap access, in its own window.':steps();
     box.querySelector('.later').addEventListener('click',()=>{snooze();close()});
     if(promptEvent){
