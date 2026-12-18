@@ -39,7 +39,8 @@ export function cleanRecord(r) {
     minAge: Number.isInteger(r.minAge) && r.minAge >= 0 && r.minAge <= 21 ? r.minAge : null,
     ageRating: text(r.ageRating, 40),
     cover: r.coverApproved === true ? safeCover(r.cover) : null,
-    coverCredit: text(r.coverCredit, 80)
+    coverCredit: text(r.coverCredit, 80),
+    pitch: text(r.pitch, 180)
   };
 }
 

@@ -21,7 +21,7 @@
   head.append(titles, chips, browse);
   const live = el('p', 'ss-note'); live.setAttribute('role', 'status');
   const row = el('div', 'ss-row'); row.setAttribute('aria-label', 'Story covers');
-  const note = el('p', 'ss-note', 'Links open the official reading site in a new tab. Your reading place is kept on this device only.');
+  const note = el('p', 'ss-note', 'Links open the official reading site in a new tab. Cover images come from AniList. Your reading place is kept on this device only.');
   root.append(head, row, note, live);
   stage.appendChild(root);
 
@@ -81,6 +81,7 @@
     card.append(el('h3', 'ss-title', rec.title));
     if (by) card.append(el('p', 'ss-by', by));
     if (meta) card.append(el('p', 'ss-meta', meta));
+    if (rec.pitch && opts.noCover) { const why = el('p', 'ss-pitch'); why.title = rec.pitch; why.append(el('b', '', 'Why read it · '), document.createTextNode(rec.pitch)); card.append(why); }
     card.append(bar, read, ctl, go);
 
     const parts = { out, minus, plus, fill, bar, read, saveBtn, go };
@@ -140,6 +141,12 @@
   stage3.addEventListener('pointermove', (e) => { if (still.matches) return; const r = stage3.getBoundingClientRect(); stage3.style.setProperty('--tx', (((e.clientX - r.left) / r.width) - 0.5).toFixed(3)); });
   stage3.addEventListener('pointerleave', () => stage3.style.setProperty('--tx', 0));
   if ('IntersectionObserver' in window) new IntersectionObserver((es) => { seen = es.some((x) => x.isIntersecting); }).observe(root);
+  // while the interactive part of the shelf is on screen, the sitewide floating shortcuts step aside (CSS decides on which screens)
+  if ('IntersectionObserver' in window) {
+    const live = new Set();
+    const io2 = new IntersectionObserver((es) => { for (const e of es) (e.isIntersecting ? live.add(e.target) : live.delete(e.target)); document.body.classList.toggle('ss-in-view', live.size > 0 && !document.body.classList.contains('chatting')); });
+    io2.observe(stage3); io2.observe(panel);
+  }
   function frame(t) {
     requestAnimationFrame(frame);
     if (!seen || document.hidden || !shown.length) return;
@@ -159,6 +166,41 @@
       book.append(cover, shine); ring.append(book);
     });
     at = Math.min(at, Math.max(shown.length - 1, 0)); angle = target = -at * step();
+  }
+
+  // ---------- cover photos (same AniList source as "Browse all stories") ----------
+  const COVER_KEY = 'scholi_stories_covers_v1', COVER_TTL = 14 * 864e5;
+  const norm = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const readCovers = () => { try { const v = JSON.parse(localStorage.getItem(COVER_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
+  const writeCovers = (v) => { try { localStorage.setItem(COVER_KEY, JSON.stringify(v)); } catch { /* optional */ } };
+  const okCover = (u) => typeof u === 'string' && /^https:\/\/[a-z0-9.-]*anilist\.co\//i.test(u);
+  let coversStarted = false;
+  async function loadCovers() {
+    if (coversStarted) return; coversStarted = true;
+    const need = catalog.filter((r) => !r.cover);
+    if (!need.length) return;
+    const cache = readCovers(), now = Date.now(); let changed = false, fresh = false;
+    for (const r of need) { const c = cache[r.id]; if (c && okCover(c.u) && now - c.at < COVER_TTL) { r.cover = c.u; r.coverCredit = 'Cover: AniList'; changed = true; } }
+    if (changed) { buildRing(); place(); drawPanel(); }
+    const todo = need.filter((r) => !r.cover && !(cache[r.id] && now - cache[r.id].at < 864e5 && !cache[r.id].u));
+    if (!todo.length) return;
+    let D; try { D = await import('/scholi-stories-discover-core.mjs'); } catch { return; }
+    const queue = todo.slice(); let stop = false;
+    const worker = async () => {
+      while (queue.length && !stop) {
+        const r = queue.shift();
+        try {
+          const res = await D.searchMedia({ search: r.title, format: r.formats.includes('manhwa') || r.formats.includes('webtoon') ? 'manhwa' : r.formats.includes('manhua') ? 'manhua' : 'manga' });
+          const want = norm(r.title);
+          const hit = res.items.find((i) => norm(i.title) === want) || res.items.find((i) => { const t = norm(i.title); return t && want.length > 3 && (t.startsWith(want) || want.startsWith(t)); });
+          if (hit && okCover(hit.cover)) { r.cover = hit.cover; r.coverCredit = 'Cover: AniList'; cache[r.id] = { u: hit.cover, at: Date.now() }; fresh = true; }
+          else { cache[r.id] = { u: null, at: Date.now() }; fresh = true; }
+        } catch (e) { if (e && e.message === 'rate') stop = true; }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    if (fresh) writeCovers(cache);
+    if (todo.some((r) => r.cover) && !(drag && drag.moved)) { buildRing(); place(); drawPanel(); }
   }
 
   function render() {
@@ -182,6 +224,6 @@
   window.addEventListener('storage', (e) => { if (core && e.key === core.PROGRESS_KEY) { progress = load(); render(); } });
 
   Promise.all([import('/scholi-stories-core.mjs'), fetch('/stories.json', { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('catalog'); return r.json(); })])
-    .then(([mod, data]) => { core = mod; catalog = core.cleanCatalog(data); progress = load(); render(); })
+    .then(([mod, data]) => { core = mod; catalog = core.cleanCatalog(data); progress = load(); render(); loadCovers(); })
     .catch(() => { row.replaceChildren(el('p', 'ss-empty', 'Story recommendations are temporarily unavailable.')); });
 })();

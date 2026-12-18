@@ -465,9 +465,9 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
 .hall-count{font-size:.72rem;letter-spacing:.18em;color:var(--mist);min-width:4rem;text-align:center}
 .hall.still .hall-dust i,.hall.still .hb-shine,.hall.still .hall-beam,.hall.still .hall-floor ellipse{animation-play-state:paused}
 
-.hall-panel{padding:clamp(1rem,2vw,1.5rem);display:flex;flex-direction:column;gap:.7rem;min-width:0;height:clamp(380px,56vh,520px);overflow:hidden}
+.hall-panel{padding:clamp(1rem,2vw,1.5rem);display:flex;flex-direction:column;gap:.7rem;min-width:0;min-height:clamp(380px,56vh,520px);overflow:visible}
 .hall-panel>*{flex:none}
-.hall-panel>.hall-content{flex:1 1 auto;min-height:5rem;overflow:auto;align-content:start;padding-right:.2rem}
+.hall-panel>.hall-content{flex:0 1 auto;min-height:7rem;max-height:min(17rem,42vh);overflow:auto;align-content:start;padding-right:.2rem;overscroll-behavior:contain}
 .hall-panel.swap{animation:hallSwap .5s cubic-bezier(.2,.7,.2,1)}
 .hall-badges{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.35rem}
 .hall-name{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,2.4vw,1.75rem);line-height:1.1;color:var(--gold-hi)}
@@ -500,7 +500,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
 .hall-coll label.btn{cursor:pointer}
 .hall-coll label.btn:focus-within{outline:2px solid var(--gold-hi);outline-offset:3px}
 
-@media(max-width:860px){.hall-body{grid-template-columns:1fr}.hall-panel{height:auto}.hall-panel>.hall-content{max-height:20rem}.hall-stage{min-height:380px}.hs-row{grid-template-columns:5.2rem minmax(0,1fr)}.hs-c{display:none}}
+@media(max-width:860px){.hall-body{grid-template-columns:1fr}.hall-panel{min-height:0}.hall-panel>.hall-content{max-height:20rem}.hall-stage{min-height:380px}.hs-row{grid-template-columns:5.2rem minmax(0,1fr)}.hs-c{display:none}}
 @media(prefers-reduced-motion:reduce){.hall-title .k{animation:none;opacity:1;transform:none}.hall-new,.hb.front .hb-shine,.hall-beam,.hall-dust i,.hall-floor ellipse,.hs-row,.hall-panel.swap,.hall-pulse{animation:none}.hs-row{opacity:1;transform:none}.hall-dust{display:none}.hall-scene{transition:none}}
 
 @keyframes hallLetter{to{opacity:1;transform:none}}
@@ -521,6 +521,15 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
 .hero2.compact .notice{margin-top:.6rem}
 .hero2.compact .eyebrow{display:none}
 .hall{margin-top:.6rem}
+
+/* small phones: keep every control on-screen and tappable */
+@media(max-width:400px){.hall-tabs button{padding:.3rem .6rem}.hall-export .btn,.hall-actions .btn{flex:1 1 auto}.hall-stage{min-height:340px}.hall-nav .ib{width:2.6rem;height:2.6rem}}
+@media(max-height:430px) and (orientation:landscape){.hall-stage{min-height:340px}}
+/* keep the shelf from stretching absurdly on very large screens */
+@media(min-width:1800px){.hall{max-width:1600px;margin-inline:auto}}
+.hall-sync{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap;margin:.2rem auto .6rem;font-size:.85rem;opacity:.85;text-align:center}
+.hall-sync:empty{display:none}
+.hall-sync span{max-width:60ch}
 
 </style>
 </head>
@@ -3766,15 +3775,237 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
   }
   var pick = (list, ids) => Array.isArray(ids) && ids.length ? list.filter((r) => ids.includes(r.work.id)) : list;
 
+  // public/scholi-stories-core.mjs
+  function safeHttps(value) {
+    try {
+      const u = new URL(String(value));
+      return u.protocol === "https:" && !u.username && !u.password ? u.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // public/scholi-stories-discover-core.mjs
+  var ANILIST_URL = "https://graphql.anilist.co";
+  var PAGE_SIZE = 24;
+  var OFFICIAL_HOSTS = {
+    "viz.com": "VIZ",
+    "webtoons.com": "WEBTOON",
+    "mangaplus.shueisha.co.jp": "MANGA Plus",
+    "tappytoon.com": "Tappytoon",
+    "tapas.io": "Tapas",
+    "comikey.com": "Comikey",
+    "lezhin.com": "Lezhin",
+    "kmanga.kodansha.com": "K Manga",
+    "azuki.co": "Azuki",
+    "global.bookwalker.jp": "BOOK\u2606WALKER"
+  };
+  var WEBTOON_HOSTS = /* @__PURE__ */ new Set(["webtoons.com", "tapas.io", "tappytoon.com", "lezhin.com"]);
+  var BLOCKED_GENRES2 = /* @__PURE__ */ new Set(["hentai", "ecchi"]);
+  var COUNTRY = { manga: "JP", manhwa: "KR", manhua: "CN" };
+  var STATUS2 = { FINISHED: "Completed", RELEASING: "Ongoing", NOT_YET_RELEASED: "Not yet released", CANCELLED: "Cancelled", HIATUS: "On hiatus" };
+  var QUERY = `query($page:Int,$perPage:Int,$search:String,$country:CountryCode,$sort:[MediaSort]){Page(page:$page,perPage:$perPage){pageInfo{hasNextPage}media(type:MANGA,format_in:[MANGA,ONE_SHOT],isAdult:false,search:$search,countryOfOrigin:$country,sort:$sort){id title{romaji english}coverImage{large color}chapters status genres description(asHtml:false)siteUrl countryOfOrigin isAdult staff(perPage:6,sort:RELEVANCE){edges{role node{name{full}}}}externalLinks{site url type}}}}`;
+  function buildRequest2({ search = "", format = "manga", page: page2 = 1 } = {}) {
+    const q2 = String(search || "").trim().slice(0, 80);
+    return {
+      query: QUERY,
+      variables: {
+        page: Math.max(1, Math.floor(Number(page2) || 1)),
+        perPage: PAGE_SIZE,
+        search: q2 || null,
+        country: COUNTRY[format] || null,
+        sort: [q2 ? "SEARCH_MATCH" : "POPULARITY_DESC"]
+      }
+    };
+  }
+  var hostKey = (href) => {
+    try {
+      const h = new URL(href).hostname.toLowerCase();
+      return Object.keys(OFFICIAL_HOSTS).find((k) => h === k || h.endsWith("." + k)) || null;
+    } catch {
+      return null;
+    }
+  };
+  function plainText(html, max = 600) {
+    const s = String(html == null ? "" : html).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
+    return s.length > max ? s.slice(0, max - 1).trimEnd() + "\u2026" : s;
+  }
+  function officialLinks(links) {
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const l of Array.isArray(links) ? links : []) {
+      if (!l || l.type !== "STREAMING" && l.type !== "INFO") continue;
+      const url = safeHttps(l.url);
+      const key = url && hostKey(url);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ site: OFFICIAL_HOSTS[key], host: key, url });
+    }
+    return out;
+  }
+  function authorOf(staff) {
+    const edges = staff && Array.isArray(staff.edges) ? staff.edges : [];
+    const names = [];
+    for (const e of edges) {
+      const role = String(e && e.role || "");
+      const name = e && e.node && e.node.name && e.node.name.full;
+      if (name && /story|art/i.test(role) && !names.includes(name)) names.push(String(name).slice(0, 60));
+    }
+    return names.slice(0, 3).join(", ");
+  }
+  function normalizeMedia(m) {
+    if (!m || typeof m !== "object" || m.isAdult === true || !Number.isInteger(m.id) || m.id < 1) return null;
+    const genres = (Array.isArray(m.genres) ? m.genres : []).map(String);
+    if (genres.some((g) => BLOCKED_GENRES2.has(g.toLowerCase()))) return null;
+    const t = m.title || {};
+    const title = String(t.english || t.romaji || "").trim().slice(0, 120);
+    const cover2 = (() => {
+      const u = safeHttps(m.coverImage && m.coverImage.large);
+      return u && /(^|\.)anilist\.co$/.test(new URL(u).hostname) ? u : null;
+    })();
+    if (!title || !cover2) return null;
+    const links = officialLinks(m.externalLinks);
+    const formats = [];
+    if (m.countryOfOrigin === "JP") formats.push("manga");
+    else if (m.countryOfOrigin === "KR") formats.push("manhwa");
+    else if (m.countryOfOrigin === "CN" || m.countryOfOrigin === "TW") formats.push("manhua");
+    if (links.some((l) => WEBTOON_HOSTS.has(l.host))) formats.push("webtoon");
+    if (!formats.length) return null;
+    const site = safeHttps(m.siteUrl);
+    const recordUrl = site && /^https:\/\/anilist\.co\/manga\/\d+/.test(site) ? site : "https://anilist.co/manga/" + m.id;
+    return {
+      id: "anilist-" + m.id,
+      title,
+      author: authorOf(m.staff),
+      formats,
+      platform: links[0] ? links[0].site : "AniList record",
+      url: links[0] ? links[0].url : recordUrl,
+      officialLinks: links,
+      recordUrl,
+      chapters: Number.isInteger(m.chapters) && m.chapters > 0 ? m.chapters : null,
+      status: STATUS2[m.status] || "",
+      genres: genres.slice(0, 5),
+      summary: plainText(m.description),
+      cover: cover2,
+      coverColor: /^#[0-9a-f]{6}$/i.test(String(m.coverImage.color || "")) ? m.coverImage.color : "#1a49a8",
+      chapterUrlTemplate: null
+    };
+  }
+  async function searchMedia(opts, fetchImpl = globalThis.fetch) {
+    let res;
+    try {
+      res = await fetchImpl(ANILIST_URL, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(buildRequest2(opts)) });
+    } catch {
+      throw new Error("network");
+    }
+    if (res.status === 429) throw new Error("rate");
+    if (!res.ok) throw new Error("network");
+    let body;
+    try {
+      body = await res.json();
+    } catch {
+      throw new Error("network");
+    }
+    const page2 = body && body.data && body.data.Page;
+    if (!page2 || !Array.isArray(page2.media)) throw new Error("network");
+    return { items: page2.media.map(normalizeMedia).filter(Boolean), hasNext: !!(page2.pageInfo && page2.pageInfo.hasNextPage) };
+  }
+
+  // lib/read/anilist-stories.mjs
+  var STORIES_CACHE_KEY = "scholi-read:anilist-stories:v1";
+  var STORIES_TTL = 6 * 36e5;
+  var STORY_FORMATS = ["manga", "manhwa", "manhua"];
+  var LANG = { manga: "ja", manhwa: "ko", manhua: "zh" };
+  var STATUS3 = { Completed: "completed", Ongoing: "ongoing", "On hiatus": "hiatus", Cancelled: "cancelled" };
+  function storyToWork(s, now2 = () => (/* @__PURE__ */ new Date()).toISOString()) {
+    if (!s || typeof s.id !== "string" || !/^anilist-\d+$/.test(s.id)) return null;
+    const webtoon = s.formats.includes("webtoon");
+    const kind = webtoon ? "webcomic" : s.formats[0];
+    const official = (s.officialLinks || []).map((l) => ({ label: "Read on " + l.site, url: l.url, kind: "official" }));
+    return normalizeWork({
+      source: "anilist",
+      sourceId: s.id.slice(8),
+      sourceUrl: s.recordUrl,
+      title: s.title,
+      kind,
+      creators: (s.author ? s.author.split(", ") : []).map((name) => ({ name, role: "author" })),
+      language: "en",
+      originalLanguage: LANG[s.formats[0]] || null,
+      description: s.summary,
+      status: STATUS3[s.status] || "unknown",
+      chapters: s.chapters,
+      coverUrl: s.cover,
+      rating: "unrated",
+      access: official.length ? "official-link" : "metadata-only",
+      rights: { status: "copyrighted", statement: "Catalogue record from AniList. Chapters are read on the publisher\u2019s own site; SCHOLI READ does not host them." },
+      tags: [...s.formats, ...s.genres || []],
+      subjects: s.genres || [],
+      identifiers: { anilist: s.id.slice(8) },
+      links: [...official, { label: "AniList record", url: s.recordUrl, kind: "info" }],
+      publisher: s.platform && s.platform !== "AniList record" ? s.platform : "",
+      harvestedAt: now2()
+    });
+  }
+  var readCache = (storage, nowMs) => {
+    try {
+      const v = JSON.parse(storage?.getItem(STORIES_CACHE_KEY));
+      if (v && Array.isArray(v.works) && nowMs - v.at < STORIES_TTL) return v;
+    } catch {
+    }
+    return null;
+  };
+  async function loadStories({ fetchImpl = globalThis.fetch, storage = null, formats = STORY_FORMATS, force = false, nowMs = Date.now() } = {}) {
+    if (!force) {
+      const c = readCache(storage, nowMs);
+      if (c) return { works: c.works.map((w) => normalizeWork({ ...w, source: w.source, sourceId: w.sourceId })).filter(Boolean), failed: [], cached: true, at: c.at };
+    }
+    const results = await Promise.all(formats.map((f) => searchMedia({ format: f, page: 1 }, fetchImpl).then((r) => ({ f, items: r.items }), () => ({ f, items: null }))));
+    const seen = /* @__PURE__ */ new Set(), works = [], failed = [];
+    for (const r of results) {
+      if (!r.items) {
+        failed.push(r.f);
+        continue;
+      }
+      for (const s of r.items) {
+        const w = storyToWork(s);
+        if (w && !seen.has(w.id)) {
+          seen.add(w.id);
+          works.push(w);
+        }
+      }
+    }
+    if (works.length) {
+      try {
+        storage?.setItem(STORIES_CACHE_KEY, JSON.stringify({ at: nowMs, works }));
+      } catch {
+      }
+    } else if (failed.length === formats.length) {
+      const stale = (() => {
+        try {
+          const v = JSON.parse(storage?.getItem(STORIES_CACHE_KEY));
+          return v && Array.isArray(v.works) ? v : null;
+        } catch {
+          return null;
+        }
+      })();
+      if (stale) return { works: stale.works, failed, cached: true, at: stale.at };
+    }
+    return { works, failed, cached: false, at: nowMs };
+  }
+
   // read-studio/src/hall.js
   var MAX_BOOKS = 12;
   var TABS = [["record", "Schema"], ["json", "JSON"], ["sql", "SQL"], ["en", "English"]];
   function createHall(ctx) {
     const { el: el3, reg: reg2, toast: toast2, cover: cover2, openWork: openWork2, showDetail: showDetail2, prefs: prefs2, download: download2, copy: copy2, nexus: nexus2, KIND_LABEL: KIND_LABEL2, ACCESS_LABEL: ACCESS_LABEL2, CATS: CATS2, CATEGORIES: CATEGORIES2 } = ctx;
+    const remember2 = ctx.remember || ((w) => {
+      reg2.set(w.id, w);
+      return w;
+    });
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     const translator = createTranslator({ target: "en", order: prefs2().order });
     const tcache = /* @__PURE__ */ new Map();
-    let filter = "all", items = [], at = 0, angle = 0, tab = "record", held = false, drag = null, dead = false, visible = true, lastAuto = performance.now(), trTimer = 0, raf = 0;
+    let sync = { state: "idle", n: 0, at: 0, failed: [] }, filter = "all", items = [], at = 0, angle = 0, tab = "record", held = false, drag = null, dead = false, visible = true, lastAuto = performance.now(), trTimer = 0, raf = 0;
     const node = el3("section", "hall");
     node.setAttribute("aria-label", "SCHOLI Collection Hall");
     const head = el3("header", "hall-head");
@@ -3787,7 +4018,9 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
       s.setAttribute("aria-hidden", "true");
       h.append(s);
     });
-    head.append(flag, h, el3("p", "sub", "Turn the shelf. Every book is a catalogue record with its own schema, an automatic English translation, and a one-tap save to the SCHOLI Nexus collection."));
+    head.append(flag, h, el3("p", "sub", "Turn the shelf. Every book and story is a catalogue record with its own schema, an automatic English translation, and a one-tap save to the SCHOLI Nexus collection. Stories sync from AniList."));
+    const syncRow = el3("p", "hall-sync");
+    syncRow.setAttribute("role", "status");
     const chips = el3("div", "chips hall-chips");
     chips.setAttribute("role", "group");
     chips.setAttribute("aria-label", "Filter the hall");
@@ -3826,9 +4059,9 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
     body.append(stage, panel);
     const coll = el3("div", "hall-coll glass");
     coll.setAttribute("aria-label", "SCHOLI Nexus collection");
-    node.append(head, chips, body, coll);
+    node.append(head, syncRow, chips, body, coll);
     const pool = () => [...reg2.values()].filter((w) => w && w.title && (!prefs2().school || w.rating === "general"));
-    const inFilter = (w) => filter === "all" || w.categories.includes(filter);
+    const inFilter = (w) => filter === "all" || (filter === "stories" ? w.source === "anilist" : w.categories.includes(filter));
     const score = (w) => (w.access === "read-here" ? 4 : 0) + (w.coverUrl ? 2 : 0) + (w.description ? 1 : 0);
     function pickItems() {
       const all = pool().filter(inFilter).sort((a, b) => score(b) - score(a));
@@ -3853,7 +4086,8 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
     function drawChips() {
       chips.textContent = "";
       const have = new Set(pool().flatMap((w) => w.categories));
-      [["all", "All"], ...CATS2.filter((c) => have.has(c[0])).map((c) => [c[0], c[1]])].forEach(([slug, label]) => {
+      const hasStories = pool().some((w) => w.source === "anilist");
+      [["all", "All"], ...hasStories ? [["stories", "Stories \xB7 AniList"]] : [], ...CATS2.filter((c) => have.has(c[0])).map((c) => [c[0], c[1]])].forEach(([slug, label]) => {
         const b = el3("button", "chip", label);
         b.type = "button";
         b.setAttribute("aria-pressed", String(slug === filter));
@@ -4183,6 +4417,13 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
         r.onclick = () => openWork2(w);
         acts.append(r);
       }
+      for (const l of (w.links || []).filter((x) => x.kind === "official").slice(0, 2)) {
+        const a = el3("a", "btn ghost", l.label);
+        a.href = l.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        acts.append(a);
+      }
       const d = el3("button", "btn ghost", "Full details");
       d.type = "button";
       d.onclick = () => showDetail2(w.id);
@@ -4253,7 +4494,43 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
       bar.append(impL, clr);
       coll.append(bar);
     }
+    function drawSync() {
+      syncRow.textContent = "";
+      const msg = sync.state === "loading" ? "Syncing stories from AniList\u2026" : sync.state === "ok" && prefs2().school ? `${sync.n} stories from AniList are synced but hidden while School mode is on, because AniList titles have no age rating checked by the library. Turn School mode off with the School mode button to show them.` : sync.state === "ok" ? `${sync.n} stories from AniList are on the shelf (manga, manhwa, manhua)${sync.failed.length ? "; " + sync.failed.join(", ") + " could not load" : ""}.` : sync.state === "error" ? "AniList stories could not load right now. The rest of the hall is unaffected." : "";
+      if (!msg) return;
+      syncRow.append(el3("span", null, msg));
+      if (sync.state !== "loading") {
+        const b = el3("button", "btn ghost sm", sync.state === "error" ? "Try again" : "Sync again");
+        b.type = "button";
+        b.onclick = () => syncStories(true);
+        syncRow.append(b);
+      }
+    }
+    async function syncStories(force) {
+      if (sync.state === "loading") return;
+      sync = { ...sync, state: "loading" };
+      drawSync();
+      try {
+        let st = null;
+        try {
+          st = window.localStorage;
+        } catch {
+        }
+        const r = await loadStories({ storage: st, force: !!force });
+        if (dead) return;
+        r.works.forEach(remember2);
+        sync = { state: r.works.length ? "ok" : "error", n: r.works.length, at: r.at, failed: r.failed };
+        if (force) toast2(r.works.length ? "Stories synced from AniList" : "AniList is not reachable right now");
+        refresh();
+      } catch {
+        if (!dead) {
+          sync = { ...sync, state: "error" };
+          drawSync();
+        }
+      }
+    }
     function refresh() {
+      drawSync();
       drawChips();
       const keep = cur()?.id;
       build();
@@ -4272,6 +4549,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
     drawChips();
     build();
     drawColl();
+    syncStories(false);
     const onChange = () => {
       if (!dead) {
         drawColl();
@@ -4568,7 +4846,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
     };
     Promise.all([coverPermissionsReady, referenceCoversReady]).then(() => {
       const approved = authorizedCovers.get(w.id);
-      if (["manga", "manhwa", "manhua", "webcomic", "light-novel"].includes(w.kind)) {
+      if (w.source !== "anilist" && ["manga", "manhwa", "manhua", "webcomic", "light-novel"].includes(w.kind)) {
         candidates.splice(0, candidates.length);
         if (approved) add(approved.coverUrl);
       }
@@ -4683,8 +4961,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
     const u = new URL(CFG.api + "/catalog", location.href);
     u.searchParams.set("source", source);
     for (const [k, v] of Object.entries({ q: o.q, kind: o.kind, page: o.page, schoolMode: o.schoolMode })) if (v != null && v !== "") u.searchParams.set(k, v);
-    const tok = unlockGet();
-    const r = await fetch(u, tok ? { headers: { "x-scholi-school-unlock": tok } } : void 0);
+    const r = await fetch(u);
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
     return (j.works || []).map(normalizeWork).filter(Boolean);
@@ -4762,7 +5039,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
     if (pf.school) hero.append(notice("School mode is on: only titles rated suitable for all ages are listed. Open Settings to change this."));
     f.append(hero);
     hall?.destroy();
-    hall = createHall({ el: el2, reg, store, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES, catalogReady });
+    hall = createHall({ el: el2, reg, remember, store, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES, catalogReady });
     f.append(hall.node);
     const t = el2("div", "tiles");
     CATS.forEach(([slug, label, glyph], i) => {
@@ -5583,48 +5860,12 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
   setDlg.addEventListener("click", (e) => {
     if (e.target === setDlg) setDlg.close();
   });
-  var unlockGet = () => {
-    try {
-      const t = sessionStorage.getItem("scholi-read:school-unlock");
-      return t && Number(t.split(".")[0]) > Date.now() ? t : "";
-    } catch {
-      return "";
-    }
-  };
-  async function setSchool(on) {
-    if (on) {
-      try {
-        sessionStorage.removeItem("scholi-read:school-unlock");
-      } catch {
-      }
-      store.setPrefs({ school: true });
-      syncSchool();
-      route();
-      return true;
-    }
-    const pin = prompt("Librarian PIN required to turn School mode off. Titles rated teen, mature or unrated may then appear.");
-    if (!pin) return false;
-    try {
-      const r = await fetch(CFG.api + "/school-unlock", { method: "POST", headers: { "x-admin-pin": pin } });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.token) {
-        toast(r.status === 429 ? "Too many wrong PINs. Try again later." : "PIN not accepted. School mode stays on.");
-        return false;
-      }
-      try {
-        sessionStorage.setItem("scholi-read:school-unlock", j.token);
-      } catch {
-      }
-    } catch {
-      toast("Could not verify the PIN. School mode stays on.");
-      return false;
-    }
-    store.setPrefs({ school: false });
+  function setSchool(on) {
+    store.setPrefs({ school: !!on });
     syncSchool();
     route();
     return true;
   }
-  if (!prefs().school && !unlockGet()) store.setPrefs({ school: true });
   function syncSchool() {
     const b = $2("#schoolBtn"), on = prefs().school;
     b.setAttribute("aria-pressed", String(on));

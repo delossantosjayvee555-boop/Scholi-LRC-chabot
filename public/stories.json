@@ -3,11 +3,68 @@
     "id": "one-piece",
     "title": "One Piece",
     "author": "Eiichiro Oda",
-    "formats": ["manga"],
+    "formats": [
+      "manga"
+    ],
     "platform": "VIZ",
     "url": "https://www.viz.com/one-piece",
     "minAge": 13,
     "ageRating": "Teen (VIZ)",
+    "approved": true,
+    "coverApproved": false,
+    "pitch": "A cheerful pirate captain and his crew sail the Grand Line in search of the legendary treasure, the One Piece."
+  },
+  {
+    "id": "tower-of-god",
+    "title": "Tower of God",
+    "author": "SIU",
+    "formats": [
+      "manhwa",
+      "webtoon"
+    ],
+    "platform": "WEBTOON",
+    "url": "https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95",
+    "approved": true,
+    "coverApproved": false,
+    "pitch": "A boy follows his only friend into a mysterious tower where every floor is a new test."
+  },
+  {
+    "id": "dr-stone",
+    "title": "Dr. STONE",
+    "author": "Riichiro Inagaki, Boichi",
+    "formats": [
+      "manga"
+    ],
+    "platform": "VIZ",
+    "url": "https://www.viz.com/dr-stone",
+    "pitch": "All of humanity is turned to stone, and a science-loving teen sets out to rebuild civilization from scratch.",
+    "approved": true,
+    "coverApproved": false
+  },
+  {
+    "id": "eleceed",
+    "title": "Eleceed",
+    "author": "ZHENA, Jin Son",
+    "formats": [
+      "manhwa",
+      "webtoon"
+    ],
+    "platform": "WEBTOON",
+    "url": "https://www.webtoons.com/en/action/eleceed/list?title_no=1571",
+    "pitch": "A kind-hearted teen with lightning reflexes teams up with a cat who is secretly a master fighter.",
+    "approved": true,
+    "coverApproved": false
+  },
+  {
+    "id": "my-hero-academia",
+    "title": "My Hero Academia",
+    "author": "Kohei Horikoshi",
+    "formats": [
+      "manga"
+    ],
+    "platform": "VIZ",
+    "url": "https://www.viz.com/my-hero-academia",
+    "pitch": "In a world where almost everyone has a superpower, a boy born without one dreams of becoming a hero anyway.",
     "approved": true,
     "coverApproved": false
   },
@@ -15,21 +72,67 @@
     "id": "spy-x-family",
     "title": "Spy x Family",
     "author": "Tatsuya Endo",
-    "formats": ["manga"],
+    "formats": [
+      "manga"
+    ],
     "platform": "VIZ",
     "url": "https://www.viz.com/spy-x-family",
     "minAge": 16,
     "ageRating": "Teen Plus (VIZ)",
     "approved": true,
+    "coverApproved": false,
+    "pitch": "A spy, an assassin and a mind-reading girl hide their secrets to pose as one ordinary family."
+  },
+  {
+    "id": "unordinary",
+    "title": "unOrdinary",
+    "author": "uru-chan",
+    "formats": [
+      "manhwa",
+      "webtoon"
+    ],
+    "platform": "WEBTOON",
+    "url": "https://www.webtoons.com/en/super-hero/unordinary/list?title_no=679",
+    "pitch": "At a school where your power decides your rank, one student with a quiet secret challenges the system.",
+    "approved": true,
     "coverApproved": false
   },
   {
-    "id": "tower-of-god",
-    "title": "Tower of God",
-    "author": "SIU",
-    "formats": ["manhwa", "webtoon"],
-    "platform": "WEBTOON",
-    "url": "https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95",
+    "id": "haikyu",
+    "title": "Haikyu!!",
+    "author": "Haruichi Furudate",
+    "formats": [
+      "manga"
+    ],
+    "platform": "VIZ",
+    "url": "https://www.viz.com/shonenjump/chapters/haikyu",
+    "pitch": "A short, fearless volleyball player with a huge jump joins a high-school team and chases the national stage.",
+    "approved": true,
+    "coverApproved": false
+  },
+  {
+    "id": "naruto",
+    "title": "Naruto",
+    "author": "Masashi Kishimoto",
+    "formats": [
+      "manga"
+    ],
+    "platform": "VIZ",
+    "url": "https://www.viz.com/naruto",
+    "pitch": "An outcast young ninja never stops trying to earn his village’s respect and become its Hokage.",
+    "approved": true,
+    "coverApproved": false
+  },
+  {
+    "id": "blue-box",
+    "title": "Blue Box",
+    "author": "Kouji Miura",
+    "formats": [
+      "manga"
+    ],
+    "platform": "VIZ",
+    "url": "https://www.viz.com/shonenjump/chapters/blue-box",
+    "pitch": "Two student athletes train at the same school gym, pushing each other to do their best in badminton and basketball.",
     "approved": true,
     "coverApproved": false
   }
