@@ -1,0 +1,1260 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fcf5988..22e3b49 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,11 +1,21 @@
+ # Changelog
+ 
++
++## Collection Hall: AniList stories sync (2026-12-19)
++- The SCHOLI READ Collection Hall now syncs "Browse all stories" from AniList: page 1 of popular manga, manhwa and manhua, through the same request, adult/Ecchi/Hentai filter, cover requirement and official-link rules as the homepage panel (`lib/read/anilist-stories.mjs`, reusing `public/scholi-stories-discover-core.mjs`).
++- Each story is a SCHOLI READ record (`anilist:<id>`, access `official-link` or `metadata-only`, rights `copyrighted`, no in-app reading) with the Schema, JSON, SQL and English tabs, "Read on <publisher>" buttons, and one-tap save/export to the SCHOLI Nexus collection.
++- New **Stories · AniList** chip beside the manga, manhwa and manhua chips; a sync line with "Sync again"; cached 6 hours on this device; a failed format is skipped and the cache is used if AniList is down.
++- School mode: AniList titles are `unrated`, so they stay hidden while School mode is on (the hall says so). Turning School mode off shows them. The librarian PIN prompt for School mode is removed from SCHOLI READ.
++- AniList covers are allowed for AniList records only (credit "Cover: AniList"); the permission-only cover rule for every other manga/manhwa/manhua record is unchanged.
++- Tests: `tests/read-anilist-stories.test.mjs` (6).
++
+ ## Unreleased: SCHOLI READ Collection Hall
+ - New: a 3D, animated Collection Hall is the first thing on the SCHOLI READ home page. A rotating ring of catalogue records (drag, swipe, arrow keys or the buttons), with light sweeps, drifting gold dust and animated floor rings. Honors Pause motion and "reduce motion".
+ - Each book has a side panel: Schema (field to SQL column), JSON, SQL and English. Records in other languages are translated to English automatically (on-device, then library server, then public fallback; same order as the reader).
+ - New: SCHOLI Nexus collection. "Add to SCHOLI Nexus collection" saves the record (with its English translation) in this browser, in place, with no new tab. Export one record or the whole collection as JSON, CSV, SQL or a Nexus file; import a Nexus file on another computer. Nexus pages read it through `public/scholi-nexus-collection.js` (`ScholiNexusCollection.list()`), plus the `scholi-nexus-collection` event.
+ - Removed: the homepage Reading Shelf with its Recommended, Most read and Bookmarked tabs (`public/scholi-shelf.js`, `public/scholi-shelf.css`), and the Featured reading panel and Popular manga/manhwa/manhua rails in the SCHOLI READ studio. The `/api/shelf` server route and `shelf-picks.json` are left in place but nothing on the site calls them now. In-reader page bookmarks and resume are unchanged.
+-- Homepage "Stories to read next" now uses the same 3D shelf (rotating covers, light sweep, gold dust, floor rings). Everything it did before still works: category chips, Browse all stories, chapter -/+, Save, Start/Continue link to the official site, and the progress kept on this device. The selected story's controls sit beside the shelf. Files: `public/scholi-stories.js`, `public/scholi-stories.css`.
++- Homepage "Stories to read next" now uses the same 3D shelf (rotating covers, light sweep, gold dust, floor rings). Everything it did before still works: category chips, Browse all stories, chapter -/+, Save, Start/Continue link to the official site, and the progress kept on this device. The selected story's controls sit beside the shelf. The shelf grew from 3 to 10 titles (added Dr. STONE, My Hero Academia, Haikyu!!, Naruto, Blue Box on VIZ; Eleceed and unOrdinary on WEBTOON; all linked to their official series pages), each with a one-sentence "Why read it" recommendation (`pitch` in `public/stories.json`). Age ratings for the new titles are left blank for the librarian to set. Cover photos now show on the shelf, loaded from AniList (the same source as Browse all stories) by matching each title exactly, cached on the device for 14 days, with the lettered art as the fallback when no cover is found or AniList is unreachable. Files: `public/scholi-stories.js`, `public/scholi-stories.css`.
++- Device fit: checked at 14 screen sizes (320px phones to 2560px monitors, portrait and landscape) for sideways overflow, clipped controls and overlaps. The stories shelf follows the width of its own card (stacks the story panel under the shelf when narrow), lets the centre card scroll on short or narrow laptop screens instead of squeezing, keeps the arrow buttons in their own strip, and tucks the sitewide Videos and SCHOLI READ floating buttons away while the shelf is on screen on small screens. The Collection Hall panel grows to fit its content, with the schema table scrolling inside a limit.
+ - Files: `read-studio/src/hall.js`, `read-studio/src/hall.css`, `lib/read/nexus-collection.mjs`, `public/scholi-nexus-collection.js`, `tests/read-nexus-collection.test.mjs`. Rebuild with `npm run build:read`.
+ 
+ ## Unreleased: Scholi Video Library (Grades 1-6)
+diff --git a/docs/STORIES.md b/docs/STORIES.md
+index 2140dc7..b7944e3 100644
+--- a/docs/STORIES.md
++++ b/docs/STORIES.md
+@@ -13,6 +13,7 @@ Nothing in READ, Study Studio, Videos or Feature Tools was changed. If the shelf
+ ## Adding a title
+ Add an object to `public/stories.json`: `id` (lowercase-with-dashes), `title`, `author`, `formats` (manga/manhwa/manhua/webtoon), `platform`, `url` (https, official series page), `approved: true`.
+ Optional: `minAge`/`ageRating` (shown on the card as information only), `chapters` + `chaptersAsOf` (date), `chapterUrlTemplate` (https URL containing `{n}` so Continue opens the next chapter).
++Optional `pitch` (one sentence, up to 180 characters): the "Why read it" recommendation shown beside the selected story on the shelf.
+ 
+ ## Covers
+ Put your image in `public/covers/<id>.webp` (jpg, png, avif also work), then set `"cover": "/covers/<id>.webp"` and `"coverApproved": true`.
+@@ -28,3 +29,6 @@ The homepage has no Content-Security-Policy connect/img limits today; if you add
+ 
+ ## Reading progress
+ Chapters read and Saved are kept in the browser (localStorage) on that device. Scholi cannot see what is read on the publisher's site, so the reader taps + after finishing a chapter.
++
++## Collection Hall sync
++SCHOLI READ's Collection Hall loads the same AniList data (manga, manhwa, manhua, page 1, popular first) as read-only catalogue records through `lib/read/anilist-stories.mjs`. Nothing is written to `stories.json`. Records stay hidden in School mode (no checked age rating).
+diff --git a/lib/read/anilist-stories.mjs b/lib/read/anilist-stories.mjs
+new file mode 100644
+index 0000000..03330a2
+--- /dev/null
++++ b/lib/read/anilist-stories.mjs
+@@ -0,0 +1,59 @@
++// AniList "Browse all stories" -> SCHOLI READ Collection Hall.
++// Uses the same AniList request, the same safety filters (adult and Ecchi/Hentai titles dropped, cover required,
++// official publisher links only) and the same normalizer as the homepage "Browse all stories" panel, then turns each
++// title into a SCHOLI READ work so the hall can show its schema, JSON, SQL and English tabs and save it to the
++// SCHOLI Nexus collection. Metadata only: chapters are always read on the publisher's own site.
++// Pure module (no DOM): fetch and storage are injected, which keeps it testable in Node.
++import { searchMedia } from '../../public/scholi-stories-discover-core.mjs';
++import { normalizeWork } from './schema.mjs';
++
++export const STORIES_CACHE_KEY = 'scholi-read:anilist-stories:v1';
++export const STORIES_TTL = 6 * 3600e3;
++export const STORY_FORMATS = ['manga', 'manhwa', 'manhua'];
++const LANG = { manga: 'ja', manhwa: 'ko', manhua: 'zh' };
++const STATUS = { Completed: 'completed', Ongoing: 'ongoing', 'On hiatus': 'hiatus', Cancelled: 'cancelled' };
++
++/** One normalized AniList story (from scholi-stories-discover-core) -> a SCHOLI READ work, or null. */
++export function storyToWork(s, now = () => new Date().toISOString()) {
++  if (!s || typeof s.id !== 'string' || !/^anilist-\d+$/.test(s.id)) return null;
++  const webtoon = s.formats.includes('webtoon');
++  const kind = webtoon ? 'webcomic' : s.formats[0];
++  const official = (s.officialLinks || []).map(l => ({ label: 'Read on ' + l.site, url: l.url, kind: 'official' }));
++  return normalizeWork({
++    source: 'anilist', sourceId: s.id.slice(8), sourceUrl: s.recordUrl,
++    title: s.title, kind, creators: (s.author ? s.author.split(', ') : []).map(name => ({ name, role: 'author' })),
++    language: 'en', originalLanguage: LANG[s.formats[0]] || null,
++    description: s.summary, status: STATUS[s.status] || 'unknown', chapters: s.chapters,
++    coverUrl: s.cover, rating: 'unrated',
++    access: official.length ? 'official-link' : 'metadata-only',
++    rights: { status: 'copyrighted', statement: 'Catalogue record from AniList. Chapters are read on the publisher\u2019s own site; SCHOLI READ does not host them.' },
++    tags: [...s.formats, ...(s.genres || [])], subjects: s.genres || [],
++    identifiers: { anilist: s.id.slice(8) },
++    links: [...official, { label: 'AniList record', url: s.recordUrl, kind: 'info' }],
++    publisher: s.platform && s.platform !== 'AniList record' ? s.platform : '',
++    harvestedAt: now()
++  });
++}
++
++const readCache = (storage, nowMs) => {
++  try { const v = JSON.parse(storage?.getItem(STORIES_CACHE_KEY)); if (v && Array.isArray(v.works) && nowMs - v.at < STORIES_TTL) return v; } catch { /* no cache */ }
++  return null;
++};
++
++/**
++ * Fetch page 1 of manga, manhwa and manhua (popular first) and return SCHOLI READ works.
++ * A format that fails is skipped; `failed` lists them. Fresh results are cached for 6 hours unless `force`.
++ * Returns { works, failed, cached, at }.
++ */
++export async function loadStories({ fetchImpl = globalThis.fetch, storage = null, formats = STORY_FORMATS, force = false, nowMs = Date.now() } = {}) {
++  if (!force) { const c = readCache(storage, nowMs); if (c) return { works: c.works.map(w => normalizeWork({ ...w, source: w.source, sourceId: w.sourceId })).filter(Boolean), failed: [], cached: true, at: c.at }; }
++  const results = await Promise.all(formats.map(f => searchMedia({ format: f, page: 1 }, fetchImpl).then(r => ({ f, items: r.items }), () => ({ f, items: null }))));
++  const seen = new Set(), works = [], failed = [];
++  for (const r of results) {
++    if (!r.items) { failed.push(r.f); continue; }
++    for (const s of r.items) { const w = storyToWork(s); if (w && !seen.has(w.id)) { seen.add(w.id); works.push(w); } }
++  }
++  if (works.length) { try { storage?.setItem(STORIES_CACHE_KEY, JSON.stringify({ at: nowMs, works })); } catch { /* quota or blocked */ } }
++  else if (failed.length === formats.length) { const stale = (() => { try { const v = JSON.parse(storage?.getItem(STORIES_CACHE_KEY)); return v && Array.isArray(v.works) ? v : null; } catch { return null; } })(); if (stale) return { works: stale.works, failed, cached: true, at: stale.at }; }
++  return { works, failed, cached: false, at: nowMs };
++}
+diff --git a/public/scholi-read.html b/public/scholi-read.html
+index d38b4e8..66a148d 100644
+--- a/public/scholi-read.html
++++ b/public/scholi-read.html
+@@ -465,9 +465,9 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+ .hall-count{font-size:.72rem;letter-spacing:.18em;color:var(--mist);min-width:4rem;text-align:center}
+ .hall.still .hall-dust i,.hall.still .hb-shine,.hall.still .hall-beam,.hall.still .hall-floor ellipse{animation-play-state:paused}
+ 
+-.hall-panel{padding:clamp(1rem,2vw,1.5rem);display:flex;flex-direction:column;gap:.7rem;min-width:0;height:clamp(380px,56vh,520px);overflow:hidden}
++.hall-panel{padding:clamp(1rem,2vw,1.5rem);display:flex;flex-direction:column;gap:.7rem;min-width:0;min-height:clamp(380px,56vh,520px);overflow:visible}
+ .hall-panel>*{flex:none}
+-.hall-panel>.hall-content{flex:1 1 auto;min-height:5rem;overflow:auto;align-content:start;padding-right:.2rem}
++.hall-panel>.hall-content{flex:0 1 auto;min-height:7rem;max-height:min(17rem,42vh);overflow:auto;align-content:start;padding-right:.2rem;overscroll-behavior:contain}
+ .hall-panel.swap{animation:hallSwap .5s cubic-bezier(.2,.7,.2,1)}
+ .hall-badges{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.35rem}
+ .hall-name{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,2.4vw,1.75rem);line-height:1.1;color:var(--gold-hi)}
+@@ -500,7 +500,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+ .hall-coll label.btn{cursor:pointer}
+ .hall-coll label.btn:focus-within{outline:2px solid var(--gold-hi);outline-offset:3px}
+ 
+-@media(max-width:860px){.hall-body{grid-template-columns:1fr}.hall-panel{height:auto}.hall-panel>.hall-content{max-height:20rem}.hall-stage{min-height:380px}.hs-row{grid-template-columns:5.2rem minmax(0,1fr)}.hs-c{display:none}}
++@media(max-width:860px){.hall-body{grid-template-columns:1fr}.hall-panel{min-height:0}.hall-panel>.hall-content{max-height:20rem}.hall-stage{min-height:380px}.hs-row{grid-template-columns:5.2rem minmax(0,1fr)}.hs-c{display:none}}
+ @media(prefers-reduced-motion:reduce){.hall-title .k{animation:none;opacity:1;transform:none}.hall-new,.hb.front .hb-shine,.hall-beam,.hall-dust i,.hall-floor ellipse,.hs-row,.hall-panel.swap,.hall-pulse{animation:none}.hs-row{opacity:1;transform:none}.hall-dust{display:none}.hall-scene{transition:none}}
+ 
+ @keyframes hallLetter{to{opacity:1;transform:none}}
+@@ -522,6 +522,15 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+ .hero2.compact .eyebrow{display:none}
+ .hall{margin-top:.6rem}
+ 
++/* small phones: keep every control on-screen and tappable */
++@media(max-width:400px){.hall-tabs button{padding:.3rem .6rem}.hall-export .btn,.hall-actions .btn{flex:1 1 auto}.hall-stage{min-height:340px}.hall-nav .ib{width:2.6rem;height:2.6rem}}
++@media(max-height:430px) and (orientation:landscape){.hall-stage{min-height:340px}}
++/* keep the shelf from stretching absurdly on very large screens */
++@media(min-width:1800px){.hall{max-width:1600px;margin-inline:auto}}
++.hall-sync{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap;margin:.2rem auto .6rem;font-size:.85rem;opacity:.85;text-align:center}
++.hall-sync:empty{display:none}
++.hall-sync span{max-width:60ch}
++
+ </style>
+ </head>
+ <body>
+@@ -3766,15 +3775,237 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+   }
+   var pick = (list, ids) => Array.isArray(ids) && ids.length ? list.filter((r) => ids.includes(r.work.id)) : list;
+ 
++  // public/scholi-stories-core.mjs
++  function safeHttps(value) {
++    try {
++      const u = new URL(String(value));
++      return u.protocol === "https:" && !u.username && !u.password ? u.href : null;
++    } catch {
++      return null;
++    }
++  }
++
++  // public/scholi-stories-discover-core.mjs
++  var ANILIST_URL = "https://graphql.anilist.co";
++  var PAGE_SIZE = 24;
++  var OFFICIAL_HOSTS = {
++    "viz.com": "VIZ",
++    "webtoons.com": "WEBTOON",
++    "mangaplus.shueisha.co.jp": "MANGA Plus",
++    "tappytoon.com": "Tappytoon",
++    "tapas.io": "Tapas",
++    "comikey.com": "Comikey",
++    "lezhin.com": "Lezhin",
++    "kmanga.kodansha.com": "K Manga",
++    "azuki.co": "Azuki",
++    "global.bookwalker.jp": "BOOK\u2606WALKER"
++  };
++  var WEBTOON_HOSTS = /* @__PURE__ */ new Set(["webtoons.com", "tapas.io", "tappytoon.com", "lezhin.com"]);
++  var BLOCKED_GENRES2 = /* @__PURE__ */ new Set(["hentai", "ecchi"]);
++  var COUNTRY = { manga: "JP", manhwa: "KR", manhua: "CN" };
++  var STATUS2 = { FINISHED: "Completed", RELEASING: "Ongoing", NOT_YET_RELEASED: "Not yet released", CANCELLED: "Cancelled", HIATUS: "On hiatus" };
++  var QUERY = `query($page:Int,$perPage:Int,$search:String,$country:CountryCode,$sort:[MediaSort]){Page(page:$page,perPage:$perPage){pageInfo{hasNextPage}media(type:MANGA,format_in:[MANGA,ONE_SHOT],isAdult:false,search:$search,countryOfOrigin:$country,sort:$sort){id title{romaji english}coverImage{large color}chapters status genres description(asHtml:false)siteUrl countryOfOrigin isAdult staff(perPage:6,sort:RELEVANCE){edges{role node{name{full}}}}externalLinks{site url type}}}}`;
++  function buildRequest2({ search = "", format = "manga", page: page2 = 1 } = {}) {
++    const q2 = String(search || "").trim().slice(0, 80);
++    return {
++      query: QUERY,
++      variables: {
++        page: Math.max(1, Math.floor(Number(page2) || 1)),
++        perPage: PAGE_SIZE,
++        search: q2 || null,
++        country: COUNTRY[format] || null,
++        sort: [q2 ? "SEARCH_MATCH" : "POPULARITY_DESC"]
++      }
++    };
++  }
++  var hostKey = (href) => {
++    try {
++      const h = new URL(href).hostname.toLowerCase();
++      return Object.keys(OFFICIAL_HOSTS).find((k) => h === k || h.endsWith("." + k)) || null;
++    } catch {
++      return null;
++    }
++  };
++  function plainText(html, max = 600) {
++    const s = String(html == null ? "" : html).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
++    return s.length > max ? s.slice(0, max - 1).trimEnd() + "\u2026" : s;
++  }
++  function officialLinks(links) {
++    const out = [];
++    const seen = /* @__PURE__ */ new Set();
++    for (const l of Array.isArray(links) ? links : []) {
++      if (!l || l.type !== "STREAMING" && l.type !== "INFO") continue;
++      const url = safeHttps(l.url);
++      const key = url && hostKey(url);
++      if (!key || seen.has(key)) continue;
++      seen.add(key);
++      out.push({ site: OFFICIAL_HOSTS[key], host: key, url });
++    }
++    return out;
++  }
++  function authorOf(staff) {
++    const edges = staff && Array.isArray(staff.edges) ? staff.edges : [];
++    const names = [];
++    for (const e of edges) {
++      const role = String(e && e.role || "");
++      const name = e && e.node && e.node.name && e.node.name.full;
++      if (name && /story|art/i.test(role) && !names.includes(name)) names.push(String(name).slice(0, 60));
++    }
++    return names.slice(0, 3).join(", ");
++  }
++  function normalizeMedia(m) {
++    if (!m || typeof m !== "object" || m.isAdult === true || !Number.isInteger(m.id) || m.id < 1) return null;
++    const genres = (Array.isArray(m.genres) ? m.genres : []).map(String);
++    if (genres.some((g) => BLOCKED_GENRES2.has(g.toLowerCase()))) return null;
++    const t = m.title || {};
++    const title = String(t.english || t.romaji || "").trim().slice(0, 120);
++    const cover2 = (() => {
++      const u = safeHttps(m.coverImage && m.coverImage.large);
++      return u && /(^|\.)anilist\.co$/.test(new URL(u).hostname) ? u : null;
++    })();
++    if (!title || !cover2) return null;
++    const links = officialLinks(m.externalLinks);
++    const formats = [];
++    if (m.countryOfOrigin === "JP") formats.push("manga");
++    else if (m.countryOfOrigin === "KR") formats.push("manhwa");
++    else if (m.countryOfOrigin === "CN" || m.countryOfOrigin === "TW") formats.push("manhua");
++    if (links.some((l) => WEBTOON_HOSTS.has(l.host))) formats.push("webtoon");
++    if (!formats.length) return null;
++    const site = safeHttps(m.siteUrl);
++    const recordUrl = site && /^https:\/\/anilist\.co\/manga\/\d+/.test(site) ? site : "https://anilist.co/manga/" + m.id;
++    return {
++      id: "anilist-" + m.id,
++      title,
++      author: authorOf(m.staff),
++      formats,
++      platform: links[0] ? links[0].site : "AniList record",
++      url: links[0] ? links[0].url : recordUrl,
++      officialLinks: links,
++      recordUrl,
++      chapters: Number.isInteger(m.chapters) && m.chapters > 0 ? m.chapters : null,
++      status: STATUS2[m.status] || "",
++      genres: genres.slice(0, 5),
++      summary: plainText(m.description),
++      cover: cover2,
++      coverColor: /^#[0-9a-f]{6}$/i.test(String(m.coverImage.color || "")) ? m.coverImage.color : "#1a49a8",
++      chapterUrlTemplate: null
++    };
++  }
++  async function searchMedia(opts, fetchImpl = globalThis.fetch) {
++    let res;
++    try {
++      res = await fetchImpl(ANILIST_URL, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(buildRequest2(opts)) });
++    } catch {
++      throw new Error("network");
++    }
++    if (res.status === 429) throw new Error("rate");
++    if (!res.ok) throw new Error("network");
++    let body;
++    try {
++      body = await res.json();
++    } catch {
++      throw new Error("network");
++    }
++    const page2 = body && body.data && body.data.Page;
++    if (!page2 || !Array.isArray(page2.media)) throw new Error("network");
++    return { items: page2.media.map(normalizeMedia).filter(Boolean), hasNext: !!(page2.pageInfo && page2.pageInfo.hasNextPage) };
++  }
++
++  // lib/read/anilist-stories.mjs
++  var STORIES_CACHE_KEY = "scholi-read:anilist-stories:v1";
++  var STORIES_TTL = 6 * 36e5;
++  var STORY_FORMATS = ["manga", "manhwa", "manhua"];
++  var LANG = { manga: "ja", manhwa: "ko", manhua: "zh" };
++  var STATUS3 = { Completed: "completed", Ongoing: "ongoing", "On hiatus": "hiatus", Cancelled: "cancelled" };
++  function storyToWork(s, now2 = () => (/* @__PURE__ */ new Date()).toISOString()) {
++    if (!s || typeof s.id !== "string" || !/^anilist-\d+$/.test(s.id)) return null;
++    const webtoon = s.formats.includes("webtoon");
++    const kind = webtoon ? "webcomic" : s.formats[0];
++    const official = (s.officialLinks || []).map((l) => ({ label: "Read on " + l.site, url: l.url, kind: "official" }));
++    return normalizeWork({
++      source: "anilist",
++      sourceId: s.id.slice(8),
++      sourceUrl: s.recordUrl,
++      title: s.title,
++      kind,
++      creators: (s.author ? s.author.split(", ") : []).map((name) => ({ name, role: "author" })),
++      language: "en",
++      originalLanguage: LANG[s.formats[0]] || null,
++      description: s.summary,
++      status: STATUS3[s.status] || "unknown",
++      chapters: s.chapters,
++      coverUrl: s.cover,
++      rating: "unrated",
++      access: official.length ? "official-link" : "metadata-only",
++      rights: { status: "copyrighted", statement: "Catalogue record from AniList. Chapters are read on the publisher\u2019s own site; SCHOLI READ does not host them." },
++      tags: [...s.formats, ...s.genres || []],
++      subjects: s.genres || [],
++      identifiers: { anilist: s.id.slice(8) },
++      links: [...official, { label: "AniList record", url: s.recordUrl, kind: "info" }],
++      publisher: s.platform && s.platform !== "AniList record" ? s.platform : "",
++      harvestedAt: now2()
++    });
++  }
++  var readCache = (storage, nowMs) => {
++    try {
++      const v = JSON.parse(storage?.getItem(STORIES_CACHE_KEY));
++      if (v && Array.isArray(v.works) && nowMs - v.at < STORIES_TTL) return v;
++    } catch {
++    }
++    return null;
++  };
++  async function loadStories({ fetchImpl = globalThis.fetch, storage = null, formats = STORY_FORMATS, force = false, nowMs = Date.now() } = {}) {
++    if (!force) {
++      const c = readCache(storage, nowMs);
++      if (c) return { works: c.works.map((w) => normalizeWork({ ...w, source: w.source, sourceId: w.sourceId })).filter(Boolean), failed: [], cached: true, at: c.at };
++    }
++    const results = await Promise.all(formats.map((f) => searchMedia({ format: f, page: 1 }, fetchImpl).then((r) => ({ f, items: r.items }), () => ({ f, items: null }))));
++    const seen = /* @__PURE__ */ new Set(), works = [], failed = [];
++    for (const r of results) {
++      if (!r.items) {
++        failed.push(r.f);
++        continue;
++      }
++      for (const s of r.items) {
++        const w = storyToWork(s);
++        if (w && !seen.has(w.id)) {
++          seen.add(w.id);
++          works.push(w);
++        }
++      }
++    }
++    if (works.length) {
++      try {
++        storage?.setItem(STORIES_CACHE_KEY, JSON.stringify({ at: nowMs, works }));
++      } catch {
++      }
++    } else if (failed.length === formats.length) {
++      const stale = (() => {
++        try {
++          const v = JSON.parse(storage?.getItem(STORIES_CACHE_KEY));
++          return v && Array.isArray(v.works) ? v : null;
++        } catch {
++          return null;
++        }
++      })();
++      if (stale) return { works: stale.works, failed, cached: true, at: stale.at };
++    }
++    return { works, failed, cached: false, at: nowMs };
++  }
++
+   // read-studio/src/hall.js
+   var MAX_BOOKS = 12;
+   var TABS = [["record", "Schema"], ["json", "JSON"], ["sql", "SQL"], ["en", "English"]];
+   function createHall(ctx) {
+     const { el: el3, reg: reg2, toast: toast2, cover: cover2, openWork: openWork2, showDetail: showDetail2, prefs: prefs2, download: download2, copy: copy2, nexus: nexus2, KIND_LABEL: KIND_LABEL2, ACCESS_LABEL: ACCESS_LABEL2, CATS: CATS2, CATEGORIES: CATEGORIES2 } = ctx;
++    const remember2 = ctx.remember || ((w) => {
++      reg2.set(w.id, w);
++      return w;
++    });
+     const still = matchMedia("(prefers-reduced-motion: reduce)");
+     const translator = createTranslator({ target: "en", order: prefs2().order });
+     const tcache = /* @__PURE__ */ new Map();
+-    let filter = "all", items = [], at = 0, angle = 0, tab = "record", held = false, drag = null, dead = false, visible = true, lastAuto = performance.now(), trTimer = 0, raf = 0;
++    let sync = { state: "idle", n: 0, at: 0, failed: [] }, filter = "all", items = [], at = 0, angle = 0, tab = "record", held = false, drag = null, dead = false, visible = true, lastAuto = performance.now(), trTimer = 0, raf = 0;
+     const node = el3("section", "hall");
+     node.setAttribute("aria-label", "SCHOLI Collection Hall");
+     const head = el3("header", "hall-head");
+@@ -3787,7 +4018,9 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+       s.setAttribute("aria-hidden", "true");
+       h.append(s);
+     });
+-    head.append(flag, h, el3("p", "sub", "Turn the shelf. Every book is a catalogue record with its own schema, an automatic English translation, and a one-tap save to the SCHOLI Nexus collection."));
++    head.append(flag, h, el3("p", "sub", "Turn the shelf. Every book and story is a catalogue record with its own schema, an automatic English translation, and a one-tap save to the SCHOLI Nexus collection. Stories sync from AniList."));
++    const syncRow = el3("p", "hall-sync");
++    syncRow.setAttribute("role", "status");
+     const chips = el3("div", "chips hall-chips");
+     chips.setAttribute("role", "group");
+     chips.setAttribute("aria-label", "Filter the hall");
+@@ -3826,9 +4059,9 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+     body.append(stage, panel);
+     const coll = el3("div", "hall-coll glass");
+     coll.setAttribute("aria-label", "SCHOLI Nexus collection");
+-    node.append(head, chips, body, coll);
++    node.append(head, syncRow, chips, body, coll);
+     const pool = () => [...reg2.values()].filter((w) => w && w.title && (!prefs2().school || w.rating === "general"));
+-    const inFilter = (w) => filter === "all" || w.categories.includes(filter);
++    const inFilter = (w) => filter === "all" || (filter === "stories" ? w.source === "anilist" : w.categories.includes(filter));
+     const score = (w) => (w.access === "read-here" ? 4 : 0) + (w.coverUrl ? 2 : 0) + (w.description ? 1 : 0);
+     function pickItems() {
+       const all = pool().filter(inFilter).sort((a, b) => score(b) - score(a));
+@@ -3853,7 +4086,8 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+     function drawChips() {
+       chips.textContent = "";
+       const have = new Set(pool().flatMap((w) => w.categories));
+-      [["all", "All"], ...CATS2.filter((c) => have.has(c[0])).map((c) => [c[0], c[1]])].forEach(([slug, label]) => {
++      const hasStories = pool().some((w) => w.source === "anilist");
++      [["all", "All"], ...hasStories ? [["stories", "Stories \xB7 AniList"]] : [], ...CATS2.filter((c) => have.has(c[0])).map((c) => [c[0], c[1]])].forEach(([slug, label]) => {
+         const b = el3("button", "chip", label);
+         b.type = "button";
+         b.setAttribute("aria-pressed", String(slug === filter));
+@@ -4183,6 +4417,13 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+         r.onclick = () => openWork2(w);
+         acts.append(r);
+       }
++      for (const l of (w.links || []).filter((x) => x.kind === "official").slice(0, 2)) {
++        const a = el3("a", "btn ghost", l.label);
++        a.href = l.url;
++        a.target = "_blank";
++        a.rel = "noopener noreferrer";
++        acts.append(a);
++      }
+       const d = el3("button", "btn ghost", "Full details");
+       d.type = "button";
+       d.onclick = () => showDetail2(w.id);
+@@ -4253,7 +4494,43 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+       bar.append(impL, clr);
+       coll.append(bar);
+     }
++    function drawSync() {
++      syncRow.textContent = "";
++      const msg = sync.state === "loading" ? "Syncing stories from AniList\u2026" : sync.state === "ok" && prefs2().school ? `${sync.n} stories from AniList are synced but hidden while School mode is on, because AniList titles have no age rating checked by the library. Turn School mode off with the School mode button to show them.` : sync.state === "ok" ? `${sync.n} stories from AniList are on the shelf (manga, manhwa, manhua)${sync.failed.length ? "; " + sync.failed.join(", ") + " could not load" : ""}.` : sync.state === "error" ? "AniList stories could not load right now. The rest of the hall is unaffected." : "";
++      if (!msg) return;
++      syncRow.append(el3("span", null, msg));
++      if (sync.state !== "loading") {
++        const b = el3("button", "btn ghost sm", sync.state === "error" ? "Try again" : "Sync again");
++        b.type = "button";
++        b.onclick = () => syncStories(true);
++        syncRow.append(b);
++      }
++    }
++    async function syncStories(force) {
++      if (sync.state === "loading") return;
++      sync = { ...sync, state: "loading" };
++      drawSync();
++      try {
++        let st = null;
++        try {
++          st = window.localStorage;
++        } catch {
++        }
++        const r = await loadStories({ storage: st, force: !!force });
++        if (dead) return;
++        r.works.forEach(remember2);
++        sync = { state: r.works.length ? "ok" : "error", n: r.works.length, at: r.at, failed: r.failed };
++        if (force) toast2(r.works.length ? "Stories synced from AniList" : "AniList is not reachable right now");
++        refresh();
++      } catch {
++        if (!dead) {
++          sync = { ...sync, state: "error" };
++          drawSync();
++        }
++      }
++    }
+     function refresh() {
++      drawSync();
+       drawChips();
+       const keep = cur()?.id;
+       build();
+@@ -4272,6 +4549,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
+     drawChips();
+     build();
+     drawColl();
++    syncStories(false);
+     const onChange = () => {
+       if (!dead) {
+         drawColl();
+@@ -4568,7 +4846,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
+     };
+     Promise.all([coverPermissionsReady, referenceCoversReady]).then(() => {
+       const approved = authorizedCovers.get(w.id);
+-      if (["manga", "manhwa", "manhua", "webcomic", "light-novel"].includes(w.kind)) {
++      if (w.source !== "anilist" && ["manga", "manhwa", "manhua", "webcomic", "light-novel"].includes(w.kind)) {
+         candidates.splice(0, candidates.length);
+         if (approved) add(approved.coverUrl);
+       }
+@@ -4683,8 +4961,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
+     const u = new URL(CFG.api + "/catalog", location.href);
+     u.searchParams.set("source", source);
+     for (const [k, v] of Object.entries({ q: o.q, kind: o.kind, page: o.page, schoolMode: o.schoolMode })) if (v != null && v !== "") u.searchParams.set(k, v);
+-    const tok = unlockGet();
+-    const r = await fetch(u, tok ? { headers: { "x-scholi-school-unlock": tok } } : void 0);
++    const r = await fetch(u);
+     if (!r.ok) throw new Error("HTTP " + r.status);
+     const j = await r.json();
+     return (j.works || []).map(normalizeWork).filter(Boolean);
+@@ -4762,7 +5039,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
+     if (pf.school) hero.append(notice("School mode is on: only titles rated suitable for all ages are listed. Open Settings to change this."));
+     f.append(hero);
+     hall?.destroy();
+-    hall = createHall({ el: el2, reg, store, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES, catalogReady });
++    hall = createHall({ el: el2, reg, remember, store, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES, catalogReady });
+     f.append(hall.node);
+     const t = el2("div", "tiles");
+     CATS.forEach(([slug, label, glyph], i) => {
+@@ -5583,48 +5860,12 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
+   setDlg.addEventListener("click", (e) => {
+     if (e.target === setDlg) setDlg.close();
+   });
+-  var unlockGet = () => {
+-    try {
+-      const t = sessionStorage.getItem("scholi-read:school-unlock");
+-      return t && Number(t.split(".")[0]) > Date.now() ? t : "";
+-    } catch {
+-      return "";
+-    }
+-  };
+-  async function setSchool(on) {
+-    if (on) {
+-      try {
+-        sessionStorage.removeItem("scholi-read:school-unlock");
+-      } catch {
+-      }
+-      store.setPrefs({ school: true });
+-      syncSchool();
+-      route();
+-      return true;
+-    }
+-    const pin = prompt("Librarian PIN required to turn School mode off. Titles rated teen, mature or unrated may then appear.");
+-    if (!pin) return false;
+-    try {
+-      const r = await fetch(CFG.api + "/school-unlock", { method: "POST", headers: { "x-admin-pin": pin } });
+-      const j = await r.json().catch(() => ({}));
+-      if (!r.ok || !j.token) {
+-        toast(r.status === 429 ? "Too many wrong PINs. Try again later." : "PIN not accepted. School mode stays on.");
+-        return false;
+-      }
+-      try {
+-        sessionStorage.setItem("scholi-read:school-unlock", j.token);
+-      } catch {
+-      }
+-    } catch {
+-      toast("Could not verify the PIN. School mode stays on.");
+-      return false;
+-    }
+-    store.setPrefs({ school: false });
++  function setSchool(on) {
++    store.setPrefs({ school: !!on });
+     syncSchool();
+     route();
+     return true;
+   }
+-  if (!prefs().school && !unlockGet()) store.setPrefs({ school: true });
+   function syncSchool() {
+     const b = $2("#schoolBtn"), on = prefs().school;
+     b.setAttribute("aria-pressed", String(on));
+diff --git a/public/scholi-shelf.css b/public/scholi-shelf.css
+deleted file mode 100644
+index d5164b0..0000000
+--- a/public/scholi-shelf.css
++++ /dev/null
+@@ -1,17 +0,0 @@
+-#shelf{order:10;flex:none;margin:10px 0 0;padding:8px;border-radius:20px;color:#fff;border:1px solid rgba(246,196,69,.45);background:radial-gradient(120% 90% at 50% 0,#24479c 0,#10204d 55%,#0a1533 100%);box-shadow:0 18px 40px rgba(4,10,30,.35);overflow:hidden;text-align:center}
+-body.chatting #shelf{display:none}
+-#shelf h2{margin:0;font-size:1rem;color:#ffe29a}
+-#shelf .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0}
+-#shelf button{font:inherit;font-size:.78rem;cursor:pointer;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;padding:2px 9px}
+-#shelf button[aria-pressed="true"]{background:linear-gradient(135deg,#ffe29a,#f6b93b);color:#14234f;border-color:#ffe29a;font-weight:700}
+-#shelf button:focus-visible,#shelf a:focus-visible{outline:3px solid #7fe0ff;outline-offset:2px}
+-#shelf .stage3d{position:relative;height:clamp(150px,21vh,240px);perspective:900px;transform-style:preserve-3d}
+-#shelf .bk{position:absolute;left:50%;top:8px;width:clamp(86px,12.5vh,142px);aspect-ratio:2/3;margin-left:calc(clamp(86px,12.5vh,142px)/-2);border-radius:10px;overflow:hidden;display:block;color:#fff;text-decoration:none;background:linear-gradient(150deg,hsl(var(--h) 60% 38%),hsl(var(--h) 65% 16%));box-shadow:0 16px 30px rgba(0,0,0,.5);transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .5s}
+-#shelf .bk span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;font-weight:700;font-size:.9rem}
+-#shelf .bk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+-#shelf .bk.front{box-shadow:0 0 0 2px #ffe29a,0 0 34px rgba(255,214,110,.6)}
+-#shelf .bk.front::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.35) 50%,transparent 58%);animation:shine 4s ease-in-out infinite;pointer-events:none}
+-@keyframes shine{0%,55%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
+-#shelf .cap{min-height:2.6em;font-size:.8rem;line-height:1.3}
+-#shelf .cap b{display:block}
+-@media (prefers-reduced-motion:reduce){#shelf .bk{transition:none}#shelf .bk.front::after{display:none}}
+diff --git a/public/scholi-shelf.js b/public/scholi-shelf.js
+deleted file mode 100644
+index 234eeb6..0000000
+--- a/public/scholi-shelf.js
++++ /dev/null
+@@ -1,70 +0,0 @@
+-// Homepage reading shelf. Bookmarks stay in this browser; opening a title adds one anonymous school-wide count.
+-(() => {
+-  const dock = document.getElementById('dock'); if (!dock) return;
+-  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+-  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off */ } };
+-  const KINDS = { '': 'All', manga: 'Manga', manhwa: 'Manhwa', manhua: 'Manhua', webtoon: 'Webtoon', webcomic: 'Webcomic', novel: 'Novel', 'graphic-novel': 'Graphic novel' };
+-  const TABS = { rec: 'Recommended', read: 'Most read', marks: 'Bookmarked' };
+-  const EMPTY = { rec: 'No picks in this category yet.', read: 'Open a title and it will be counted here.', marks: 'Tap ♡ Bookmark to save a title here.' };
+-  let picks = [], covers = {}, school = null, tab = 'rec', kind = '', at = 0, held = false, paused = false;
+-  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+-  const root = el('section'); root.id = 'shelf'; root.setAttribute('aria-label', 'Reading shelf');
+-  const tabs = el('div', 'row'), chips = el('div', 'row'), stage = el('div', 'stage3d'), cap = el('div', 'cap'), tools = el('div', 'row');
+-  cap.setAttribute('aria-live', 'off');
+-  root.append(el('h2', null, '✦ Reading Shelf'), tabs, chips, stage, cap, tools);
+-  const url = p => p.url || '/scholi-read.html#/search/' + encodeURIComponent(p.title);
+-  const list = () => {
+-    const opens = get('scholi-shelf:opens', {}), marks = get('scholi-shelf:marks', {});
+-    let l = tab === 'rec' ? picks : tab === 'marks' ? Object.values(marks) : (school ? picks.filter(p => school[p.key]).map(p => ({ ...p, count: school[p.key] })) : Object.values(opens)).sort((a, b) => b.count - a.count);
+-    return l.filter(p => !kind || p.kind === kind || p.also === kind).slice(0, 20);
+-  };
+-  function place() {
+-    const books = [...stage.querySelectorAll('.bk')], n = books.length, l = list();
+-    books.forEach((b, i) => {
+-      let d = i - at; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+-      const a = Math.abs(d);
+-      b.style.transform = `translateX(${d * 68}%) translateZ(${-a * 110}px) rotateY(${Math.max(-1, Math.min(1, -d)) * 38}deg)`;
+-      b.style.opacity = a > 3 ? 0 : 1 - a * .18; b.style.zIndex = 20 - Math.round(a);
+-      b.style.pointerEvents = a > 3 ? 'none' : ''; b.tabIndex = a ? -1 : 0; b.classList.toggle('front', !a);
+-    });
+-    const p = l[at]; cap.textContent = ''; tools.textContent = '';
+-    if (!p) { cap.textContent = EMPTY[tab]; return; }
+-    cap.append(el('b', null, p.title), el('small', null, [KINDS[p.kind], p.author, tab === 'read' && `${p.count} ${p.count === 1 ? 'open' : 'opens'}${school ? '' : ' on this computer'}`].filter(Boolean).join(' · ')));
+-    const button = (label, fn) => { const b = el('button', null, label); b.type = 'button'; b.onclick = fn; tools.append(b); return b; };
+-    const move = s => { at = (at + s + n) % n; place(); };
+-    button('‹', () => move(-1)).setAttribute('aria-label', 'Previous title');
+-    const marks = get('scholi-shelf:marks', {});
+-    button(marks[p.key] ? '♥ Bookmarked' : '♡ Bookmark', () => { if (marks[p.key]) delete marks[p.key]; else marks[p.key] = p; set('scholi-shelf:marks', marks); if (tab === 'marks') draw(); else place(); });
+-    button(paused ? 'Play' : 'Pause', () => { paused = !paused; place(); });
+-    button('›', () => move(1)).setAttribute('aria-label', 'Next title');
+-  }
+-  function draw() {
+-    const row = (box, items, current, pick) => { box.textContent = ''; for (const [k, label] of Object.entries(items)) { const b = el('button', null, label); b.type = 'button'; b.setAttribute('aria-pressed', k === current); b.onclick = () => { pick(k); at = 0; draw(); }; box.append(b); } };
+-    row(tabs, TABS, tab, k => { tab = k; }); row(chips, KINDS, kind, k => { kind = k; });
+-    stage.textContent = '';
+-    list().forEach((p, i) => {
+-      const a = el('a', 'bk'); a.href = url(p); if (a.href.startsWith('http') && new URL(a.href).origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } a.style.setProperty('--h', (i * 47 + 210) % 360); a.setAttribute('aria-label', p.title);
+-      a.append(el('span', null, p.title));
+-      const src = p.cover || covers[p.key]?.url;
+-      if (src) { const img = el('img'); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = src; a.append(img); }
+-      a.onclick = e => {
+-        if (i !== at) { e.preventDefault(); at = i; place(); return; }
+-        const opens = get('scholi-shelf:opens', {}); opens[p.key] = { ...p, count: (opens[p.key]?.count || 0) + 1 }; set('scholi-shelf:opens', opens);
+-        if (school && picks.some(x => x.key === p.key)) {
+-          school[p.key] = (school[p.key] || 0) + 1;
+-          fetch('/api/shelf', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: p.key }) }).catch(() => {});
+-        }
+-      };
+-      stage.append(a);
+-    });
+-    place();
+-  }
+-  for (const [on, off] of [['pointerenter', 'pointerleave'], ['focusin', 'focusout']]) { root.addEventListener(on, () => { held = true; }); root.addEventListener(off, () => { held = false; }); }
+-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+-  setInterval(() => { const n = stage.childElementCount; if (n > 1 && !held && !paused && !still.matches && !document.hidden && !document.body.classList.contains('chatting')) { at = (at + 1) % n; place(); } }, 3500);
+-  const json = p => fetch(p).then(r => r.ok ? r.json() : null).catch(() => null);
+-  Promise.all([json('/shelf-picks.json'), json('/read-covers.json'), json('/api/shelf')]).then(([p, c, s]) => {
+-    school = s?.counts || null;
+-    if (!p) return; picks = p.picks; covers = c?.enabled ? c.covers : {}; dock.after(root); draw();
+-  });
+-})();
+diff --git a/public/scholi-stories-core.mjs b/public/scholi-stories-core.mjs
+index 8b927c6..5e161c9 100644
+--- a/public/scholi-stories-core.mjs
++++ b/public/scholi-stories-core.mjs
+@@ -39,7 +39,8 @@ export function cleanRecord(r) {
+     minAge: Number.isInteger(r.minAge) && r.minAge >= 0 && r.minAge <= 21 ? r.minAge : null,
+     ageRating: text(r.ageRating, 40),
+     cover: r.coverApproved === true ? safeCover(r.cover) : null,
+-    coverCredit: text(r.coverCredit, 80)
++    coverCredit: text(r.coverCredit, 80),
++    pitch: text(r.pitch, 180)
+   };
+ }
+ 
+diff --git a/public/scholi-stories.css b/public/scholi-stories.css
+index 5cdcbf1..d0c4be6 100644
+--- a/public/scholi-stories.css
++++ b/public/scholi-stories.css
+@@ -73,11 +73,11 @@ body.chatting #storyShelf{display:none}
+ 
+ /* ===== 3D stories shelf: rotating covers + the full card controls for the selected story ===== */
+ #storyShelf .ss-row.ss3d{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(210px,.85fr);gap:14px;align-items:stretch;overflow:auto;scroll-snap-type:none;padding:2px 2px 6px}
+-.ss3-stage{position:relative;min-height:clamp(150px,23vh,300px);border-radius:20px;overflow:hidden;border:1px solid rgba(255,217,102,.35);background:radial-gradient(120% 90% at 50% 100%,rgba(255,217,102,.2),transparent 62%),linear-gradient(180deg,rgba(8,29,66,.78),rgba(5,16,40,.92));perspective:1100px;perspective-origin:50% 36%;cursor:grab;touch-action:pan-y;--tx:0}
++.ss3-stage{position:relative;min-height:clamp(150px,19vh,300px);border-radius:20px;overflow:hidden;border:1px solid rgba(255,217,102,.35);background:radial-gradient(120% 90% at 50% 100%,rgba(255,217,102,.2),transparent 62%),linear-gradient(180deg,rgba(8,29,66,.78),rgba(5,16,40,.92));perspective:1100px;perspective-origin:50% 36%;cursor:grab;touch-action:pan-y;--tx:0}
+ .ss3-stage.dragging{cursor:grabbing}
+ .ss3-stage:focus-visible{outline:3px solid #ffd966;outline-offset:3px}
+-.ss3-scene{position:absolute;inset:0;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateX(5deg) rotateY(calc(var(--tx)*6deg));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+-.ss3-ring{position:relative;width:clamp(62px,min(8.6vw,11.5vh),122px);aspect-ratio:2/3;transform-style:preserve-3d;margin-top:-8%}
++.ss3-scene{position:absolute;inset:0 0 46px 0;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateX(5deg) rotateY(calc(var(--tx)*6deg));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
++.ss3-ring{position:relative;width:clamp(62px,min(8.6vw,9vh),122px);aspect-ratio:2/3;transform-style:preserve-3d;margin-top:-3%}
+ .ss3-book{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform,opacity}
+ .ss3-book .ss-cover{position:absolute;inset:0;aspect-ratio:auto;border-radius:3px 12px 12px 3px;filter:brightness(.6) saturate(.8);transition:filter .5s,box-shadow .5s}
+ .ss3-book .ss-card:hover .ss-cover{transform:none}
+@@ -102,10 +102,58 @@ body.chatting #storyShelf{display:none}
+ .ss3-panel .ss-title{font-size:clamp(18px,1.6vw,22px);color:#ffd966;margin-top:0}
+ .ss3-panel .ss-by,.ss3-panel .ss-meta{font-size:13px}
+ #storyShelf.ss3-still :is(.ss3-dust i,.ss3-shine,.ss3-floor ellipse){animation-play-state:paused}
+-@media(max-height:820px) and (min-width:900px){.ss3-panel{padding:9px 12px}.ss3-panel .ss-panelcard{gap:4px}.ss3-panel .ss-meta{display:none}.ss3-panel .ss-title{font-size:17px}.ss3-btn{width:30px;height:30px;font-size:17px}.ss3-nav{bottom:5px}}
+-@media(max-width:899px){#storyShelf .ss-row.ss3d{grid-template-columns:1fr;overflow:visible}.ss3-stage{min-height:270px}.ss3-ring{width:clamp(96px,26vw,128px)}}
++@media(max-height:820px) and (min-width:900px){.ss3-panel p.ss-read{display:none}.ss3-panel{padding:9px 12px}.ss3-panel .ss-panelcard{gap:4px}.ss3-panel .ss-meta{display:none}.ss3-panel .ss-title{font-size:17px}.ss3-btn{width:30px;height:30px;font-size:17px}.ss3-nav{bottom:5px}}
++
+ @media(prefers-reduced-motion:reduce){.ss3-dust{display:none}.ss3-book.front .ss3-shine,.ss3-floor ellipse,.ss3-panel{animation:none}.ss3-scene{transition:none}}
+ @keyframes ss3Shine{0%,55%{background-position:130% 0}100%{background-position:-60% 0}}
+ @keyframes ss3Dash{to{stroke-dashoffset:-240}}
+ @keyframes ss3Dust{0%{transform:translateY(0);opacity:0}12%{opacity:var(--a)}85%{opacity:var(--a)}100%{transform:translateY(-300px) translateX(20px);opacity:0}}
+ @keyframes ss3Swap{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
++
++/* recommendation line in the selected-story panel */
++.ss3-panel .ss-pitch{margin:0;font-size:12.5px;line-height:1.4;color:#eaf0ff;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
++.ss3-panel .ss-pitch b{color:#ffd966;font-weight:800}
++.ss3-panel{overflow:auto}
++@media(max-height:820px) and (min-width:900px){.ss3-panel .ss-pitch{font-size:11.5px;-webkit-line-clamp:2}.ss3-panel .ss-by{display:none}}
++
++/* ===== device fit: follow the card's real width, never clip, never overlap ===== */
++#storyShelf{container-type:inline-size;width:100%;align-self:stretch}
++.ss3-panel output{white-space:nowrap}
++.ss3-panel .ss-ctl{flex-wrap:wrap}
++@container (max-width:620px){
++  #storyShelf .ss-row.ss3d{grid-template-columns:minmax(0,1fr);overflow:visible}
++  .ss3-stage{min-height:min(300px,62vw);min-height:clamp(230px,62vw,300px)}
++  .ss3-ring{width:clamp(88px,24vw,124px);margin-top:-4%}
++  .ss3-panel{height:auto}
++}
++@container (max-width:380px){
++  .ss3-btn{width:34px;height:34px}
++  .ss3-panel{padding:12px}
++  #storyShelf .ss-sub{font-size:12px}
++}
++/* desktop layout with little room (short screens, or a narrow centre card): let the card scroll instead of squeezing the shelf */
++@media (min-width:900px) and (max-height:740px),(min-width:900px) and (max-width:1180px){
++  #stage{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
++  #storyShelf{flex:none}
++  #storyShelf .ss-row.ss3d{overflow:visible}
++  .ss3-stage{min-height:250px}
++  .ss3-ring{width:clamp(88px,9vw,118px);margin-top:-6%}
++  .ss3-panel{height:auto;padding:14px}
++  .ss3-panel .ss-pitch{font-size:12.5px;-webkit-line-clamp:4}
++  .ss3-panel .ss-by,.ss3-panel .ss-meta{display:block}.ss3-panel p.ss-read{display:block}
++  .ss3-btn{width:36px;height:36px;font-size:20px}.ss3-nav{bottom:8px}
++}
++/* very short landscape phones: keep the shelf a comfortable height */
++@media (max-height:430px){.ss3-stage{min-height:230px}}
++/* very tall screens: keep the shelf a sensible size instead of stretching */
++#storyShelf .ss-row.ss3d{max-height:560px}
++@media (max-height:740px),(max-width:1180px){#storyShelf .ss-row.ss3d{max-height:none}}
++@container (max-width:620px){#storyShelf .ss-row.ss3d{max-height:none}}
++
++/* panel card must fill the panel (the base .ss-card width rule is more specific) */
++#storyShelf .ss3-panel .ss-panelcard{flex:1 1 auto;width:100%;min-width:0}
++/* sitewide floating shortcuts would sit on top of the shelf controls on small screens: tuck them away while the shelf is in view */
++@media (max-width:1180px){
++  #scholi-read-launch,.sv-open{transition:opacity .2s}
++  body.ss-in-view #scholi-read-launch,body.ss-in-view .sv-open{opacity:0;pointer-events:none}
++}
+diff --git a/public/scholi-stories.js b/public/scholi-stories.js
+index 7c587c5..7ef5cb2 100644
+--- a/public/scholi-stories.js
++++ b/public/scholi-stories.js
+@@ -21,7 +21,7 @@
+   head.append(titles, chips, browse);
+   const live = el('p', 'ss-note'); live.setAttribute('role', 'status');
+   const row = el('div', 'ss-row'); row.setAttribute('aria-label', 'Story covers');
+-  const note = el('p', 'ss-note', 'Links open the official reading site in a new tab. Your reading place is kept on this device only.');
++  const note = el('p', 'ss-note', 'Links open the official reading site in a new tab. Cover images come from AniList. Your reading place is kept on this device only.');
+   root.append(head, row, note, live);
+   stage.appendChild(root);
+ 
+@@ -81,6 +81,7 @@
+     card.append(el('h3', 'ss-title', rec.title));
+     if (by) card.append(el('p', 'ss-by', by));
+     if (meta) card.append(el('p', 'ss-meta', meta));
++    if (rec.pitch && opts.noCover) { const why = el('p', 'ss-pitch'); why.title = rec.pitch; why.append(el('b', '', 'Why read it · '), document.createTextNode(rec.pitch)); card.append(why); }
+     card.append(bar, read, ctl, go);
+ 
+     const parts = { out, minus, plus, fill, bar, read, saveBtn, go };
+@@ -140,6 +141,12 @@
+   stage3.addEventListener('pointermove', (e) => { if (still.matches) return; const r = stage3.getBoundingClientRect(); stage3.style.setProperty('--tx', (((e.clientX - r.left) / r.width) - 0.5).toFixed(3)); });
+   stage3.addEventListener('pointerleave', () => stage3.style.setProperty('--tx', 0));
+   if ('IntersectionObserver' in window) new IntersectionObserver((es) => { seen = es.some((x) => x.isIntersecting); }).observe(root);
++  // while the interactive part of the shelf is on screen, the sitewide floating shortcuts step aside (CSS decides on which screens)
++  if ('IntersectionObserver' in window) {
++    const live = new Set();
++    const io2 = new IntersectionObserver((es) => { for (const e of es) (e.isIntersecting ? live.add(e.target) : live.delete(e.target)); document.body.classList.toggle('ss-in-view', live.size > 0 && !document.body.classList.contains('chatting')); });
++    io2.observe(stage3); io2.observe(panel);
++  }
+   function frame(t) {
+     requestAnimationFrame(frame);
+     if (!seen || document.hidden || !shown.length) return;
+@@ -161,6 +168,41 @@
+     at = Math.min(at, Math.max(shown.length - 1, 0)); angle = target = -at * step();
+   }
+ 
++  // ---------- cover photos (same AniList source as "Browse all stories") ----------
++  const COVER_KEY = 'scholi_stories_covers_v1', COVER_TTL = 14 * 864e5;
++  const norm = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
++  const readCovers = () => { try { const v = JSON.parse(localStorage.getItem(COVER_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
++  const writeCovers = (v) => { try { localStorage.setItem(COVER_KEY, JSON.stringify(v)); } catch { /* optional */ } };
++  const okCover = (u) => typeof u === 'string' && /^https:\/\/[a-z0-9.-]*anilist\.co\//i.test(u);
++  let coversStarted = false;
++  async function loadCovers() {
++    if (coversStarted) return; coversStarted = true;
++    const need = catalog.filter((r) => !r.cover);
++    if (!need.length) return;
++    const cache = readCovers(), now = Date.now(); let changed = false, fresh = false;
++    for (const r of need) { const c = cache[r.id]; if (c && okCover(c.u) && now - c.at < COVER_TTL) { r.cover = c.u; r.coverCredit = 'Cover: AniList'; changed = true; } }
++    if (changed) { buildRing(); place(); drawPanel(); }
++    const todo = need.filter((r) => !r.cover && !(cache[r.id] && now - cache[r.id].at < 864e5 && !cache[r.id].u));
++    if (!todo.length) return;
++    let D; try { D = await import('/scholi-stories-discover-core.mjs'); } catch { return; }
++    const queue = todo.slice(); let stop = false;
++    const worker = async () => {
++      while (queue.length && !stop) {
++        const r = queue.shift();
++        try {
++          const res = await D.searchMedia({ search: r.title, format: r.formats.includes('manhwa') || r.formats.includes('webtoon') ? 'manhwa' : r.formats.includes('manhua') ? 'manhua' : 'manga' });
++          const want = norm(r.title);
++          const hit = res.items.find((i) => norm(i.title) === want) || res.items.find((i) => { const t = norm(i.title); return t && want.length > 3 && (t.startsWith(want) || want.startsWith(t)); });
++          if (hit && okCover(hit.cover)) { r.cover = hit.cover; r.coverCredit = 'Cover: AniList'; cache[r.id] = { u: hit.cover, at: Date.now() }; fresh = true; }
++          else { cache[r.id] = { u: null, at: Date.now() }; fresh = true; }
++        } catch (e) { if (e && e.message === 'rate') stop = true; }
++      }
++    };
++    await Promise.all([worker(), worker()]);
++    if (fresh) writeCovers(cache);
++    if (todo.some((r) => r.cover) && !(drag && drag.moved)) { buildRing(); place(); drawPanel(); }
++  }
++
+   function render() {
+     chips.replaceChildren();
+     for (const [key, label] of CATEGORIES) {
+@@ -182,6 +224,6 @@
+   window.addEventListener('storage', (e) => { if (core && e.key === core.PROGRESS_KEY) { progress = load(); render(); } });
+ 
+   Promise.all([import('/scholi-stories-core.mjs'), fetch('/stories.json', { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('catalog'); return r.json(); })])
+-    .then(([mod, data]) => { core = mod; catalog = core.cleanCatalog(data); progress = load(); render(); })
++    .then(([mod, data]) => { core = mod; catalog = core.cleanCatalog(data); progress = load(); render(); loadCovers(); })
+     .catch(() => { row.replaceChildren(el('p', 'ss-empty', 'Story recommendations are temporarily unavailable.')); });
+ })();
+diff --git a/public/stories.json b/public/stories.json
+index 05444b7..7ec227f 100644
+--- a/public/stories.json
++++ b/public/stories.json
+@@ -3,33 +3,136 @@
+     "id": "one-piece",
+     "title": "One Piece",
+     "author": "Eiichiro Oda",
+-    "formats": ["manga"],
++    "formats": [
++      "manga"
++    ],
+     "platform": "VIZ",
+     "url": "https://www.viz.com/one-piece",
+     "minAge": 13,
+     "ageRating": "Teen (VIZ)",
+     "approved": true,
++    "coverApproved": false,
++    "pitch": "A cheerful pirate captain and his crew sail the Grand Line in search of the legendary treasure, the One Piece."
++  },
++  {
++    "id": "tower-of-god",
++    "title": "Tower of God",
++    "author": "SIU",
++    "formats": [
++      "manhwa",
++      "webtoon"
++    ],
++    "platform": "WEBTOON",
++    "url": "https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95",
++    "approved": true,
++    "coverApproved": false,
++    "pitch": "A boy follows his only friend into a mysterious tower where every floor is a new test."
++  },
++  {
++    "id": "dr-stone",
++    "title": "Dr. STONE",
++    "author": "Riichiro Inagaki, Boichi",
++    "formats": [
++      "manga"
++    ],
++    "platform": "VIZ",
++    "url": "https://www.viz.com/dr-stone",
++    "pitch": "All of humanity is turned to stone, and a science-loving teen sets out to rebuild civilization from scratch.",
++    "approved": true,
++    "coverApproved": false
++  },
++  {
++    "id": "eleceed",
++    "title": "Eleceed",
++    "author": "ZHENA, Jin Son",
++    "formats": [
++      "manhwa",
++      "webtoon"
++    ],
++    "platform": "WEBTOON",
++    "url": "https://www.webtoons.com/en/action/eleceed/list?title_no=1571",
++    "pitch": "A kind-hearted teen with lightning reflexes teams up with a cat who is secretly a master fighter.",
++    "approved": true,
++    "coverApproved": false
++  },
++  {
++    "id": "my-hero-academia",
++    "title": "My Hero Academia",
++    "author": "Kohei Horikoshi",
++    "formats": [
++      "manga"
++    ],
++    "platform": "VIZ",
++    "url": "https://www.viz.com/my-hero-academia",
++    "pitch": "In a world where almost everyone has a superpower, a boy born without one dreams of becoming a hero anyway.",
++    "approved": true,
+     "coverApproved": false
+   },
+   {
+     "id": "spy-x-family",
+     "title": "Spy x Family",
+     "author": "Tatsuya Endo",
+-    "formats": ["manga"],
++    "formats": [
++      "manga"
++    ],
+     "platform": "VIZ",
+     "url": "https://www.viz.com/spy-x-family",
+     "minAge": 16,
+     "ageRating": "Teen Plus (VIZ)",
+     "approved": true,
+-    "coverApproved": false
++    "coverApproved": false,
++    "pitch": "A spy, an assassin and a mind-reading girl hide their secrets to pose as one ordinary family."
+   },
+   {
+-    "id": "tower-of-god",
+-    "title": "Tower of God",
+-    "author": "SIU",
+-    "formats": ["manhwa", "webtoon"],
++    "id": "unordinary",
++    "title": "unOrdinary",
++    "author": "uru-chan",
++    "formats": [
++      "manhwa",
++      "webtoon"
++    ],
+     "platform": "WEBTOON",
+-    "url": "https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95",
++    "url": "https://www.webtoons.com/en/super-hero/unordinary/list?title_no=679",
++    "pitch": "At a school where your power decides your rank, one student with a quiet secret challenges the system.",
++    "approved": true,
++    "coverApproved": false
++  },
++  {
++    "id": "haikyu",
++    "title": "Haikyu!!",
++    "author": "Haruichi Furudate",
++    "formats": [
++      "manga"
++    ],
++    "platform": "VIZ",
++    "url": "https://www.viz.com/shonenjump/chapters/haikyu",
++    "pitch": "A short, fearless volleyball player with a huge jump joins a high-school team and chases the national stage.",
++    "approved": true,
++    "coverApproved": false
++  },
++  {
++    "id": "naruto",
++    "title": "Naruto",
++    "author": "Masashi Kishimoto",
++    "formats": [
++      "manga"
++    ],
++    "platform": "VIZ",
++    "url": "https://www.viz.com/naruto",
++    "pitch": "An outcast young ninja never stops trying to earn his village’s respect and become its Hokage.",
++    "approved": true,
++    "coverApproved": false
++  },
++  {
++    "id": "blue-box",
++    "title": "Blue Box",
++    "author": "Kouji Miura",
++    "formats": [
++      "manga"
++    ],
++    "platform": "VIZ",
++    "url": "https://www.viz.com/shonenjump/chapters/blue-box",
++    "pitch": "Two student athletes train at the same school gym, pushing each other to do their best in badminton and basketball.",
+     "approved": true,
+     "coverApproved": false
+   }
+diff --git a/read-studio/src/app.js b/read-studio/src/app.js
+index 9509fb4..41b8e30 100644
+--- a/read-studio/src/app.js
++++ b/read-studio/src/app.js
+@@ -94,7 +94,7 @@ function cover(w) {
+   i.onerror = () => { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);next(); };
+   Promise.all([coverPermissionsReady,referenceCoversReady]).then(()=>{
+     const approved=authorizedCovers.get(w.id);
+-    if(['manga','manhwa','manhua','webcomic','light-novel'].includes(w.kind)){candidates.splice(0,candidates.length);if(approved)add(approved.coverUrl);}
++    if(w.source!=='anilist'&&['manga','manhwa','manhua','webcomic','light-novel'].includes(w.kind)){candidates.splice(0,candidates.length);if(approved)add(approved.coverUrl);}
+     const reference=referenceCovers.get(w.id);if(reference)add(reference.url);
+ 
+     const cached=coverCache[w.id];if(cached&&Date.now()-cached.at<coverCacheTTL){const pos=candidates.indexOf(cached.url);if(pos>0){candidates.splice(pos,1);candidates.unshift(cached.url);}}
+@@ -121,7 +121,7 @@ const copy = async (t, m = 'Copied') => { try { await navigator.clipboard.writeT
+ const ttl = 6 * 3600e3;
+ function cacheGet(k) { try { const v = JSON.parse(localStorage.getItem('scholi-read:v1:cache:' + k)); if (v && Date.now() - v.at < ttl) return v.works; } catch { /* no cache */ } return null; }
+ function cacheSet(k, works) { try { localStorage.setItem('scholi-read:v1:cache:' + k, JSON.stringify({ at: Date.now(), works })); } catch { /* quota */ } }
+-async function serverCatalog(source, o) { const u = new URL(CFG.api + '/catalog', location.href); u.searchParams.set('source', source); for (const [k, v] of Object.entries({ q: o.q, kind: o.kind, page: o.page, schoolMode: o.schoolMode })) if (v != null && v !== '') u.searchParams.set(k, v); const tok = unlockGet(); const r = await fetch(u, tok ? { headers: { 'x-scholi-school-unlock': tok } } : undefined); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); return (j.works || []).map(normalizeWork).filter(Boolean); }
++async function serverCatalog(source, o) { const u = new URL(CFG.api + '/catalog', location.href); u.searchParams.set('source', source); for (const [k, v] of Object.entries({ q: o.q, kind: o.kind, page: o.page, schoolMode: o.schoolMode })) if (v != null && v !== '') u.searchParams.set(k, v); const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); return (j.works || []).map(normalizeWork).filter(Boolean); }
+ const readProviderCooldown = new Map();
+ const readPending = new Map();
+ async function live(sources,o,key){
+@@ -160,7 +160,7 @@ function renderHome() {
+   hero.append(form);
+   if (pf.school) hero.append(notice('School mode is on: only titles rated suitable for all ages are listed. Open Settings to change this.'));
+   f.append(hero);
+-  hall?.destroy(); hall = createHall({ el, reg, store, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES, catalogReady });
++  hall?.destroy(); hall = createHall({ el, reg, remember, store, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES, catalogReady });
+   f.append(hall.node);
+   const t = el('div', 'tiles'); CATS.forEach(([slug, label, glyph], i) => { const a = el('a', 'tile'); a.href = '#/browse/' + slug; const [c1, c2] = PAL[i % PAL.length]; a.style.setProperty('--c1', c1); a.style.setProperty('--c2', c2); const n = inCat(slug).length; a.append(el('span', 'glyph', glyph), el('b', null, label), el('small', null, n ? n + ' catalogue records' : 'Browse the live catalogue')); t.append(a); });
+   f.append(section('Explore your next story', null, t));
+@@ -389,20 +389,7 @@ function showSettings() {
+   if (!setDlg.open) setDlg.showModal();
+ }
+ $('#setX').onclick = () => setDlg.close(); setDlg.addEventListener('click', e => { if (e.target === setDlg) setDlg.close(); });
+-const unlockGet = () => { try { const t = sessionStorage.getItem('scholi-read:school-unlock'); return t && Number(t.split('.')[0]) > Date.now() ? t : ''; } catch { return ''; } };
+-async function setSchool(on) {
+-  if (on) { try { sessionStorage.removeItem('scholi-read:school-unlock'); } catch { /* optional */ } store.setPrefs({ school: true }); syncSchool(); route(); return true; }
+-  // Turning School mode off needs the librarian PIN; the server verifies it and then honours the override.
+-  const pin = prompt('Librarian PIN required to turn School mode off. Titles rated teen, mature or unrated may then appear.'); if (!pin) return false;
+-  try {
+-    const r = await fetch(CFG.api + '/school-unlock', { method: 'POST', headers: { 'x-admin-pin': pin } }); const j = await r.json().catch(() => ({}));
+-    if (!r.ok || !j.token) { toast(r.status === 429 ? 'Too many wrong PINs. Try again later.' : 'PIN not accepted. School mode stays on.'); return false; }
+-    try { sessionStorage.setItem('scholi-read:school-unlock', j.token); } catch { /* optional */ }
+-  } catch { toast('Could not verify the PIN. School mode stays on.'); return false; }
+-  store.setPrefs({ school: false }); syncSchool(); route(); return true;
+-}
+-// A device that turned School mode off before the PIN requirement (or whose unlock expired) goes back to School mode.
+-if (!prefs().school && !unlockGet()) store.setPrefs({ school: true });
++function setSchool(on) { store.setPrefs({ school: !!on }); syncSchool(); route(); return true; }
+ function syncSchool() { const b = $('#schoolBtn'), on = prefs().school; b.setAttribute('aria-pressed', String(on)); b.textContent = 'School mode: ' + (on ? 'on' : 'off'); }
+ $('#schoolBtn').onclick = () => setSchool(!prefs().school); $('#settingsBtn').onclick = showSettings;
+ $('#bgBtn').onclick = () => { const p = $('#bgpop'), open = p.hidden; p.hidden = !open; $('#bgBtn').setAttribute('aria-expanded', String(open)); };
+diff --git a/read-studio/src/hall.css b/read-studio/src/hall.css
+index 70b3d2c..776f171 100644
+--- a/read-studio/src/hall.css
++++ b/read-studio/src/hall.css
+@@ -38,9 +38,9 @@
+ .hall-count{font-size:.72rem;letter-spacing:.18em;color:var(--mist);min-width:4rem;text-align:center}
+ .hall.still .hall-dust i,.hall.still .hb-shine,.hall.still .hall-beam,.hall.still .hall-floor ellipse{animation-play-state:paused}
+ 
+-.hall-panel{padding:clamp(1rem,2vw,1.5rem);display:flex;flex-direction:column;gap:.7rem;min-width:0;height:clamp(380px,56vh,520px);overflow:hidden}
++.hall-panel{padding:clamp(1rem,2vw,1.5rem);display:flex;flex-direction:column;gap:.7rem;min-width:0;min-height:clamp(380px,56vh,520px);overflow:visible}
+ .hall-panel>*{flex:none}
+-.hall-panel>.hall-content{flex:1 1 auto;min-height:5rem;overflow:auto;align-content:start;padding-right:.2rem}
++.hall-panel>.hall-content{flex:0 1 auto;min-height:7rem;max-height:min(17rem,42vh);overflow:auto;align-content:start;padding-right:.2rem;overscroll-behavior:contain}
+ .hall-panel.swap{animation:hallSwap .5s cubic-bezier(.2,.7,.2,1)}
+ .hall-badges{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.35rem}
+ .hall-name{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,2.4vw,1.75rem);line-height:1.1;color:var(--gold-hi)}
+@@ -73,7 +73,7 @@
+ .hall-coll label.btn{cursor:pointer}
+ .hall-coll label.btn:focus-within{outline:2px solid var(--gold-hi);outline-offset:3px}
+ 
+-@media(max-width:860px){.hall-body{grid-template-columns:1fr}.hall-panel{height:auto}.hall-panel>.hall-content{max-height:20rem}.hall-stage{min-height:380px}.hs-row{grid-template-columns:5.2rem minmax(0,1fr)}.hs-c{display:none}}
++@media(max-width:860px){.hall-body{grid-template-columns:1fr}.hall-panel{min-height:0}.hall-panel>.hall-content{max-height:20rem}.hall-stage{min-height:380px}.hs-row{grid-template-columns:5.2rem minmax(0,1fr)}.hs-c{display:none}}
+ @media(prefers-reduced-motion:reduce){.hall-title .k{animation:none;opacity:1;transform:none}.hall-new,.hb.front .hb-shine,.hall-beam,.hall-dust i,.hall-floor ellipse,.hs-row,.hall-panel.swap,.hall-pulse{animation:none}.hs-row{opacity:1;transform:none}.hall-dust{display:none}.hall-scene{transition:none}}
+ 
+ @keyframes hallLetter{to{opacity:1;transform:none}}
+@@ -94,3 +94,12 @@
+ .hero2.compact .notice{margin-top:.6rem}
+ .hero2.compact .eyebrow{display:none}
+ .hall{margin-top:.6rem}
++
++/* small phones: keep every control on-screen and tappable */
++@media(max-width:400px){.hall-tabs button{padding:.3rem .6rem}.hall-export .btn,.hall-actions .btn{flex:1 1 auto}.hall-stage{min-height:340px}.hall-nav .ib{width:2.6rem;height:2.6rem}}
++@media(max-height:430px) and (orientation:landscape){.hall-stage{min-height:340px}}
++/* keep the shelf from stretching absurdly on very large screens */
++@media(min-width:1800px){.hall{max-width:1600px;margin-inline:auto}}
++.hall-sync{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap;margin:.2rem auto .6rem;font-size:.85rem;opacity:.85;text-align:center}
++.hall-sync:empty{display:none}
++.hall-sync span{max-width:60ch}
+diff --git a/read-studio/src/hall.js b/read-studio/src/hall.js
+index 3233d87..6e675d9 100644
+--- a/read-studio/src/hall.js
++++ b/read-studio/src/hall.js
+@@ -3,6 +3,7 @@
+ // automatically, and adds or exports it to the SCHOLI Nexus collection without leaving the page.
+ import { createTranslator, detectLang, LANGS } from '../../lib/read/core.mjs';
+ import { createNexusCollection } from '../../lib/read/nexus-collection.mjs';
++import { loadStories } from '../../lib/read/anilist-stories.mjs';
+ import { toJson, toCsv, toSql, callNumber } from '../../lib/read/schema.mjs';
+ 
+ const MAX_BOOKS = 12;
+@@ -14,10 +15,11 @@ const TABS = [['record', 'Schema'], ['json', 'JSON'], ['sql', 'SQL'], ['en', 'En
+  */
+ export function createHall(ctx) {
+   const { el, reg, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES } = ctx;
++  const remember = ctx.remember || (w => { reg.set(w.id, w); return w; });
+   const still = matchMedia('(prefers-reduced-motion: reduce)');
+   const translator = createTranslator({ target: 'en', order: prefs().order });
+   const tcache = new Map(); // work id -> translation block | 'same' | 'error'
+-  let filter = 'all', items = [], at = 0, angle = 0, tab = 'record', held = false, drag = null, dead = false, visible = true, lastAuto = performance.now(), trTimer = 0, raf = 0;
++  let sync = { state: 'idle', n: 0, at: 0, failed: [] }, filter = 'all', items = [], at = 0, angle = 0, tab = 'record', held = false, drag = null, dead = false, visible = true, lastAuto = performance.now(), trTimer = 0, raf = 0;
+ 
+   // ---------- DOM ----------
+   const node = el('section', 'hall'); node.setAttribute('aria-label', 'SCHOLI Collection Hall');
+@@ -25,7 +27,8 @@ export function createHall(ctx) {
+   const flag = el('span', 'hall-new', 'New');
+   const h = el('h2', 'sec hall-title'); h.setAttribute('aria-label', 'Collection Hall');
+   [...'Collection Hall'].forEach((c, i) => { const s = el('span', 'k', c === ' ' ? '\u00a0' : c); s.style.setProperty('--i', i); s.setAttribute('aria-hidden', 'true'); h.append(s); });
+-  head.append(flag, h, el('p', 'sub', 'Turn the shelf. Every book is a catalogue record with its own schema, an automatic English translation, and a one-tap save to the SCHOLI Nexus collection.'));
++  head.append(flag, h, el('p', 'sub', 'Turn the shelf. Every book and story is a catalogue record with its own schema, an automatic English translation, and a one-tap save to the SCHOLI Nexus collection. Stories sync from AniList.'));
++  const syncRow = el('p', 'hall-sync'); syncRow.setAttribute('role', 'status');
+   const chips = el('div', 'chips hall-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Filter the hall');
+   const body = el('div', 'hall-body');
+   const stage = el('div', 'hall-stage'); stage.tabIndex = 0; stage.setAttribute('role', 'group'); stage.setAttribute('aria-roledescription', 'carousel'); stage.setAttribute('aria-label', 'Books on the shelf. Use the left and right arrow keys to turn it.');
+@@ -41,11 +44,11 @@ export function createHall(ctx) {
+   const panel = el('aside', 'hall-panel glass'); panel.setAttribute('aria-label', 'Selected record');
+   body.append(stage, panel);
+   const coll = el('div', 'hall-coll glass'); coll.setAttribute('aria-label', 'SCHOLI Nexus collection');
+-  node.append(head, chips, body, coll);
++  node.append(head, syncRow, chips, body, coll);
+ 
+   // ---------- data ----------
+   const pool = () => [...reg.values()].filter(w => w && w.title && (!prefs().school || w.rating === 'general'));
+-  const inFilter = w => filter === 'all' || w.categories.includes(filter);
++  const inFilter = w => filter === 'all' || (filter === 'stories' ? w.source === 'anilist' : w.categories.includes(filter));
+   const score = w => (w.access === 'read-here' ? 4 : 0) + (w.coverUrl ? 2 : 0) + (w.description ? 1 : 0);
+   function pickItems() {
+     const all = pool().filter(inFilter).sort((a, b) => score(b) - score(a));
+@@ -62,7 +65,8 @@ export function createHall(ctx) {
+   function drawChips() {
+     chips.textContent = '';
+     const have = new Set(pool().flatMap(w => w.categories));
+-    [['all', 'All'], ...CATS.filter(c => have.has(c[0])).map(c => [c[0], c[1]])].forEach(([slug, label]) => {
++    const hasStories = pool().some(w => w.source === 'anilist');
++    [['all', 'All'], ...(hasStories ? [['stories', 'Stories · AniList']] : []), ...CATS.filter(c => have.has(c[0])).map(c => [c[0], c[1]])].forEach(([slug, label]) => {
+       const b = el('button', 'chip', label); b.type = 'button'; b.setAttribute('aria-pressed', String(slug === filter));
+       b.onclick = () => { filter = slug; at = 0; build(); drawChips(); }; chips.append(b);
+     });
+@@ -202,6 +206,7 @@ export function createHall(ctx) {
+     add.onclick = () => { try { if (saved) { nexus.remove(w.id); toast('Removed from the Nexus collection'); } else { nexus.add(w, { translation: tr(w) }); toast('Added to the SCHOLI Nexus collection'); } } catch (e) { toast(e.message); } drawPanel(true); drawColl(); };
+     acts.append(add);
+     if (w.access === 'read-here') { const r = el('button', 'btn ghost', ctx.store.progress(w.id) ? 'Continue reading' : 'Read now'); r.type = 'button'; r.onclick = () => openWork(w); acts.append(r); }
++    for (const l of (w.links || []).filter(x => x.kind === 'official').slice(0, 2)) { const a = el('a', 'btn ghost', l.label); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; acts.append(a); }
+     const d = el('button', 'btn ghost', 'Full details'); d.type = 'button'; d.onclick = () => showDetail(w.id); acts.append(d);
+     panel.append(acts, exportMenu(w));
+     if (!keepTab) panel.classList.remove('swap'), void panel.offsetWidth, panel.classList.add('swap');
+@@ -227,9 +232,33 @@ export function createHall(ctx) {
+     bar.append(impL, clr); coll.append(bar);
+   }
+ 
+-  function refresh() { drawChips(); const keep = cur()?.id; build(); const i = items.findIndex(w => w.id === keep); if (i > 0) { at = i; angle = target = -i * step(); place(); drawPanel(); } drawColl(); }
++  // ---------- AniList stories (same source and filters as "Browse all stories") ----------
++  function drawSync() {
++    syncRow.textContent = '';
++    const msg = sync.state === 'loading' ? 'Syncing stories from AniList…'
++      : sync.state === 'ok' && prefs().school ? `${sync.n} stories from AniList are synced but hidden while School mode is on, because AniList titles have no age rating checked by the library. Turn School mode off with the School mode button to show them.`
++      : sync.state === 'ok' ? `${sync.n} stories from AniList are on the shelf (manga, manhwa, manhua)${sync.failed.length ? '; ' + sync.failed.join(', ') + ' could not load' : ''}.`
++      : sync.state === 'error' ? 'AniList stories could not load right now. The rest of the hall is unaffected.' : '';
++    if (!msg) return;
++    syncRow.append(el('span', null, msg));
++    if (sync.state !== 'loading') { const b = el('button', 'btn ghost sm', sync.state === 'error' ? 'Try again' : 'Sync again'); b.type = 'button'; b.onclick = () => syncStories(true); syncRow.append(b); }
++  }
++  async function syncStories(force) {
++    if (sync.state === 'loading') return; sync = { ...sync, state: 'loading' }; drawSync();
++    try {
++      let st = null; try { st = window.localStorage; } catch { /* blocked */ }
++      const r = await loadStories({ storage: st, force: !!force });
++      if (dead) return;
++      r.works.forEach(remember);
++      sync = { state: r.works.length ? 'ok' : 'error', n: r.works.length, at: r.at, failed: r.failed };
++      if (force) toast(r.works.length ? 'Stories synced from AniList' : 'AniList is not reachable right now');
++      refresh();
++    } catch { if (!dead) { sync = { ...sync, state: 'error' }; drawSync(); } }
++  }
++
++  function refresh() { drawSync(); drawChips(); const keep = cur()?.id; build(); const i = items.findIndex(w => w.id === keep); if (i > 0) { at = i; angle = target = -i * step(); place(); drawPanel(); } drawColl(); }
+   ctx.catalogReady?.then(() => { if (!dead && node.isConnected) refresh(); });
+-  drawChips(); build(); drawColl();
++  drawChips(); build(); drawColl(); syncStories(false);
+   const onChange = () => { if (!dead) { drawColl(); drawPanel(true); } };
+   addEventListener('scholi-nexus-collection', onChange);
+   return { node, refresh, destroy() { dead = true; cancelAnimationFrame(raf); io?.disconnect(); removeEventListener('scholi-nexus-collection', onChange); } };
+diff --git a/tests/read-anilist-stories.test.mjs b/tests/read-anilist-stories.test.mjs
+new file mode 100644
+index 0000000..51ba7b9
+--- /dev/null
++++ b/tests/read-anilist-stories.test.mjs
+@@ -0,0 +1,65 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { storyToWork, loadStories, STORIES_CACHE_KEY } from '../lib/read/anilist-stories.mjs';
++
++const media = (id, over = {}) => ({ id, isAdult: false, title: { english: 'Story ' + id }, countryOfOrigin: 'JP', genres: ['Action'], status: 'RELEASING', chapters: 12,
++  description: 'A <b>short</b> pitch.', coverImage: { large: 'https://s4.anilist.co/file/c' + id + '.jpg', color: '#112233' }, siteUrl: 'https://anilist.co/manga/' + id,
++  externalLinks: [{ type: 'INFO', url: 'https://www.viz.com/story-' + id }], staff: { edges: [{ role: 'Story & Art', node: { name: { full: 'Author ' + id } } }] }, ...over });
++const fakeFetch = pages => async (_u, init) => {
++  const v = JSON.parse(init.body).variables; const media = pages[v.country] ?? [];
++  if (media === 'fail') return { ok: false, status: 500, json: async () => ({}) };
++  return { ok: true, status: 200, json: async () => ({ data: { Page: { pageInfo: { hasNextPage: false }, media } } }) };
++};
++const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m }; };
++
++test('an AniList story becomes a valid SCHOLI READ work', async () => {
++  const { works } = await loadStories({ fetchImpl: fakeFetch({ JP: [media(1)], KR: [], CN: [] }) });
++  assert.equal(works.length, 1);
++  const w = works[0];
++  assert.equal(w.id, 'anilist:1'); assert.equal(w.kind, 'manga'); assert.equal(w.source, 'anilist');
++  assert.equal(w.access, 'official-link'); assert.equal(w.rights.status, 'copyrighted'); assert.equal(w.readable, null);
++  assert.equal(w.creators[0].name, 'Author 1'); assert.equal(w.status, 'ongoing'); assert.equal(w.rating, 'unrated');
++  assert.ok(w.categories.includes('manga')); assert.equal(w.description, 'A short pitch.');
++  assert.ok(w.links.some(l => l.kind === 'official' && l.url.startsWith('https://www.viz.com/')));
++  assert.match(w.coverUrl, /^https:\/\/s4\.anilist\.co\//);
++});
++
++test('adult, Ecchi and cover-less titles never reach the hall', async () => {
++  const bad = [media(2, { isAdult: true }), media(3, { genres: ['Ecchi'] }), media(4, { coverImage: {} }), media(5)];
++  const { works } = await loadStories({ fetchImpl: fakeFetch({ JP: bad, KR: [], CN: [] }) });
++  assert.deepEqual(works.map(w => w.id), ['anilist:5']);
++});
++
++test('manhwa and manhua keep their kind, webtoon hosts become webcomic', async () => {
++  const kr = media(6, { countryOfOrigin: 'KR', externalLinks: [{ type: 'STREAMING', url: 'https://www.webtoons.com/en/x/y/list?title_no=1' }] });
++  const cn = media(7, { countryOfOrigin: 'CN', externalLinks: [] });
++  const { works } = await loadStories({ fetchImpl: fakeFetch({ JP: [], KR: [kr], CN: [cn] }) });
++  const by = Object.fromEntries(works.map(w => [w.id, w]));
++  assert.equal(by['anilist:6'].kind, 'webcomic'); assert.ok(by['anilist:6'].categories.includes('webcomics'));
++  assert.equal(by['anilist:7'].kind, 'manhua'); assert.equal(by['anilist:7'].access, 'metadata-only');
++});
++
++test('a failing format is skipped, the others still load; all failing falls back to the cache', async () => {
++  const st = mem();
++  let r = await loadStories({ fetchImpl: fakeFetch({ JP: [media(8)], KR: 'fail', CN: [] }), storage: st });
++  assert.equal(r.works.length, 1); assert.deepEqual(r.failed, ['manhwa']);
++  assert.ok(st.m.has(STORIES_CACHE_KEY));
++  r = await loadStories({ fetchImpl: fakeFetch({ JP: 'fail', KR: 'fail', CN: 'fail' }), storage: st, force: true });
++  assert.equal(r.works.length, 1); assert.equal(r.cached, true);
++  r = await loadStories({ fetchImpl: fakeFetch({ JP: 'fail', KR: 'fail', CN: 'fail' }) });
++  assert.equal(r.works.length, 0);
++});
++
++test('fresh cache is used without calling AniList; expired cache is refetched', async () => {
++  const st = mem(); let calls = 0; const f = pages => { const g = fakeFetch(pages); return (...a) => { calls++; return g(...a); }; };
++  await loadStories({ fetchImpl: f({ JP: [media(9)], KR: [], CN: [] }), storage: st, nowMs: 1000 });
++  assert.equal(calls, 3);
++  const hit = await loadStories({ fetchImpl: f({ JP: [] }), storage: st, nowMs: 2000 });
++  assert.equal(calls, 3); assert.equal(hit.cached, true); assert.equal(hit.works[0].id, 'anilist:9');
++  await loadStories({ fetchImpl: f({ JP: [media(9)], KR: [], CN: [] }), storage: st, nowMs: 1000 + 7 * 3600e3 });
++  assert.equal(calls, 6);
++});
++
++test('storyToWork rejects anything that is not an AniList story', () => {
++  assert.equal(storyToWork(null), null); assert.equal(storyToWork({ id: 'one-piece', formats: ['manga'], title: 'x' }), null);
++});
