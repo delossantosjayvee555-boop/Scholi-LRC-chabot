@@ -162,7 +162,6 @@ body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
       if (extra.length) more.remove(); else more.disabled = false;
     };
     outside.append(more);
-    if (!items.length) await more.onclick();
   }
 
   const link = (href, textContent) => el('a', { href, textContent, target: '_blank', rel: 'noopener noreferrer' });
