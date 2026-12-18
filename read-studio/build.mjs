@@ -32,6 +32,6 @@ bg = bg + '\n' + tail;
 bg = patch(bg, "paused = !paused; setPauseUI();", "paused = !paused; window.__userPaused = paused; setPauseUI();", 'track user pause');
 let html = r('src/template.html');
 const put = (tag, val) => { html = html.replace(tag, () => val); };
-put('/*BGCSS*/', css); put('/*APPCSS*/', r('src/app.css')); put('/*BGJS*/', bg.replace(/<\/script/gi, '<\\/script')); put('/*APPJS*/', appJs.replace(/<\/script/gi, '<\\/script'));
+put('/*BGCSS*/', css); put('/*APPCSS*/', r('src/app.css') + '\n' + r('src/hall.css')); put('/*BGJS*/', bg.replace(/<\/script/gi, '<\\/script')); put('/*APPJS*/', appJs.replace(/<\/script/gi, '<\\/script'));
  writeFileSync(new URL('../public/scholi-read.html', import.meta.url), html);
 console.log('public/scholi-read.html', (html.length / 1024).toFixed(0) + ' KB');
