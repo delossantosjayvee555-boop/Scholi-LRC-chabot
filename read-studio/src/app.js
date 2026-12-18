@@ -6,6 +6,8 @@ import { createStore, parseBookText, LANGS, escapeHtml } from '../../lib/read/co
 import { openCbz, pageBlob } from '../../lib/read/zip.mjs';
 import { openEpub } from './epub.mjs';
 import { createReader } from './reader.js';
+import { createHall } from './hall.js';
+import { createNexusCollection, COLLECTION_EVENT } from '../../lib/read/nexus-collection.mjs';
 import SQL1 from '../../supabase/migrations/001_scholi_read.sql';
 import SQL2 from '../../supabase/migrations/002_reader_user_data.sql';
 
@@ -16,6 +18,14 @@ let store; try { store = createStore(window.localStorage); } catch { store = cre
 const toastEl = $('#toast'); let toastT = 0;
 const toast = m => { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200); };
 const reader = createReader({ store, toast });
+// SCHOLI Nexus collection: shared with every Nexus page on this origin through the same storage key, so nothing opens in a new tab.
+const nexusChannel = (() => { try { return new BroadcastChannel('scholi-nexus'); } catch { return null; } })();
+const nexus = createNexusCollection((() => { try { return window.localStorage; } catch { return null; } })(), { notify: list => {
+  try { dispatchEvent(new CustomEvent(COLLECTION_EVENT, { detail: { count: list.length } })); } catch { /* optional */ }
+  try { nexusChannel?.postMessage({ type: COLLECTION_EVENT, count: list.length }); } catch { /* optional */ }
+  try { if (window.parent !== window) window.parent.postMessage({ source: 'scholi-read', type: COLLECTION_EVENT, count: list.length }, location.origin); } catch { /* optional */ }
+} });
+addEventListener('storage', e => { if (e.key === 'scholi-nexus:collection:v1') dispatchEvent(new CustomEvent(COLLECTION_EVENT)); });
 
 // ---------- registry of every work seen this session ----------
 const reg = new Map(); [DEMO_WORK, ...SEED_WORKS].forEach(w => reg.set(w.id, w));
@@ -136,50 +146,28 @@ async function live(sources,o,key){
 const errText = e => Object.entries(e).map(([s, m]) => `${SOURCES[s]?.label || s}: ${m}`).join(' · ');
 
 // ---------- views ----------
-const view = $('#view'); let routeToken = 0;
+const view = $('#view'); let routeToken = 0; let hall = null;
 const CATS = [['novels', 'Novels', 'Aa', ['gutenberg', 'openlibrary'], 'novel'], ['manga', 'Manga', '漫', ['mangadex', 'mal'], 'manga'], ['manhwa', 'Manhwa', '한', ['mangadex', 'mal'], 'manhwa'], ['manhua', 'Manhua', '中', ['mangadex', 'mal'], 'manhua'],
   ['webcomics', 'Webcomics', '▦', ['mangadex'], 'webcomic'], ['graphic-novels', 'Graphic novels', '◧', ['openlibrary'], 'graphic-novel'], ['light-novels', 'Light novels', '軽', ['mal', 'anilist'], 'light-novel'], ['classic-comics', 'Classic comics', '◫', ['iacomics'], 'graphic-novel'], ['open-art', 'Open art', '✧', ['commons'], 'other'], ['picture-books', 'Picture books', '✦', ['gutenberg'], 'picture-book'],
   ['filipiniana', 'Filipiniana', 'Ph', ['gutenberg', 'openlibrary'], 'filipiniana'], ['academic', 'Academic', '§', ['openlibrary'], 'academic']];
 const inCat = slug => [...reg.values()].filter(w => w.categories.includes(slug));
 
-function featuredRead(w) {
-  const panel = el('section','featured-read');
-  panel.setAttribute('aria-label','Featured reading');
-  const info = el('div');
-  info.append(el('span','eyebrow','Featured reading'),el('h2',null,w.title),el('p','sub',w.creators.map(x=>x.name).join(', ')),el('p',null,(w.description || 'Discover this title and explore its catalogue record.').slice(0,240)));
-  const actions = el('div','actions');
-  const detail = el('button','btn','Explore title'); detail.type='button'; detail.onclick=()=>showDetail(w.id); actions.append(detail);
-  if(w.access==='read-here'){const read=el('button','btn ghost','Read now');read.type='button';read.onclick=()=>openWork(w);actions.append(read);}
-  info.append(actions); panel.append(cover(w),info); return panel;
-}
 function renderHome() {
-  const f = document.createDocumentFragment(), hero = el('section', 'hero2'), pf = prefs();
+  const f = document.createDocumentFragment(), hero = el('section', 'hero2 compact'), pf = prefs();
   hero.append(Object.assign(el('span', 'eyebrow'), { textContent: 'SCHOLI Nexus' }), el('h1', null, 'SCHOLI READ'), el('p', 'lede', 'Discover. Read. Translate. Explore.'));
   const form = el('form', 'search'); form.setAttribute('role', 'search'); const inp = el('input'); inp.type = 'search'; inp.placeholder = matchMedia('(max-width:640px)').matches ? 'Search titles, authors…' : 'Search novels, manga, manhwa, webcomics, Filipiniana...'; inp.setAttribute('aria-label', 'Search the catalogue'); inp.maxLength = 120; const go = el('button', 'btn', 'Search'); go.type = 'submit'; form.append(inp, go);
   form.onsubmit = e => { e.preventDefault(); if (inp.value.trim()) location.hash = '#/search/' + encodeURIComponent(inp.value.trim()); };
   hero.append(form);
   if (pf.school) hero.append(notice('School mode is on: only titles rated suitable for all ages are listed. Open Settings to change this.'));
   f.append(hero);
-  const featured = [...reg.values()].filter(w => w.coverUrl && (!pf.school || w.rating === 'general') && w.id !== DEMO_WORK.id);
-  if(featured.length) f.append(featuredRead(featured[0]));
+  hall?.destroy(); hall = createHall({ el, reg, store, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES, catalogReady });
+  f.append(hall.node);
   const t = el('div', 'tiles'); CATS.forEach(([slug, label, glyph], i) => { const a = el('a', 'tile'); a.href = '#/browse/' + slug; const [c1, c2] = PAL[i % PAL.length]; a.style.setProperty('--c1', c1); a.style.setProperty('--c2', c2); const n = inCat(slug).length; a.append(el('span', 'glyph', glyph), el('b', null, label), el('small', null, n ? n + ' catalogue records' : 'Browse the live catalogue')); t.append(a); });
   f.append(section('Explore your next story', null, t));
   const prog = store.allProgress().map(p => reg.get(p.id)).filter(w=>w&&(!prefs().school||w.rating==='general')).slice(0, 12); if (prog.length) f.append(section('Continue reading', 'Pick up exactly where you left off.', rail(prog)));
   f.append(section('Read free here', 'Public-domain and open-licence works you can open right now.', rail([DEMO_WORK, ...SEED_WORKS.slice(0, 14)])));
-  const liveRails = [['manga', 'Popular manga'], ['manhwa', 'Popular manhwa'], ['manhua', 'Popular manhua']];
-  for (const [kind, title] of liveRails) { const holder = el('div'); holder.append(skeletons(6)); f.append(section(title, 'Catalogue records from open sources. Titles link to their official publisher or platform.', holder)); loadRail(holder, kind); }
   view.append(f);
 }
-async function loadRail(holder, kind) {
-  await catalogReady;
-  const localTitles=STATIC.filter(w=>w.kind===kind&&(!prefs().school||w.rating==='general')).slice(0,14);
-  if(localTitles.length){holder.textContent='';holder.append(rail(localTitles));return;}
-
-  const my = routeToken;
-  try { const r = await live(['anilist','mangadex','mal'], { kind, limit: 12 }, 'rail-' + kind); if (my !== routeToken) return; holder.textContent = ''; if (r.works.length) holder.append(rail(r.works.slice(0, 14))); else holder.append(notice(Object.keys(r.errors).length ? 'Live catalogue unavailable right now. ' + errText(r.errors) : 'No titles matched School mode right now.', !!Object.keys(r.errors).length)); if (Object.keys(r.errors).length && r.works.length) holder.append(notice('Some sources failed: ' + errText(r.errors))); }
-  catch (e) { if (my === routeToken) { holder.textContent = ''; holder.append(notice('Live catalogue unavailable: ' + e.message, true)); } }
-}
-
 async function renderSearch(q, kindFilter = '') {
   const sources = Object.keys(SOURCES); const sel = new Set(sources); const f = el('div'); f.append(el('h2', 'sec', 'Results for “' + q + '”'));
   const chips = el('div', 'chips'); sources.forEach(s => { const c = el('button', 'chip', SOURCES[s].label); c.type = 'button'; c.setAttribute('aria-pressed', 'true'); c.onclick = () => { sel.has(s) ? sel.delete(s) : sel.add(s); c.setAttribute('aria-pressed', String(sel.has(s))); run(); }; chips.append(c); });
@@ -247,7 +235,7 @@ function renderPolicies() {
 <h3>2. Sources and what we will not do</h3><ul><li>Records come from open catalogues: Open Library, Project Gutenberg (via Gutendex), MangaDex, AniList, MyAnimeList (via Jikan), Wikimedia Commons and the Internet Archive comic collections. Only metadata and cover thumbnails are used; clicking a title opens the official page. Digital Comic Museum, Comic Book Plus, Standard Ebooks, Pepper&amp;Carrot and Taddy are offered as search links to their own sites. Creator-authorised feeds are accepted only with a named authoriser, date and scope.</li><li>SCHOLI READ does not copy chapters from scanlation or aggregator sites, bypass paywalls or DRM, or ship downloaders for commercial platforms.</li><li>Takedown or correction requests: gslibrary@ssam.edu.ph. A record is hidden on request while it is checked.</li></ul>
 <h3>3. School mode (child safety)</h3><p>On by default. Only titles rated “general” are listed. MangaDex titles are requested with the safe content rating; AniList and MyAnimeList titles are rated from their genres and tags, so anything adult-flagged, suggestive-leaning or unrated stays hidden. These ratings are automatic and are not a substitute for librarian review.</p>
 <h3>4. Catalogue standard</h3><ul><li>One custom JSON record per work (schema v1) with fixed categories: Fiction (Novels, Light novels, Picture books), Comics (Manga, Manhwa, Manhua, Webcomics, Graphic novels), Non-fiction (Academic), Filipiniana, Classics.</li><li>Fields: title and alternative titles, creators with roles, language and original language, year, publisher, description, status, chapters, rating, access level, rights status and statement, identifiers (ISBN is checksum-verified), links and source provenance.</li><li>Suggested local call numbers (FIC, COM, E, FIL, REF + author letters) and APA 7 references are generated for each record. A cataloguer should check them before they are used in the circulation system.</li><li>The same model is a Postgres schema (<code>scholi_read</code>) with row-level security; see the Catalogue page.</li></ul>
-<h3>5. Privacy</h3><p>No accounts, tracking or analytics. Your place, bookmarks, shelf and settings stay in this browser. Backups are files you control. Network requests go only to the catalogue sources above, the translation provider you choose, and fonts/scripts from Google Fonts, cdnjs and jsDelivr.</p>
+<h3>5. Privacy</h3><p>No accounts, tracking or analytics. Your place, bookmarks, shelf, SCHOLI Nexus collection and settings stay in this browser; saving to the Nexus collection or exporting it never uploads anything. Backups are files you control. Network requests go only to the catalogue sources above, the translation provider you choose, and fonts/scripts from Google Fonts, cdnjs and jsDelivr.</p>
 <h3>6. Translation</h3><p>Order of use: your browser's on-device translator, then the library server, then a public fallback service. Text from the page may be sent to the server or the public service when the on-device translator cannot handle the language pair. Speech-bubble text is read with OCR when a page has no text layer, so accuracy depends on print quality. Treat translations as a reading aid.</p>
 <h3>7. Accessibility</h3><ul><li>Full keyboard control: ←/→ pages, Space next, [ ] chapters, T translate, D light/dim, B bookmark, C panel, F full screen, Esc close.</li><li>Four reading themes plus Auto (follows your device and the time of day), a brightness dimmer and a warm-light filter.</li><li>Easy-read font option, adjustable text size, spacing and column width. Animations respect “reduce motion”.</li></ul>
 <h3>8. Terms of the data sources</h3><p>Open Library data is CC0. Project Gutenberg books are public domain in the United States. The MangaDex, AniList and Jikan APIs have their own terms; this edition uses them for non-commercial education. Confirm each service's terms before enabling SCHOLI READ in the commercial edition.</p>`; view.append(d);
@@ -422,7 +410,7 @@ document.addEventListener('click', e => { const p = $('#bgpop'); if (!p.hidden &
 
 // ---------- router ----------
 function route() {
-  routeToken++; if (reader.isOpen) return; view.textContent = ''; const h = location.hash.replace(/^#/, ''), parts = h.split('/').filter(Boolean).map(decodeURIComponent), r = parts[0] || 'home';
+  routeToken++; if (reader.isOpen) return; hall?.destroy(); hall = null; view.textContent = ''; const h = location.hash.replace(/^#/, ''), parts = h.split('/').filter(Boolean).map(decodeURIComponent), r = parts[0] || 'home';
   document.querySelectorAll('#nav a').forEach(a => a.removeAttribute('aria-current')); const nav = document.querySelector(`#nav a[data-r="${r === 'search' || r === 'browse' ? 'home' : r}"]`); nav?.setAttribute('aria-current', 'page');
   if (r === 'search' && parts[1]) renderSearch(parts[1]); else if (r === 'browse' && parts[1]) renderBrowse(parts[1]); else if (r === 'shelf') renderShelf(); else if (r === 'catalogue') renderCatalogue(); else if (r === 'policies') renderPolicies();
   else if (r === 'read' && parts[1]) { renderHome(); const w = reg.get(parts[1]); if (w) openWork(w); }

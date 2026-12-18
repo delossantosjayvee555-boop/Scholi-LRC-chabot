@@ -1,0 +1,96 @@
+/* ===== SCHOLI Collection Hall: 3D shelf, motion graphics, schema panel ===== */
+.hall{margin-top:clamp(1rem,3vh,2rem);position:relative}
+.hall-head{display:grid;gap:.2rem;margin-bottom:.6rem}
+.hall-new{justify-self:start;font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:#1a1306;background:linear-gradient(100deg,var(--gold-dim),var(--gold-hi),var(--gold-dim));background-size:220% 100%;padding:.22rem .7rem;border-radius:999px;font-weight:700;animation:hallSheen 3.2s linear infinite;box-shadow:0 0 0 1px rgb(var(--gold-rgb)/.5),0 0 18px rgb(var(--gold-rgb)/.35)}
+.hall-title{display:flex;flex-wrap:wrap;margin:.1rem 0 0;font-size:clamp(1.9rem,5vw,3.1rem)}
+.hall-title .k{display:inline-block;opacity:0;transform:translateY(.5em) rotateX(-70deg);transform-origin:50% 100%;animation:hallLetter .75s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*38ms + .15s)}
+.hall-chips{margin:.3rem 0 .2rem}
+
+.hall-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(.8rem,2vw,1.4rem);align-items:stretch}
+.hall-stage{position:relative;min-height:clamp(380px,56vh,520px);border-radius:22px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 100%,rgb(var(--gold-rgb)/.16),transparent 60%),linear-gradient(180deg,rgb(8 14 36/.78),rgb(5 9 22/.92));perspective:1300px;perspective-origin:50% 38%;cursor:grab;touch-action:pan-y;--tx:0;--ty:0}
+.hall-stage.dragging{cursor:grabbing}
+.hall-stage:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.hall-scene{position:absolute;inset:0;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateX(calc(var(--ty)*-6deg + 6deg)) rotateY(calc(var(--tx)*8deg));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.hall-ring{position:relative;width:clamp(118px,17vw,170px);aspect-ratio:2/3;transform-style:preserve-3d;margin-top:-2%}
+.hb{position:absolute;inset:0;border:0;background:none;padding:0;color:inherit;transform-style:preserve-3d;cursor:pointer;-webkit-tap-highlight-color:transparent;backface-visibility:visible}
+.hb-face{position:absolute;inset:0;border-radius:3px 10px 10px 3px;overflow:hidden;box-shadow:0 18px 36px rgb(0 0 0/.55);transform:translateZ(11px);transition:filter .5s,box-shadow .5s;filter:brightness(.62) saturate(.8)}
+.hb-face .cover2{height:100%;aspect-ratio:auto;border-radius:inherit;box-shadow:none}
+.hb::before{content:"";position:absolute;inset:0;border-radius:3px 10px 10px 3px;background:linear-gradient(90deg,hsl(var(--hue) 45% 18%),hsl(var(--hue) 40% 30%));transform:translateZ(-11px)}
+.hb-spine{position:absolute;top:0;bottom:0;left:0;width:22px;transform-origin:left center;transform:translateZ(11px) rotateY(90deg);background:linear-gradient(180deg,hsl(var(--hue) 52% 30%),hsl(var(--hue) 55% 16%));display:grid;place-items:center;overflow:hidden;border-radius:2px 0 0 2px;box-shadow:inset 0 0 0 1px rgb(var(--gold-rgb)/.35)}
+.hb-spine b{writing-mode:vertical-rl;transform:rotate(180deg);font:600 .55rem/1 var(--display);letter-spacing:.14em;color:var(--gold-hi);white-space:nowrap;max-height:92%;overflow:hidden;text-overflow:ellipsis}
+.hb-shine{position:absolute;inset:0;transform:translateZ(12px);border-radius:3px 10px 10px 3px;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgb(255 244 205/.55) 50%,transparent 65%);background-size:260% 100%;background-position:130% 0;opacity:0}
+.hb.front .hb-face{filter:none;box-shadow:0 0 0 1px rgb(var(--gold-rgb)/.7),0 0 38px rgb(var(--gold-rgb)/.35),0 26px 46px rgb(0 0 0/.6)}
+.hb.front .hb-shine{opacity:1;animation:hallShine 3.6s ease-in-out infinite}
+.hb:focus-visible{outline:none}
+.hb:focus-visible .hb-face{box-shadow:0 0 0 3px var(--gold-hi)}
+.hall-beam{position:absolute;left:50%;top:-10%;width:70%;height:90%;transform:translateX(-50%);background:conic-gradient(from 180deg at 50% 0,transparent 160deg,rgb(var(--gold-rgb)/.16) 180deg,transparent 200deg);filter:blur(10px);pointer-events:none;animation:hallBeam 9s ease-in-out infinite alternate;mix-blend-mode:screen}
+.hall-floor{position:absolute;left:50%;bottom:-2%;width:112%;height:34%;transform:translateX(-50%) perspective(700px) rotateX(62deg);pointer-events:none;opacity:.85}
+.hall-floor svg{width:100%;height:100%;overflow:visible}
+.hall-floor ellipse{fill:none;stroke:var(--gold);stroke-width:1.3;vector-effect:non-scaling-stroke}
+.hall-floor .r1{stroke-opacity:.5;stroke-dasharray:3 9;animation:hallDash 14s linear infinite}
+.hall-floor .r2{stroke-opacity:.35;stroke-dasharray:14 10;animation:hallDash 20s linear infinite reverse}
+.hall-floor .r3{stroke-opacity:.6;fill:rgb(var(--gold-rgb)/.08)}
+.hall-dust{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hall-dust i{position:absolute;left:var(--x);bottom:-6px;width:var(--s);height:var(--s);border-radius:50%;background:var(--gold-hi);opacity:0;box-shadow:0 0 8px 1px rgb(var(--gold-rgb)/.7);animation:hallDust var(--d) linear infinite;animation-delay:var(--o)}
+.hall-nav{position:absolute;left:0;right:0;bottom:.7rem;display:flex;align-items:center;justify-content:center;gap:1rem;z-index:3}
+.hall-nav .ib{width:2.4rem;height:2.4rem;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--gold-hi);font-size:1.3rem;line-height:1;backdrop-filter:blur(10px);cursor:pointer;transition:transform .2s,border-color .2s}
+.hall-nav .ib:hover{transform:scale(1.08);border-color:var(--gold)}
+.hall-count{font-size:.72rem;letter-spacing:.18em;color:var(--mist);min-width:4rem;text-align:center}
+.hall.still .hall-dust i,.hall.still .hb-shine,.hall.still .hall-beam,.hall.still .hall-floor ellipse{animation-play-state:paused}
+
+.hall-panel{padding:clamp(1rem,2vw,1.5rem);display:flex;flex-direction:column;gap:.7rem;min-width:0;height:clamp(380px,56vh,520px);overflow:hidden}
+.hall-panel>*{flex:none}
+.hall-panel>.hall-content{flex:1 1 auto;min-height:5rem;overflow:auto;align-content:start;padding-right:.2rem}
+.hall-panel.swap{animation:hallSwap .5s cubic-bezier(.2,.7,.2,1)}
+.hall-badges{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.35rem}
+.hall-name{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,2.4vw,1.75rem);line-height:1.1;color:var(--gold-hi)}
+.hall-orig{font-size:.74rem;color:var(--mist);margin-top:.15rem}
+.hall-panel .by{font-size:.82rem;color:var(--mist)}
+.hall-tabs{display:flex;gap:.3rem;flex-wrap:wrap}
+.hall-tabs button{border:1px solid transparent;background:none;color:var(--mist);padding:.3rem .8rem;border-radius:999px;font-size:.74rem;letter-spacing:.06em;cursor:pointer}
+.hall-tabs button[aria-selected="true"]{color:var(--gold-hi);border-color:var(--gold);background:rgb(var(--gold-rgb)/.12)}
+.hall-content{display:grid;gap:.5rem;min-height:7rem}
+.hall-schema{display:grid;gap:.1rem}
+.hs-row{display:grid;grid-template-columns:6.4rem minmax(0,1fr) auto;gap:.6rem;align-items:baseline;padding:.32rem 0;border-bottom:1px solid rgb(var(--gold-rgb)/.14);opacity:0;transform:translateX(-10px);animation:hallRow .5s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i)*45ms)}
+.hs-k{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.hs-v{font-size:.84rem;overflow-wrap:anywhere}
+.hs-c{font-size:.62rem;color:var(--mist);opacity:.85}
+.hall-note{margin:.3rem 0 0;font-size:.72rem;color:var(--mist)}
+.hall-desc{margin:.2rem 0 0;font-size:.84rem;line-height:1.5}
+.hall-h4{margin:.1rem 0 0;font-family:var(--display);font-size:1.15rem;color:var(--gold-hi)}
+.hall-content pre.rec{height:min(13rem,38vh);min-height:8rem;overflow:auto;margin:0;font-size:.68rem}
+.hall-pulse{animation:hallPulse 1.4s ease-in-out infinite}
+.hall-actions{margin-top:.2rem}
+.hall-export{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding-top:.5rem;border-top:1px solid rgb(var(--gold-rgb)/.18)}
+.hall-export .k2{font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mist);margin-right:.2rem}
+
+.hall-coll{margin-top:clamp(.8rem,2vw,1.2rem);padding:clamp(.9rem,2vw,1.3rem)}
+.hall-coll-top{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.hall-coll-top h3{margin:0;font-family:var(--display);font-size:1.3rem;color:var(--gold-hi);font-weight:600}
+.hall-saved{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
+.hall-coll .actions{align-items:center}
+.hall-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.hall-coll label.btn{cursor:pointer}
+.hall-coll label.btn:focus-within{outline:2px solid var(--gold-hi);outline-offset:3px}
+
+@media(max-width:860px){.hall-body{grid-template-columns:1fr}.hall-panel{height:auto}.hall-panel>.hall-content{max-height:20rem}.hall-stage{min-height:380px}.hs-row{grid-template-columns:5.2rem minmax(0,1fr)}.hs-c{display:none}}
+@media(prefers-reduced-motion:reduce){.hall-title .k{animation:none;opacity:1;transform:none}.hall-new,.hb.front .hb-shine,.hall-beam,.hall-dust i,.hall-floor ellipse,.hs-row,.hall-panel.swap,.hall-pulse{animation:none}.hs-row{opacity:1;transform:none}.hall-dust{display:none}.hall-scene{transition:none}}
+
+@keyframes hallLetter{to{opacity:1;transform:none}}
+@keyframes hallSheen{to{background-position:-220% 0}}
+@keyframes hallShine{0%,55%{background-position:130% 0}100%{background-position:-60% 0}}
+@keyframes hallBeam{from{transform:translateX(-56%) rotate(-3deg)}to{transform:translateX(-44%) rotate(3deg)}}
+@keyframes hallDash{to{stroke-dashoffset:-240}}
+@keyframes hallDust{0%{transform:translateY(0) translateX(0);opacity:0}12%{opacity:var(--a)}85%{opacity:var(--a)}100%{transform:translateY(-440px) translateX(26px);opacity:0}}
+@keyframes hallRow{to{opacity:1;transform:none}}
+@keyframes hallSwap{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes hallPulse{50%{opacity:.45}}
+
+/* home hero is compact so the Collection Hall is the first thing you see */
+.hero2.compact{padding:.2rem 0 .4rem}
+.hero2.compact h1{font-size:clamp(1.9rem,4.6vw,3rem);margin:.1rem 0}
+.hero2.compact .lede{margin:.1rem 0 0;font-size:clamp(.95rem,1.8vw,1.2rem)}
+.hero2.compact .search{margin-top:.8rem}
+.hero2.compact .notice{margin-top:.6rem}
+.hero2.compact .eyebrow{display:none}
+.hall{margin-top:.6rem}
