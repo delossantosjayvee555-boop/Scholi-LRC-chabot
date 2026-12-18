@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: SCHOLI READ Collection Hall
+- New: a 3D, animated Collection Hall is the first thing on the SCHOLI READ home page. A rotating ring of catalogue records (drag, swipe, arrow keys or the buttons), with light sweeps, drifting gold dust and animated floor rings. Honors Pause motion and "reduce motion".
+- Each book has a side panel: Schema (field to SQL column), JSON, SQL and English. Records in other languages are translated to English automatically (on-device, then library server, then public fallback; same order as the reader).
+- New: SCHOLI Nexus collection. "Add to SCHOLI Nexus collection" saves the record (with its English translation) in this browser, in place, with no new tab. Export one record or the whole collection as JSON, CSV, SQL or a Nexus file; import a Nexus file on another computer. Nexus pages read it through `public/scholi-nexus-collection.js` (`ScholiNexusCollection.list()`), plus the `scholi-nexus-collection` event.
+- Removed: the homepage Reading Shelf with its Recommended, Most read and Bookmarked tabs (`public/scholi-shelf.js`, `public/scholi-shelf.css`), and the Featured reading panel and Popular manga/manhwa/manhua rails in the SCHOLI READ studio. The `/api/shelf` server route and `shelf-picks.json` are left in place but nothing on the site calls them now. In-reader page bookmarks and resume are unchanged.
+- Homepage "Stories to read next" now uses the same 3D shelf (rotating covers, light sweep, gold dust, floor rings). Everything it did before still works: category chips, Browse all stories, chapter -/+, Save, Start/Continue link to the official site, and the progress kept on this device. The selected story's controls sit beside the shelf. Files: `public/scholi-stories.js`, `public/scholi-stories.css`.
+- Files: `read-studio/src/hall.js`, `read-studio/src/hall.css`, `lib/read/nexus-collection.mjs`, `public/scholi-nexus-collection.js`, `tests/read-nexus-collection.test.mjs`. Rebuild with `npm run build:read`.
+
 ## Unreleased: Scholi Video Library (Grades 1-6)
 - New curated library on top of the existing "Videos" button. Learners see only videos a librarian approved; each card shows thumbnail, duration, grade range, subject, language, channel (verified-channel mark), description, curriculum note and an "Open on YouTube" link.
 - Chat: under each answer, up to two suggested videos (stored metadata only, no YouTube request until the learner presses play). Grade comes from the question ("grade 4") or the learner's saved choice (kept on the device).
