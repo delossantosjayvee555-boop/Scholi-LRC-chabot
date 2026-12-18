@@ -38,9 +38,9 @@
 .hall-count{font-size:.72rem;letter-spacing:.18em;color:var(--mist);min-width:4rem;text-align:center}
 .hall.still .hall-dust i,.hall.still .hb-shine,.hall.still .hall-beam,.hall.still .hall-floor ellipse{animation-play-state:paused}
 
-.hall-panel{padding:clamp(1rem,2vw,1.5rem);display:flex;flex-direction:column;gap:.7rem;min-width:0;height:clamp(380px,56vh,520px);overflow:hidden}
+.hall-panel{padding:clamp(1rem,2vw,1.5rem);display:flex;flex-direction:column;gap:.7rem;min-width:0;min-height:clamp(380px,56vh,520px);overflow:visible}
 .hall-panel>*{flex:none}
-.hall-panel>.hall-content{flex:1 1 auto;min-height:5rem;overflow:auto;align-content:start;padding-right:.2rem}
+.hall-panel>.hall-content{flex:0 1 auto;min-height:7rem;max-height:min(17rem,42vh);overflow:auto;align-content:start;padding-right:.2rem;overscroll-behavior:contain}
 .hall-panel.swap{animation:hallSwap .5s cubic-bezier(.2,.7,.2,1)}
 .hall-badges{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.35rem}
 .hall-name{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,2.4vw,1.75rem);line-height:1.1;color:var(--gold-hi)}
@@ -73,7 +73,7 @@
 .hall-coll label.btn{cursor:pointer}
 .hall-coll label.btn:focus-within{outline:2px solid var(--gold-hi);outline-offset:3px}
 
-@media(max-width:860px){.hall-body{grid-template-columns:1fr}.hall-panel{height:auto}.hall-panel>.hall-content{max-height:20rem}.hall-stage{min-height:380px}.hs-row{grid-template-columns:5.2rem minmax(0,1fr)}.hs-c{display:none}}
+@media(max-width:860px){.hall-body{grid-template-columns:1fr}.hall-panel{min-height:0}.hall-panel>.hall-content{max-height:20rem}.hall-stage{min-height:380px}.hs-row{grid-template-columns:5.2rem minmax(0,1fr)}.hs-c{display:none}}
 @media(prefers-reduced-motion:reduce){.hall-title .k{animation:none;opacity:1;transform:none}.hall-new,.hb.front .hb-shine,.hall-beam,.hall-dust i,.hall-floor ellipse,.hs-row,.hall-panel.swap,.hall-pulse{animation:none}.hs-row{opacity:1;transform:none}.hall-dust{display:none}.hall-scene{transition:none}}
 
 @keyframes hallLetter{to{opacity:1;transform:none}}
@@ -94,3 +94,12 @@
 .hero2.compact .notice{margin-top:.6rem}
 .hero2.compact .eyebrow{display:none}
 .hall{margin-top:.6rem}
+
+/* small phones: keep every control on-screen and tappable */
+@media(max-width:400px){.hall-tabs button{padding:.3rem .6rem}.hall-export .btn,.hall-actions .btn{flex:1 1 auto}.hall-stage{min-height:340px}.hall-nav .ib{width:2.6rem;height:2.6rem}}
+@media(max-height:430px) and (orientation:landscape){.hall-stage{min-height:340px}}
+/* keep the shelf from stretching absurdly on very large screens */
+@media(min-width:1800px){.hall{max-width:1600px;margin-inline:auto}}
+.hall-sync{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap;margin:.2rem auto .6rem;font-size:.85rem;opacity:.85;text-align:center}
+.hall-sync:empty{display:none}
+.hall-sync span{max-width:60ch}

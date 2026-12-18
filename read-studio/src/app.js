@@ -94,7 +94,7 @@ function cover(w) {
   i.onerror = () => { if(failedCoverUrls.size>=500)failedCoverUrls.clear();failedCoverUrls.set(i.src,Date.now()+60000);next(); };
   Promise.all([coverPermissionsReady,referenceCoversReady]).then(()=>{
     const approved=authorizedCovers.get(w.id);
-    if(['manga','manhwa','manhua','webcomic','light-novel'].includes(w.kind)){candidates.splice(0,candidates.length);if(approved)add(approved.coverUrl);}
+    if(w.source!=='anilist'&&['manga','manhwa','manhua','webcomic','light-novel'].includes(w.kind)){candidates.splice(0,candidates.length);if(approved)add(approved.coverUrl);}
     const reference=referenceCovers.get(w.id);if(reference)add(reference.url);
 
     const cached=coverCache[w.id];if(cached&&Date.now()-cached.at<coverCacheTTL){const pos=candidates.indexOf(cached.url);if(pos>0){candidates.splice(pos,1);candidates.unshift(cached.url);}}
@@ -121,7 +121,7 @@ const copy = async (t, m = 'Copied') => { try { await navigator.clipboard.writeT
 const ttl = 6 * 3600e3;
 function cacheGet(k) { try { const v = JSON.parse(localStorage.getItem('scholi-read:v1:cache:' + k)); if (v && Date.now() - v.at < ttl) return v.works; } catch { /* no cache */ } return null; }
 function cacheSet(k, works) { try { localStorage.setItem('scholi-read:v1:cache:' + k, JSON.stringify({ at: Date.now(), works })); } catch { /* quota */ } }
-async function serverCatalog(source, o) { const u = new URL(CFG.api + '/catalog', location.href); u.searchParams.set('source', source); for (const [k, v] of Object.entries({ q: o.q, kind: o.kind, page: o.page, schoolMode: o.schoolMode })) if (v != null && v !== '') u.searchParams.set(k, v); const tok = unlockGet(); const r = await fetch(u, tok ? { headers: { 'x-scholi-school-unlock': tok } } : undefined); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); return (j.works || []).map(normalizeWork).filter(Boolean); }
+async function serverCatalog(source, o) { const u = new URL(CFG.api + '/catalog', location.href); u.searchParams.set('source', source); for (const [k, v] of Object.entries({ q: o.q, kind: o.kind, page: o.page, schoolMode: o.schoolMode })) if (v != null && v !== '') u.searchParams.set(k, v); const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); return (j.works || []).map(normalizeWork).filter(Boolean); }
 const readProviderCooldown = new Map();
 const readPending = new Map();
 async function live(sources,o,key){
@@ -160,7 +160,7 @@ function renderHome() {
   hero.append(form);
   if (pf.school) hero.append(notice('School mode is on: only titles rated suitable for all ages are listed. Open Settings to change this.'));
   f.append(hero);
-  hall?.destroy(); hall = createHall({ el, reg, store, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES, catalogReady });
+  hall?.destroy(); hall = createHall({ el, reg, remember, store, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES, catalogReady });
   f.append(hall.node);
   const t = el('div', 'tiles'); CATS.forEach(([slug, label, glyph], i) => { const a = el('a', 'tile'); a.href = '#/browse/' + slug; const [c1, c2] = PAL[i % PAL.length]; a.style.setProperty('--c1', c1); a.style.setProperty('--c2', c2); const n = inCat(slug).length; a.append(el('span', 'glyph', glyph), el('b', null, label), el('small', null, n ? n + ' catalogue records' : 'Browse the live catalogue')); t.append(a); });
   f.append(section('Explore your next story', null, t));
@@ -389,20 +389,7 @@ function showSettings() {
   if (!setDlg.open) setDlg.showModal();
 }
 $('#setX').onclick = () => setDlg.close(); setDlg.addEventListener('click', e => { if (e.target === setDlg) setDlg.close(); });
-const unlockGet = () => { try { const t = sessionStorage.getItem('scholi-read:school-unlock'); return t && Number(t.split('.')[0]) > Date.now() ? t : ''; } catch { return ''; } };
-async function setSchool(on) {
-  if (on) { try { sessionStorage.removeItem('scholi-read:school-unlock'); } catch { /* optional */ } store.setPrefs({ school: true }); syncSchool(); route(); return true; }
-  // Turning School mode off needs the librarian PIN; the server verifies it and then honours the override.
-  const pin = prompt('Librarian PIN required to turn School mode off. Titles rated teen, mature or unrated may then appear.'); if (!pin) return false;
-  try {
-    const r = await fetch(CFG.api + '/school-unlock', { method: 'POST', headers: { 'x-admin-pin': pin } }); const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.token) { toast(r.status === 429 ? 'Too many wrong PINs. Try again later.' : 'PIN not accepted. School mode stays on.'); return false; }
-    try { sessionStorage.setItem('scholi-read:school-unlock', j.token); } catch { /* optional */ }
-  } catch { toast('Could not verify the PIN. School mode stays on.'); return false; }
-  store.setPrefs({ school: false }); syncSchool(); route(); return true;
-}
-// A device that turned School mode off before the PIN requirement (or whose unlock expired) goes back to School mode.
-if (!prefs().school && !unlockGet()) store.setPrefs({ school: true });
+function setSchool(on) { store.setPrefs({ school: !!on }); syncSchool(); route(); return true; }
 function syncSchool() { const b = $('#schoolBtn'), on = prefs().school; b.setAttribute('aria-pressed', String(on)); b.textContent = 'School mode: ' + (on ? 'on' : 'off'); }
 $('#schoolBtn').onclick = () => setSchool(!prefs().school); $('#settingsBtn').onclick = showSettings;
 $('#bgBtn').onclick = () => { const p = $('#bgpop'), open = p.hidden; p.hidden = !open; $('#bgBtn').setAttribute('aria-expanded', String(open)); };

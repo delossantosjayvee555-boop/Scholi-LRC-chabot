@@ -3,6 +3,7 @@
 // automatically, and adds or exports it to the SCHOLI Nexus collection without leaving the page.
 import { createTranslator, detectLang, LANGS } from '../../lib/read/core.mjs';
 import { createNexusCollection } from '../../lib/read/nexus-collection.mjs';
+import { loadStories } from '../../lib/read/anilist-stories.mjs';
 import { toJson, toCsv, toSql, callNumber } from '../../lib/read/schema.mjs';
 
 const MAX_BOOKS = 12;
@@ -14,10 +15,11 @@ const TABS = [['record', 'Schema'], ['json', 'JSON'], ['sql', 'SQL'], ['en', 'En
  */
 export function createHall(ctx) {
   const { el, reg, toast, cover, openWork, showDetail, prefs, download, copy, nexus, KIND_LABEL, ACCESS_LABEL, CATS, CATEGORIES } = ctx;
+  const remember = ctx.remember || (w => { reg.set(w.id, w); return w; });
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const translator = createTranslator({ target: 'en', order: prefs().order });
   const tcache = new Map(); // work id -> translation block | 'same' | 'error'
-  let filter = 'all', items = [], at = 0, angle = 0, tab = 'record', held = false, drag = null, dead = false, visible = true, lastAuto = performance.now(), trTimer = 0, raf = 0;
+  let sync = { state: 'idle', n: 0, at: 0, failed: [] }, filter = 'all', items = [], at = 0, angle = 0, tab = 'record', held = false, drag = null, dead = false, visible = true, lastAuto = performance.now(), trTimer = 0, raf = 0;
 
   // ---------- DOM ----------
   const node = el('section', 'hall'); node.setAttribute('aria-label', 'SCHOLI Collection Hall');
@@ -25,7 +27,8 @@ export function createHall(ctx) {
   const flag = el('span', 'hall-new', 'New');
   const h = el('h2', 'sec hall-title'); h.setAttribute('aria-label', 'Collection Hall');
   [...'Collection Hall'].forEach((c, i) => { const s = el('span', 'k', c === ' ' ? '\u00a0' : c); s.style.setProperty('--i', i); s.setAttribute('aria-hidden', 'true'); h.append(s); });
-  head.append(flag, h, el('p', 'sub', 'Turn the shelf. Every book is a catalogue record with its own schema, an automatic English translation, and a one-tap save to the SCHOLI Nexus collection.'));
+  head.append(flag, h, el('p', 'sub', 'Turn the shelf. Every book and story is a catalogue record with its own schema, an automatic English translation, and a one-tap save to the SCHOLI Nexus collection. Stories sync from AniList.'));
+  const syncRow = el('p', 'hall-sync'); syncRow.setAttribute('role', 'status');
   const chips = el('div', 'chips hall-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Filter the hall');
   const body = el('div', 'hall-body');
   const stage = el('div', 'hall-stage'); stage.tabIndex = 0; stage.setAttribute('role', 'group'); stage.setAttribute('aria-roledescription', 'carousel'); stage.setAttribute('aria-label', 'Books on the shelf. Use the left and right arrow keys to turn it.');
@@ -41,11 +44,11 @@ export function createHall(ctx) {
   const panel = el('aside', 'hall-panel glass'); panel.setAttribute('aria-label', 'Selected record');
   body.append(stage, panel);
   const coll = el('div', 'hall-coll glass'); coll.setAttribute('aria-label', 'SCHOLI Nexus collection');
-  node.append(head, chips, body, coll);
+  node.append(head, syncRow, chips, body, coll);
 
   // ---------- data ----------
   const pool = () => [...reg.values()].filter(w => w && w.title && (!prefs().school || w.rating === 'general'));
-  const inFilter = w => filter === 'all' || w.categories.includes(filter);
+  const inFilter = w => filter === 'all' || (filter === 'stories' ? w.source === 'anilist' : w.categories.includes(filter));
   const score = w => (w.access === 'read-here' ? 4 : 0) + (w.coverUrl ? 2 : 0) + (w.description ? 1 : 0);
   function pickItems() {
     const all = pool().filter(inFilter).sort((a, b) => score(b) - score(a));
@@ -62,7 +65,8 @@ export function createHall(ctx) {
   function drawChips() {
     chips.textContent = '';
     const have = new Set(pool().flatMap(w => w.categories));
-    [['all', 'All'], ...CATS.filter(c => have.has(c[0])).map(c => [c[0], c[1]])].forEach(([slug, label]) => {
+    const hasStories = pool().some(w => w.source === 'anilist');
+    [['all', 'All'], ...(hasStories ? [['stories', 'Stories · AniList']] : []), ...CATS.filter(c => have.has(c[0])).map(c => [c[0], c[1]])].forEach(([slug, label]) => {
       const b = el('button', 'chip', label); b.type = 'button'; b.setAttribute('aria-pressed', String(slug === filter));
       b.onclick = () => { filter = slug; at = 0; build(); drawChips(); }; chips.append(b);
     });
@@ -202,6 +206,7 @@ export function createHall(ctx) {
     add.onclick = () => { try { if (saved) { nexus.remove(w.id); toast('Removed from the Nexus collection'); } else { nexus.add(w, { translation: tr(w) }); toast('Added to the SCHOLI Nexus collection'); } } catch (e) { toast(e.message); } drawPanel(true); drawColl(); };
     acts.append(add);
     if (w.access === 'read-here') { const r = el('button', 'btn ghost', ctx.store.progress(w.id) ? 'Continue reading' : 'Read now'); r.type = 'button'; r.onclick = () => openWork(w); acts.append(r); }
+    for (const l of (w.links || []).filter(x => x.kind === 'official').slice(0, 2)) { const a = el('a', 'btn ghost', l.label); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; acts.append(a); }
     const d = el('button', 'btn ghost', 'Full details'); d.type = 'button'; d.onclick = () => showDetail(w.id); acts.append(d);
     panel.append(acts, exportMenu(w));
     if (!keepTab) panel.classList.remove('swap'), void panel.offsetWidth, panel.classList.add('swap');
@@ -227,9 +232,33 @@ export function createHall(ctx) {
     bar.append(impL, clr); coll.append(bar);
   }
 
-  function refresh() { drawChips(); const keep = cur()?.id; build(); const i = items.findIndex(w => w.id === keep); if (i > 0) { at = i; angle = target = -i * step(); place(); drawPanel(); } drawColl(); }
+  // ---------- AniList stories (same source and filters as "Browse all stories") ----------
+  function drawSync() {
+    syncRow.textContent = '';
+    const msg = sync.state === 'loading' ? 'Syncing stories from AniList…'
+      : sync.state === 'ok' && prefs().school ? `${sync.n} stories from AniList are synced but hidden while School mode is on, because AniList titles have no age rating checked by the library. Turn School mode off with the School mode button to show them.`
+      : sync.state === 'ok' ? `${sync.n} stories from AniList are on the shelf (manga, manhwa, manhua)${sync.failed.length ? '; ' + sync.failed.join(', ') + ' could not load' : ''}.`
+      : sync.state === 'error' ? 'AniList stories could not load right now. The rest of the hall is unaffected.' : '';
+    if (!msg) return;
+    syncRow.append(el('span', null, msg));
+    if (sync.state !== 'loading') { const b = el('button', 'btn ghost sm', sync.state === 'error' ? 'Try again' : 'Sync again'); b.type = 'button'; b.onclick = () => syncStories(true); syncRow.append(b); }
+  }
+  async function syncStories(force) {
+    if (sync.state === 'loading') return; sync = { ...sync, state: 'loading' }; drawSync();
+    try {
+      let st = null; try { st = window.localStorage; } catch { /* blocked */ }
+      const r = await loadStories({ storage: st, force: !!force });
+      if (dead) return;
+      r.works.forEach(remember);
+      sync = { state: r.works.length ? 'ok' : 'error', n: r.works.length, at: r.at, failed: r.failed };
+      if (force) toast(r.works.length ? 'Stories synced from AniList' : 'AniList is not reachable right now');
+      refresh();
+    } catch { if (!dead) { sync = { ...sync, state: 'error' }; drawSync(); } }
+  }
+
+  function refresh() { drawSync(); drawChips(); const keep = cur()?.id; build(); const i = items.findIndex(w => w.id === keep); if (i > 0) { at = i; angle = target = -i * step(); place(); drawPanel(); } drawColl(); }
   ctx.catalogReady?.then(() => { if (!dead && node.isConnected) refresh(); });
-  drawChips(); build(); drawColl();
+  drawChips(); build(); drawColl(); syncStories(false);
   const onChange = () => { if (!dead) { drawColl(); drawPanel(true); } };
   addEventListener('scholi-nexus-collection', onChange);
   return { node, refresh, destroy() { dead = true; cancelAnimationFrame(raf); io?.disconnect(); removeEventListener('scholi-nexus-collection', onChange); } };
