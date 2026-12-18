@@ -70,3 +70,42 @@ body.chatting #storyShelf{display:none}
 .sd-more:disabled{opacity:.6;cursor:default}
 .sd-back{margin-bottom:4px}
 @media(prefers-reduced-motion:reduce){.sd-cover{transition:none}.sd-card:hover .sd-cover,.sd-card:focus-visible .sd-cover{transform:none}}
+
+/* ===== 3D stories shelf: rotating covers + the full card controls for the selected story ===== */
+#storyShelf .ss-row.ss3d{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(210px,.85fr);gap:14px;align-items:stretch;overflow:auto;scroll-snap-type:none;padding:2px 2px 6px}
+.ss3-stage{position:relative;min-height:clamp(150px,23vh,300px);border-radius:20px;overflow:hidden;border:1px solid rgba(255,217,102,.35);background:radial-gradient(120% 90% at 50% 100%,rgba(255,217,102,.2),transparent 62%),linear-gradient(180deg,rgba(8,29,66,.78),rgba(5,16,40,.92));perspective:1100px;perspective-origin:50% 36%;cursor:grab;touch-action:pan-y;--tx:0}
+.ss3-stage.dragging{cursor:grabbing}
+.ss3-stage:focus-visible{outline:3px solid #ffd966;outline-offset:3px}
+.ss3-scene{position:absolute;inset:0;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateX(5deg) rotateY(calc(var(--tx)*6deg));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.ss3-ring{position:relative;width:clamp(62px,min(8.6vw,11.5vh),122px);aspect-ratio:2/3;transform-style:preserve-3d;margin-top:-8%}
+.ss3-book{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform,opacity}
+.ss3-book .ss-cover{position:absolute;inset:0;aspect-ratio:auto;border-radius:3px 12px 12px 3px;filter:brightness(.6) saturate(.8);transition:filter .5s,box-shadow .5s}
+.ss3-book .ss-card:hover .ss-cover{transform:none}
+.ss3-book.front .ss-cover{filter:none;box-shadow:0 0 0 1px rgba(255,217,102,.8),0 0 34px rgba(255,217,102,.38),0 22px 40px rgba(0,0,0,.6)}
+.ss3-book .ss-cover:hover,.ss3-book .ss-cover:focus-visible{transform:none}
+.ss3-shine{position:absolute;inset:0;border-radius:3px 12px 12px 3px;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,244,205,.55) 50%,transparent 65%);background-size:260% 100%;background-position:130% 0;opacity:0;transform:translateZ(1px)}
+.ss3-book.front .ss3-shine{opacity:1;animation:ss3Shine 3.6s ease-in-out infinite}
+.ss3-floor{position:absolute;left:50%;bottom:-3%;width:112%;height:36%;transform:translateX(-50%) perspective(600px) rotateX(62deg);pointer-events:none;opacity:.85}
+.ss3-floor svg{width:100%;height:100%;overflow:visible}
+.ss3-floor ellipse{fill:none;stroke:#ffd966;stroke-width:1.3;vector-effect:non-scaling-stroke}
+.ss3-floor .r1{stroke-opacity:.5;stroke-dasharray:3 9;animation:ss3Dash 14s linear infinite}
+.ss3-floor .r2{stroke-opacity:.4;stroke-dasharray:14 10;animation:ss3Dash 20s linear infinite reverse}
+.ss3-dust{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ss3-dust i{position:absolute;left:var(--x);bottom:-6px;width:var(--s);height:var(--s);border-radius:50%;background:#fff1b8;opacity:0;box-shadow:0 0 8px 1px rgba(255,217,102,.7);animation:ss3Dust var(--d) linear infinite;animation-delay:var(--o)}
+.ss3-nav{position:absolute;left:0;right:0;bottom:8px;display:flex;align-items:center;justify-content:center;gap:12px;z-index:3}
+.ss3-btn{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,217,102,.55);background:rgba(8,29,66,.7);color:#ffd966;font:inherit;font-size:20px;line-height:1;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ss3-btn:hover{background:#ffd966;color:#0b2a5b}
+.ss3-btn:focus-visible{outline:3px solid #ffd966;outline-offset:2px}
+.ss3-count{font-size:12px;font-weight:700;letter-spacing:.14em;color:#dbe6ff;min-width:52px;text-align:center}
+.ss3-panel{display:flex;min-width:0;border-radius:20px;border:1px solid rgba(255,217,102,.35);background:rgba(8,29,66,.6);padding:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:ss3Swap .45s cubic-bezier(.2,.7,.2,1)}
+.ss3-panel .ss-panelcard{flex:1 1 auto;gap:7px;justify-content:center}
+.ss3-panel .ss-title{font-size:clamp(18px,1.6vw,22px);color:#ffd966;margin-top:0}
+.ss3-panel .ss-by,.ss3-panel .ss-meta{font-size:13px}
+#storyShelf.ss3-still :is(.ss3-dust i,.ss3-shine,.ss3-floor ellipse){animation-play-state:paused}
+@media(max-height:820px) and (min-width:900px){.ss3-panel{padding:9px 12px}.ss3-panel .ss-panelcard{gap:4px}.ss3-panel .ss-meta{display:none}.ss3-panel .ss-title{font-size:17px}.ss3-btn{width:30px;height:30px;font-size:17px}.ss3-nav{bottom:5px}}
+@media(max-width:899px){#storyShelf .ss-row.ss3d{grid-template-columns:1fr;overflow:visible}.ss3-stage{min-height:270px}.ss3-ring{width:clamp(96px,26vw,128px)}}
+@media(prefers-reduced-motion:reduce){.ss3-dust{display:none}.ss3-book.front .ss3-shine,.ss3-floor ellipse,.ss3-panel{animation:none}.ss3-scene{transition:none}}
+@keyframes ss3Shine{0%,55%{background-position:130% 0}100%{background-position:-60% 0}}
+@keyframes ss3Dash{to{stroke-dashoffset:-240}}
+@keyframes ss3Dust{0%{transform:translateY(0);opacity:0}12%{opacity:var(--a)}85%{opacity:var(--a)}100%{transform:translateY(-300px) translateX(20px);opacity:0}}
+@keyframes ss3Swap{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
