@@ -13,6 +13,7 @@ Nothing in READ, Study Studio, Videos or Feature Tools was changed. If the shelf
 ## Adding a title
 Add an object to `public/stories.json`: `id` (lowercase-with-dashes), `title`, `author`, `formats` (manga/manhwa/manhua/webtoon), `platform`, `url` (https, official series page), `approved: true`.
 Optional: `minAge`/`ageRating` (shown on the card as information only), `chapters` + `chaptersAsOf` (date), `chapterUrlTemplate` (https URL containing `{n}` so Continue opens the next chapter).
+Optional `pitch` (one sentence, up to 180 characters): the "Why read it" recommendation shown beside the selected story on the shelf.
 
 ## Covers
 Put your image in `public/covers/<id>.webp` (jpg, png, avif also work), then set `"cover": "/covers/<id>.webp"` and `"coverApproved": true`.
@@ -28,3 +29,6 @@ The homepage has no Content-Security-Policy connect/img limits today; if you add
 
 ## Reading progress
 Chapters read and Saved are kept in the browser (localStorage) on that device. Scholi cannot see what is read on the publisher's site, so the reader taps + after finishing a chapter.
+
+## Collection Hall sync
+SCHOLI READ's Collection Hall loads the same AniList data (manga, manhwa, manhua, page 1, popular first) as read-only catalogue records through `lib/read/anilist-stories.mjs`. Nothing is written to `stories.json`. Records stay hidden in School mode (no checked age rating).
