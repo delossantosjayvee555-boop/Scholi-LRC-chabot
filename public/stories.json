@@ -1,0 +1,36 @@
+[
+  {
+    "id": "one-piece",
+    "title": "One Piece",
+    "author": "Eiichiro Oda",
+    "formats": ["manga"],
+    "platform": "VIZ",
+    "url": "https://www.viz.com/one-piece",
+    "minAge": 13,
+    "ageRating": "Teen (VIZ)",
+    "approved": true,
+    "coverApproved": false
+  },
+  {
+    "id": "spy-x-family",
+    "title": "Spy x Family",
+    "author": "Tatsuya Endo",
+    "formats": ["manga"],
+    "platform": "VIZ",
+    "url": "https://www.viz.com/spy-x-family",
+    "minAge": 16,
+    "ageRating": "Teen Plus (VIZ)",
+    "approved": true,
+    "coverApproved": false
+  },
+  {
+    "id": "tower-of-god",
+    "title": "Tower of God",
+    "author": "SIU",
+    "formats": ["manhwa", "webtoon"],
+    "platform": "WEBTOON",
+    "url": "https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95",
+    "approved": true,
+    "coverApproved": false
+  }
+]

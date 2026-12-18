@@ -3,6 +3,13 @@
   'use strict';
   const id = (x) => document.getElementById(x);
 
+  /* Stories shelf (additive): load its stylesheet and script on the homepage only. */
+  if (id('stage') && !id('storyShelfCss')) {
+    const css = document.createElement('link'); css.id = 'storyShelfCss'; css.rel = 'stylesheet'; css.href = '/scholi-stories.css';
+    document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/scholi-stories.js'; document.body.appendChild(js);
+  }
+
   const time = id('clockTime'), day = id('clockDate');
   if (time && day) {
     const t = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
