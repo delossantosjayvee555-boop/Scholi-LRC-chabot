@@ -1,3 +1,4 @@
+import {sections,pastedSources} from './scholi-writing-sections.mjs';
 import {compareText,analyzeWriting,markDraft,similarityBand,analyzeSimilarity,similarityReport} from './scholi-integrity-core.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,content,cls)=>{const e=document.createElement(tag);if(content!==undefined)e.textContent=String(content);if(cls)e.className=cls;return e;};
@@ -30,8 +31,8 @@ function formatted(el,text){
 function copy(el,value){const b=node('button','Copy result','secondary');b.type='button';b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(value);b.textContent='Copied';}catch{b.textContent='Copy unavailable';}});el.append(b);}
 async function collectReferences(source, topic){
  const sources=[];let failed=[],retrieved=0;
- if(source.trim())sources.push({title:'Pasted reference',text:source});
- if(topic){try{const j=await request({action:'literature',topic});failed=j.failed||[];for(const s of j.sources||[])if(s.abstract){sources.push({title:s.title,text:s.abstract,url:s.url});retrieved++;}}catch(e){failed.push('Literature service');if(!sources.length)throw e;}}
+ if(source.trim())sources.push(...pastedSources(source));
+ if(topic){try{const j=await request({action:'literature',topic,similarity:true});failed=j.failed||[];for(const s of j.sources||[])if(s.abstract){sources.push({title:s.title,text:s.abstract,url:s.url});retrieved++;}}catch(e){failed.push('Literature service');if(!sources.length)throw e;}}
  return {sources, failed, retrieved};
 }
 $('compare').addEventListener('click',()=>run($('compare'),$('similarity-result'),async out=>{
@@ -52,8 +53,11 @@ $('compare').addEventListener('click',()=>run($('compare'),$('similarity-result'
  para(out,'Not a plagiarism verdict or a Turnitin score. Citations, quotations and common expressions can match. Only the sources shown were checked.','privacy');
  if(failed.length)para(out,'Some sources were unavailable: '+failed.join(', ')+'.','error');
  heading(out,'Your draft with matching passages highlighted');const legend=node('p',undefined,'legend');r.sources.forEach((s,i)=>{legend.append(node('span',s.title,'hl hl'+(i%6)),' ');});out.append(legend);
- const view=node('div',undefined,'hl-draft');for(const g of r.segments){if(g.hit){const m=node('mark',g.text,'hl hl'+(g.src%6)+(g.type==='near'?' near':''));m.title=(g.type==='near'?'Near match: ':'Exact match: ')+r.sources[g.src].title;view.append(m);}else view.append(document.createTextNode(g.text));}out.append(view);
- for(const s of r.sources){const box=node('article');heading(box,s.title);para(box,s.percent+'% of eligible words ('+s.matchedWords+' words)');if(s.url)link(box,s.url,'Open source ↗');out.append(box);}
+ const view=node('div',undefined,'hl-draft');for(const g of r.segments){if(g.hit){const m=node('mark',g.text,'hl hl'+(g.src%6)+(g.type==='near'?' near':''));m.title=(g.type==='near'?'Near match: ':'Exact match: ')+r.sources[g.src].title+' · '+g.location;view.append(m);}else view.append(document.createTextNode(g.text));}out.append(view);
+ const details=node('details');details.append(node('summary','Matching passages and source locations'));
+ for(const g of r.segments)if(g.hit)para(details,g.text+' — '+r.sources[g.src].title+' · '+g.location+' ('+g.type+')');
+ out.append(details);
+ for(const s of r.sources){const box=node('article');heading(box,s.title);para(box,s.percent+'% of eligible words ('+s.matchedWords+' words)');para(box,s.containment+'% of draft five-word sequences occur in this source. '+s.sourceContainment+'% of source sequences occur in the draft.');if(s.url)link(box,s.url,'Open source ↗');out.append(box);}
  const rep=similarityReport(r,sources);report(out,rep,'scholi-similarity-report');copy(out,rep);
 }));
 
@@ -110,7 +114,13 @@ $('compare-native').addEventListener('click', () => {
  });
 });
 
-function report(el,text,name){const row=node('div',undefined,'actions noprint');const d=node('button','Download report (.txt)','secondary');d.type='button';d.addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([text],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download=name+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);});const p=node('button','Print / save as PDF','secondary');p.type='button';p.addEventListener('click',()=>window.print());row.append(d,p);el.append(row);}
+function report(el,text,name){const row=node('div',undefined,'actions noprint');const d=node('button','Download report (.txt)','secondary');d.type='button';d.addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([text],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download=name+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);});const p=node('button','Print / save as PDF','secondary');p.type='button';const content=node('div');
+ for(const line of text.split('\n'))if(line.trim())content.append(node('p',line));
+ const title=name.replaceAll('-',' ');
+ p.addEventListener('click',()=>window.ScholiExport.printPdf(content,title));
+ const word=node('button','Word (.docx)','secondary');word.type='button';
+ word.onclick=()=>window.ScholiExport.download(name+'.docx',window.ScholiExport.toDocxBytes(content,title),'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+ row.append(d,p,word);el.append(row);}
 const stat=(el,label,value,hint)=>{const c=node('div',undefined,'stat');c.append(node('b',value),node('span',label));if(hint)c.append(node('small',hint));el.append(c);};
 const flesch=f=>f>=70?'Easy to read':f>=50?'Fairly standard':f>=30?'Difficult':'Very difficult';
 const SAMPLE='Social media has changed how students study. Studies show that 68% of learners use it daily. Many teachers believe that "digital tools can distract students from deep reading and sustained attention" which is a problem. It is important to note that the results were really very surprising and were discussed by the researchers in order to explain the findings. According to Santos (2021), reading habits are shaped by family routines.\n\nReferences\nSantos, M. (2021). Reading habits of Filipino learners. Manila Press.';
@@ -157,7 +167,26 @@ $('check-run').addEventListener('click',async()=>{const out=$('check-result'),t=
 $('clear-similarity').addEventListener('click',()=>{for(const id of ['draft','source','similarity-topic'])$(id).value='';$('similarity-result').replaceChildren();nativeReview++;$('native-result').replaceChildren();});
 for(const mode of ['paraphrase','summarize']){
  const form=$(mode+'-form'),out=$(mode+'-result'),btn=form.querySelector('button[type=submit]');
- form.addEventListener('submit',e=>{e.preventDefault();run(btn,out,async el=>{const j=await request({action:mode,text:$(mode+'-text').value,style:$(mode+'-style').value,consent:$(mode+'-consent').checked});el.replaceChildren();heading(el,mode==='paraphrase'?'Suggested revision':'Summary');formatted(el,j.answer);para(el,j.notice,'privacy');copy(el,j.answer);});});
+ form.addEventListener('submit',e=>{e.preventDefault();run(btn,out,async el=>{const text=$(mode+'-text').value.trim(),style=$(mode+'-style').value;
+  const parts=mode==='summarize'?sections(text):[text], answers=[];
+  el.replaceChildren();
+  for(const [i,part] of parts.entries()){
+   const label='Section '+(i+1)+' of '+parts.length;
+   const progress=node('p',label+'…');el.append(progress);
+   try{
+    const j=await request({action:mode,text:part,style,consent:$(mode+'-consent').checked});
+    progress.remove();
+    heading(el,parts.length>1?label:mode==='paraphrase'?'Suggested revision':'Summary');
+    formatted(el,j.answer);answers.push(j.answer);
+    if(i===parts.length-1)para(el,j.notice,'privacy');
+   }catch(error){
+    progress.remove();
+    if(!answers.length)throw error;
+    para(el,'Incomplete summary. '+label+' failed. '+error.message,'error');break;
+   }
+  }
+  window.ScholiExport.attach(el,{name:'scholi-'+mode,title:mode==='summarize'?'Academic summary':'Suggested revision'});
+  });});
  form.addEventListener('reset',()=>out.replaceChildren());
 }
 $('gap-form').addEventListener('submit',e=>{e.preventDefault();const btn=e.currentTarget.querySelector('button[type=submit]');run(btn,$('gap-result'),async out=>{
