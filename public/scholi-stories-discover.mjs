@@ -110,6 +110,12 @@ export function openDiscover(ctx) {
       bar.hidden = s.percent == null; fill.style.width = (s.percent || 0) + '%';
       read.textContent = s.read === 0 ? 'Not started' : item.chapters ? 'Read ' + s.read + ' \u00b7 ' + s.left + ' left' : 'Read ' + s.read + (s.read === 1 ? ' chapter' : ' chapters');
       saveBtn.setAttribute('aria-pressed', String(s.saved)); saveBtn.textContent = s.saved ? 'Saved' : 'Save';
+      if (chGo) chPaint(s.read);
+    };
+    let chGo = null, chList = null, chMod = null;
+    const chPaint = (readNow) => {
+      const hit = chMod.pickNext(chList, readNow), last = chList[chList.length - 1], c = hit || last;
+      chGo.href = c.url; chGo.textContent = (hit ? (readNow ? 'Continue \u00b7 ch ' : 'Read chapter ') : 'Latest \u00b7 ch ') + chMod.fmtN(c.n) + ' \u00b7 ' + c.site + ' \u2197';
     };
     const apply = (next) => { ctx.setProgress(next); paint(); };
     minus.onclick = () => apply(core.setRead(ctx.getProgress(), item, core.stateOf(ctx.getProgress(), item).read - 1));
@@ -131,6 +137,17 @@ export function openDiscover(ctx) {
       catch { status.textContent = 'Could not copy automatically.'; }
     };
     info.append(links, rec, add);
+    // direct chapters: open the exact chapter on the publisher's own site (official links only); the title-page links stay if none are found
+    import('/scholi-chapters.mjs').then(async (m) => {
+      chMod = m; const r = await m.getChapters({ anilist: /^anilist-(\d+)$/.test(item.id) ? item.id.slice(8) : '', title: item.title, author: item.author });
+      if (!r || !r.chapters.length || detail !== item || !links.isConnected) return;
+      chList = r.chapters; chGo = el('a', 'ss-go'); chGo.target = '_blank'; chGo.rel = 'noopener noreferrer';
+      const pick = el('select', 'sd-chsel'); pick.setAttribute('aria-label', 'Open a chapter on the publisher site');
+      const first = el('option', '', 'All chapters (' + chList.length + ')'); first.value = ''; pick.append(first);
+      for (const c of chList.slice(-300).reverse()) { const o = el('option', '', 'Chapter ' + m.fmtN(c.n) + (c.title ? ' \u00b7 ' + c.title : '')); o.value = c.url; pick.append(o); }
+      pick.onchange = () => { if (pick.value) { window.open(pick.value, '_blank', 'noopener,noreferrer'); pick.value = ''; } };
+      links.replaceChildren(chGo, pick); paint();
+    }).catch(() => {});
     wrap.append(coverBox(item, 'sd-cover sd-big'), info);
     body.append(back, wrap);
     back.focus();

@@ -184,3 +184,8 @@ body.chatting #storyShelf{display:none}
 .ss3-stage{cursor:grab}.ss3-stage.dragging,.ss3-stage.dragging *{cursor:grabbing}
 .ss3-book.front .ss-cover{cursor:pointer}
 .ss3-btn,.ss3-panel .ss-go,.ss3-panel .ss-step,.ss3-panel .ss-save{cursor:pointer}
+
+/* Browse all stories: chapter picker beside the direct-chapter button */
+.sd-chsel{min-height:36px;max-width:min(100%,16rem);border-radius:999px;border:1px solid rgba(255,217,102,.55);background:rgba(255,255,255,.12);color:#fff;padding:0 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.sd-chsel option{color:#0b2a5b;background:#fff}
+.sd-chsel:focus-visible{outline:3px solid #ffd966;outline-offset:2px}
