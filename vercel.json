@@ -29,6 +29,10 @@
       "destination": "/api/gateway?__p=read/chapters"
     },
     {
+      "source": "/api/read/book-chapters",
+      "destination": "/api/gateway?__p=read/book-chapters"
+    },
+    {
       "source": "/api/read/text",
       "destination": "/api/gateway?__p=read/text"
     },
