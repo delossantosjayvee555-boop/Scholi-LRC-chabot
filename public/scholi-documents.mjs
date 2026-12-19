@@ -1,42 +1,51 @@
-import {MAX_BYTES,MAX_CHARS,MAX_PAGES,makeDocument,findPassages,overview,csvRows} from './scholi-document-core.mjs';
+import {createReader} from './study-reader.mjs';
+import {MAX_BYTES,makeDocument,findPassages,overview,csvRows} from './scholi-document-core.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
-let doc=null,notes=[],generation=0;
+let reader,doc=null,notes=[],generation=0;
 function status(t){$('doc-status').textContent=t;}
 function setDoc(d,name,extra=''){
  doc={...d,name};notes=[];renderNotes();$('doc-result').replaceChildren();
  $('doc-search').disabled=$('doc-overview').disabled=!d.passages.length;
  status(d.passages.length?'Loaded '+name+' · '+d.passages.length+' text passages'+(d.truncated?' · limited to supported size':'')+'. '+extra:'No readable text was extracted. Try a text-based PDF or paste text instead.');
 }
-function clear(){generation++;doc=null;notes=[];$('doc-file').value='';$('doc-text').value='';$('doc-query').value='';$('doc-result').replaceChildren();$('doc-search').disabled=$('doc-overview').disabled=true;renderNotes();status('No document loaded.');}
+function clear(){reader?.close();generation++;doc=null;notes=[];$('doc-file').value='';$('doc-text').value='';$('doc-query').value='';$('doc-result').replaceChildren();$('doc-search').disabled=$('doc-overview').disabled=true;renderNotes();status('No document loaded.');}
 $('clear-doc').onclick=clear;
-$('load-text').onclick=()=>{const text=$('doc-text').value.trim();if(!text){status('Paste text first.');return;}generation++;$('doc-file').value='';setDoc(makeDocument([{text}]),'Pasted text');};
+$('load-text').onclick=()=>{const text=$('doc-text').value.trim();if(!text){status('Paste text first.');return;}reader?.close();generation++;$('doc-file').value='';setDoc(makeDocument([{text}]),'Pasted text');};
 $('doc-file').onchange=async()=>{
  const file=$('doc-file').files[0];if(!file)return;
- const token=++generation;doc=null;notes=[];renderNotes();$('doc-result').replaceChildren();$('doc-search').disabled=$('doc-overview').disabled=true;$('doc-text').value='';
- if(file.size>MAX_BYTES){status('The document exceeds 5 MB. Select a smaller file.');return;}
+ clear();
+ const token=generation;
+ if(file.size>MAX_BYTES){status('The document exceeds 20 MB. Select a smaller file.');return;}
+ const current=reader=createReader();
  status('Reading document locally…');
- let task;
  try{
-  const ext=file.name.split('.').pop().toLowerCase();
-  if(ext==='pdf'){
-   const pdfjs=await import('/vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs';
-   task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,enableXfa:false,cMapUrl:'/vendor/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/vendor/pdfjs/standard_fonts/',wasmUrl:'/vendor/pdfjs/wasm/'});
-   const pdf=await task.promise,pages=[];let total=0;
-   for(let i=1;i<=Math.min(pdf.numPages,MAX_PAGES)&&total<MAX_CHARS;i++){
-    if(token!==generation)return;const page=await pdf.getPage(i),content=await page.getTextContent();
-    const text=content.items.map(x=>x.str===undefined?'':x.str+(x.hasEOL?'\n':' ')).join('');
-    pages.push({page:i,text});total+=text.length;page.cleanup();
-   }
-   if(token===generation){const d=makeDocument(pages);d.truncated||=pdf.numPages>pages.length;setDoc(d,file.name,'PDF text only; original layout and images are not interpreted.');}
-  }else if(['txt','md'].includes(ext)){const text=await file.text();if(token===generation)setDoc(makeDocument([{text}]),file.name);}
-  else if(token===generation)status('Use a PDF, TXT or Markdown file.');
- }catch{if(token===generation)status('This document could not be read. It may be encrypted, corrupted or unsupported. Try pasting accessible text.');}
- finally{if(task)try{await task.destroy();}catch{}}
+  const {parts,summary,truncated}=await current.read(file,$('doc-ocr').checked,t=>{if(token===generation)status(t)});
+  if(token!==generation)return;
+  const passages=parts.flatMap(p=>makeDocument([p]).passages.map(x=>({
+   ...x,locator:(p.page?p.at.replace('p. ','Page '):p.at.replace('¶ ','Paragraph '))+
+    (x.locator.includes(' · ')?' · '+x.locator.split(' · ')[1]:'')
+  })));
+  setDoc({passages,truncated},file.name,summary);
+ }catch{if(token===generation)status('This file could not be read. Check the format, size and password protection.');}
+ finally{current.close();if(reader===current)reader=null}
 };
+addEventListener('pagehide',clear);
+let idle;
+function restart(){clearTimeout(idle);idle=setTimeout(clear,1200000)}
+for(const event of ['keydown','pointerdown'])addEventListener(event,restart);
+restart();
 function renderPassages(list,title){
  const box=$('doc-result');box.replaceChildren(el('h3',title));
  if(!list.length){box.append(el('p','No sufficiently matching passages. Try shorter or different keywords.'));return;}
- for(const p of list){const article=el('article','','book');article.append(el('h3',p.locator),el('blockquote',p.text));const b=el('button','Save evidence note','go');b.type='button';b.onclick=()=>{if(notes.length>=40){status('Notes are limited to 40. Export or clear notes first.');return;}if(notes.some(n=>n.locator===p.locator&&n.text===p.text))return;notes.push({...p,note:''});renderNotes();b.disabled=true;b.textContent='Saved';};article.append(b);box.append(article);}
+ for(const p of list){const article=el('article','','book');article.append(el('h3',p.locator),el('blockquote',p.text));if(Number.isInteger(p.index)){
+  const more=el('details');more.append(el('summary','Surrounding passages'));
+  for(const i of [p.index-1,p.index+1]){
+   const neighbor=doc.passages[i];
+   if(neighbor)more.append(el('p',neighbor.locator+' · '+neighbor.text));
+  }
+  if(more.children.length>1)article.append(more);
+ }
+ const b=el('button','Save evidence note','go');b.type='button';b.onclick=()=>{if(notes.length>=40){status('Notes are limited to 40. Export or clear notes first.');return;}if(notes.some(n=>n.locator===p.locator&&n.text===p.text))return;notes.push({...p,note:''});renderNotes();b.disabled=true;b.textContent='Saved';};article.append(b);box.append(article);}
 }
 $('doc-form').onsubmit=e=>{e.preventDefault();if(doc)renderPassages(findPassages(doc,$('doc-query').value),'Matching excerpts');};
 $('doc-overview').onclick=()=>{if(doc)renderPassages(overview(doc),'Opening excerpts (not a summary)');};

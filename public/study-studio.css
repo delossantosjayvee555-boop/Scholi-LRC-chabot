@@ -56,3 +56,4 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}.panel input[type=pa
 #tools small{display:block;font-size:.81rem;font-weight:450;color:#33435e;line-height:1.35;margin-left:31px}
 :focus-visible{outline:3px solid #cf8200;outline-offset:2px}
 @media(max-width:850px){.mid{order:0}.panel{overflow-wrap:anywhere}#modes label{padding:7px 12px}header{padding:12px}.empty{margin:0}.card{overflow:auto}}
+.drop[hidden],#sources[hidden]{display:none}

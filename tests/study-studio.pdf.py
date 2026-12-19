@@ -42,7 +42,7 @@ with sync_playwright() as p:
     page.click('#sources summary')
     page.select_option('#sources select','1')
     assert 'Monday' in page.inner_text('.extracted')
-    assert page.locator('#tools button').count()==21
+    assert page.locator('#tools button').count()==23
     page.fill('#toolSearch','quiz')
     assert page.locator('#tools button:visible').count()==1
     page.click('#tools button:visible')
@@ -60,5 +60,12 @@ with sync_playwright() as p:
     page.set_input_files('#file',dict(name='bad.pdf',mimeType='application/pdf',buffer=b'invalid'))
     page.wait_for_function("document.querySelector('#status').textContent.includes('Could not open')")
     assert page.locator('#sources li').count()==1
+    page.goto('https://studio.test/documents.html')
+    page.check('#doc-ocr')
+    page.set_input_files('#doc-file',mixed())
+    page.wait_for_function("document.querySelector('#doc-status').textContent.includes('2 of 2 pages read')")
+    page.fill('#doc-query','Monday')
+    page.click('#doc-search')
+    assert 'Page 2 (OCR)' in page.inner_text('#doc-result')
     assert not errors,errors
     print('Studio PDF checks passed')

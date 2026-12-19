@@ -1,5 +1,6 @@
+import {searchIndex} from './study-search.mjs';
 /** Private, extractive document search. No API, tracking, model, or storage. */
-export const MAX_CHARS=250000,MAX_PAGES=60,MAX_BYTES=5*1024*1024;
+export const MAX_CHARS=1000000,MAX_PAGES=300,MAX_BYTES=20*1024*1024;
 const stop=new Set('the a an and or is are was were this that these those for of in on at from to by with about what how why which when who please tell me explain find summarize ang mga ng sa ay ano paano bakit tungkol'.split(' '));
 export const terms=s=>[...new Set(String(s||'').toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[])].filter(x=>x.length>1&&!stop.has(x));
 const cleaned=s=>String(s||'').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,' ').trim();
@@ -22,15 +23,15 @@ export function makeDocument(pages){
   const text=cleaned(p.text);const remaining=MAX_CHARS-chars;
   if(text.length>remaining)truncated=true;
   const clipped=text.slice(0,remaining);chars+=clipped.length;
-  passages.push(...textPassages(clipped,p.page||null));
+  for(const passage of textPassages(clipped,p.page||null))passages.push(passage);
  }
  return {passages,chars,truncated};
 }
+const indexes=new WeakMap();
 export function findPassages(doc,question,limit=5){
- const query=terms(question);if(!query.length)return [];
- return (doc?.passages||[]).map((p,i)=>{
-  const ts=new Set(terms(p.text));const hit=query.filter(w=>ts.has(w));return {...p,score:hit.length/query.length,index:i};
- }).filter(p=>p.score>=Math.min(1,query.length>3?.25:.5)).sort((a,b)=>b.score-a.score||a.index-b.index).slice(0,limit);
+ if(!doc?.passages)return [];
+ if(!indexes.has(doc))indexes.set(doc,searchIndex(doc.passages));
+ return indexes.get(doc)(question,limit);
 }
 export function overview(doc){
  // Original excerpts in document order, not generated factual claims or study conclusions.
