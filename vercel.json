@@ -17,6 +17,10 @@
       "destination": "/api/gateway?__p=read/catalog"
     },
     {
+      "source": "/api/read/chapters",
+      "destination": "/api/gateway?__p=read/chapters"
+    },
+    {
       "source": "/api/read/text",
       "destination": "/api/gateway?__p=read/text"
     },

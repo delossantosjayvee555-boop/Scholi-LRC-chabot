@@ -1,6 +1,13 @@
 # Changelog
 
 
+
+## Direct official chapters (2026-12-19)
+- Every comic story (manga, manhwa, manhua, webtoon) can now open the **exact chapter** on the publisher's own site instead of the series page: homepage "Stories to read next" button, Collection Hall panel (button plus "All chapters" picker) and the SCHOLI READ reading tracker ("Read chapter N" / "Continue: chapter N").
+- New route `GET /api/read/chapters` (`lib/read/official-chapters.mjs`): finds the story on MangaDex (AniList id, or exact title plus a matching author) and returns only chapters MangaDex lists with an external publisher URL, on an allow-list of publisher hosts (MANGA Plus, WEBTOON, VIZ, Comikey, Kodansha, Tappytoon, ...). Fan-uploaded chapters, unknown hosts, http links and unmatched stories are never returned. Safe and suggestive ratings only. Nothing is hosted or copied.
+- Browser helper `public/scholi-chapters.mjs` caches results on the device for 12 hours; if anything fails, the old title-page link stays.
+- `vercel.json` rewrite added for `/api/read/chapters`. Tests: `tests/read-official-chapters.test.mjs` (7).
+
 ## Collection Hall: AniList stories sync (2026-12-19)
 - The SCHOLI READ Collection Hall now syncs "Browse all stories" from AniList: page 1 of popular manga, manhwa and manhua, through the same request, adult/Ecchi/Hentai filter, cover requirement and official-link rules as the homepage panel (`lib/read/anilist-stories.mjs`, reusing `public/scholi-stories-discover-core.mjs`).
 - Each story is a SCHOLI READ record (`anilist:<id>`, access `official-link` or `metadata-only`, rights `copyrighted`, no in-app reading) with the Schema, JSON, SQL and English tabs, "Read on <publisher>" buttons, and one-tap save/export to the SCHOLI Nexus collection.
