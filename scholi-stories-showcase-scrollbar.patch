@@ -1,0 +1,35 @@
+diff --git a/public/scholi-stories.css b/public/scholi-stories.css
+index d0c4be6..e2e01ec 100644
+--- a/public/scholi-stories.css
++++ b/public/scholi-stories.css
+@@ -157,3 +157,30 @@ body.chatting #storyShelf{display:none}
+   #scholi-read-launch,.sv-open{transition:opacity .2s}
+   body.ss-in-view #scholi-read-launch,body.ss-in-view .sv-open{opacity:0;pointer-events:none}
+ }
++
++/* ===== homepage showcase: visible scrollbar + the shelf and its "Why read it" line fit together ===== */
++/* the centre card used to clip the shelf on shorter screens with nothing to scroll; now it scrolls and shows a gold scrollbar */
++@media (min-width:900px){
++  html body:not(.chatting) #stage{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-behavior:smooth;scrollbar-width:auto;scrollbar-color:#ffd966 rgba(255,255,255,.18)}
++  html body:not(.chatting) #stage::-webkit-scrollbar{width:14px}
++  html body:not(.chatting) #stage::-webkit-scrollbar-track{background:rgba(255,255,255,.12);border-radius:99px;margin:14px 0}
++  html body:not(.chatting) #stage::-webkit-scrollbar-thumb{background:#ffd966;border-radius:99px;border:3px solid rgba(8,29,66,.9);min-height:48px}
++  html body:not(.chatting) #stage::-webkit-scrollbar-thumb:hover{background:#fff}
++}
++/* the reason to read sits straight under the title and is never hidden or squeezed to two lines */
++.ss3-panel .ss-title{order:-2}
++.ss3-panel .ss-pitch{order:-1;display:-webkit-box}
++@media (min-width:900px) and (max-height:860px){
++  body:not(.chatting) #storyShelf{flex:none}
++  body:not(.chatting) #storyShelf .ss-row.ss3d{overflow:visible;max-height:none}
++  .ss3-stage{min-height:250px}
++  .ss3-ring{width:clamp(84px,8vw,112px);margin-top:-5%}
++  .ss3-panel{height:auto;padding:12px 14px;overflow:visible}
++  .ss3-panel .ss-pitch{font-size:13px;-webkit-line-clamp:5}
++  .ss3-panel .ss-by,.ss3-panel .ss-meta{display:block}.ss3-panel p.ss-read{display:block}
++  .ss3-btn{width:36px;height:36px;font-size:20px}.ss3-nav{bottom:8px}
++}
++/* cursor cues: open hand on the shelf, closed hand while turning, pointer on the front cover */
++.ss3-stage{cursor:grab}.ss3-stage.dragging,.ss3-stage.dragging *{cursor:grabbing}
++.ss3-book.front .ss-cover{cursor:pointer}
++.ss3-btn,.ss3-panel .ss-go,.ss3-panel .ss-step,.ss3-panel .ss-save{cursor:pointer}
