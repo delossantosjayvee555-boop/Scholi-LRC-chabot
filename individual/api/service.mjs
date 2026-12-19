@@ -31,7 +31,7 @@ export function restore(request) {
   const path = url.searchParams.get('__p');
   if (path === null) return request;
   for (const k of ['__p', 'first', 'rest']) url.searchParams.delete(k);
-  url.pathname = `/api/${path}`;
+  url.pathname = `/api/${path.replace(/\/+$/, "")}`;
   return new Request(url, request);
 }
 async function adapt(request, handler) {
@@ -98,6 +98,8 @@ export async function handle(request){
   const user=await session.json();
   if(!session.ok||!(user.email||user.privateView))return Response.json({message:'Please sign in.'},{status:401});
   const state={req:r};
+  if(p==='/api/ask'&&r.method==='POST'&&user.limit!=null&&user.used>=user.limit)
+   return Response.json({message:'Daily limit reached. Try again tomorrow.'},{status:429});
   const result=await context.run(state,()=>dispatch(r,r.method,p));
   if(state.denied)return state.denied;
   if(!state.called&&r.method==='POST'&&result.ok&&['/api/ask','/api/deep-research'].includes(p)&&!result.headers.get('content-type')?.includes('ndjson')){
