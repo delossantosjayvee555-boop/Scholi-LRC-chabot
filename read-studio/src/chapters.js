@@ -1,14 +1,25 @@
 // Direct official chapter links inside SCHOLI READ (hall panel and the reading tracker).
-import { getChapters, pickNext, fmtN } from '../../public/scholi-chapters.mjs';
+import { getChapters, getBookChapters, pickNext, fmtN } from '../../public/scholi-chapters.mjs';
 export { pickNext, fmtN };
 const COMICS = new Set(['manga', 'manhwa', 'manhua', 'webcomic']);
 
-/** Only comics that are read on a publisher's site get chapter links; books and in-app reads do not. */
-export const hasChapters = w => !!w && COMICS.has(w.kind) && w.access !== 'read-here' && (w.links || []).some(l => l.kind === 'official');
+const BOOKS = new Set(['novel', 'light-novel', 'nonfiction', 'academic', 'filipiniana', 'other']);
+const bookIds = w => ({ isbn: (w?.identifiers?.isbn || [])[0] || '', doi: (w?.identifiers?.doi || [])[0] || '' });
+const onPublisherSite = w => w.access !== 'read-here' && (w.links || []).some(l => l.kind === 'official' || l.kind === 'read');
+
+/** Comics read on a publisher's site get chapter links from the MangaDex feed. */
+export const hasComicChapters = w => !!w && COMICS.has(w.kind) && w.access !== 'read-here' && (w.links || []).some(l => l.kind === 'official');
+
+/** Books read on a publisher's site get chapter links when the record has an ISBN or DOI (chapter DOIs open the publisher's page). */
+export const hasBookChapters = w => { if (!w || !BOOKS.has(w.kind) || !onPublisherSite(w)) return false; const b = bookIds(w); return !!(b.isbn || b.doi); };
+
+/** Chapter links exist for publisher-hosted comics and books; in-app reads (read-here) do not need them. */
+export const hasChapters = w => hasComicChapters(w) || hasBookChapters(w);
 
 /** -> chapter list ([{n,title,url,site}]) or [] */
 export async function loadChaptersFor(w) {
-  if (!hasChapters(w)) return [];
+  if (hasBookChapters(w)) { const r = await getBookChapters(bookIds(w)); return (r && r.chapters) || []; }
+  if (!hasComicChapters(w)) return [];
   const r = await getChapters({ anilist: w.identifiers?.anilist || '', mangadex: w.identifiers?.mangadex || '', title: w.title, author: w.creators?.[0]?.name || '' });
   return (r && r.chapters) || [];
 }
