@@ -34,6 +34,7 @@
 <section class="banner hero"><h1>Framework Canvas</h1><p>Map the variables and concepts of your study. Drag, link, rename, then export. Suggested links are starting ideas, not findings: check them against your reading.</p></section>
 <div class="wrap" style="display:block">
 <main class="pane" style="animation:none">
+<details><summary>Theoretical framework (optional)</summary><label>Theory name<input id="theory" maxlength="60" placeholder="Leave blank for a conceptual map"></label><label>Constructs, separated by commas<input id="constructs" maxlength="480"></label></details>
 <div class="fw-bar"><div class="f" style="margin:0"><label for="topic">Describe your study or topic</label><input id="topic" maxlength="300" placeholder="Effect of reading habits on comprehension among Grade 6 learners"></div><button class="go" id="gen" type="button" style="margin:0">Suggest a framework</button></div>
 <p id="note" aria-live="polite">Drag nodes to move them. Scroll to zoom. Drag the background to pan. Arrow keys move a selected node.</p>
 <div class="fw-tools"><button id="link" type="button" aria-pressed="false">Link two nodes</button><button id="png" type="button">Export PNG</button><button id="svgx" type="button">Export SVG</button><button id="json" type="button">Save JSON</button><button id="imp" type="button">Open JSON</button><button id="clear" type="button">Clear</button><input id="file" type="file" accept=".json,application/json" hidden></div>
@@ -81,7 +82,7 @@ function load(f,anim=true,keepPos=false){
  if(!keepPos)layout();if(f.title)$('topic').value=f.title;sel=null;render(anim);
 }
 $('gen').onclick=async()=>{const q=$('topic').value.trim();if(q.length<3)return say('Describe your study or topic first.');say('Building a starter framework...');$('gen').disabled=true;
- try{const r=await fetch('/api/deep-research',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:q,mode:'framework'})});const j=await r.json();if(!r.ok)throw new Error(j.message||'Unavailable');load(j.framework);say(j.framework.note||'Done.')}
+ try{const r=await fetch('/api/deep-research',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:q,mode:'framework',theory:document.getElementById('theory').value,constructs:document.getElementById('constructs').value})});const j=await r.json();if(!r.ok)throw new Error(j.message||'Unavailable');load(j.framework);say(j.framework.note||'Done.')}
  catch(e){say(e.message||'Could not generate a framework. You can still add nodes by hand.')}$('gen').disabled=false};
 $('add').onclick=()=>{const l=$('nl').value.trim();if(!l)return say('Type a label for the new node first.');const n={id:'u'+(++seq)+Date.now().toString(36),label:l,type:$('nt').value,x:60-view.x/view.k+nodes.length%5*14,y:60-view.y/view.k+nodes.length%5*14};nodes.push(n);sel=n;render(true)};
 $('nl').oninput=()=>{if(sel){sel.label=$('nl').value.slice(0,60);render()}};$('nt').onchange=()=>{if(sel){sel.type=$('nt').value;render()}};

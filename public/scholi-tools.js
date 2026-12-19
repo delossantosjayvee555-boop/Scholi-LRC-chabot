@@ -52,15 +52,20 @@
       const rows = [];
       for (let i = 0; i < Math.min(8, parts.length); i++) { out.firstChild.innerHTML = '<i></i>Analyzing article ' + (i + 1) + ' of ' + Math.min(8, parts.length) + '…'; try { rows.push((await api({ action: 'matrix', text: parts[i], study: val('mxStudy') })).row); } catch (e) { failed.push('Article ' + (i + 1) + ': ' + e.message); } }
       if (!rows.length) throw new Error(failed.join(' '));
-      const head = ['Author and year', 'Research objectives', 'Methodology', 'Participants', 'Findings', 'Research gaps', 'Relevance to the current study'];
-      const keys = ['authorYear', 'objectives', 'methodology', 'participants', 'findings', 'gaps', 'relevance'];
-      show(out, '<h2>Literature review matrix</h2>' + (val('mxStudy') ? '<p><strong>Current study:</strong> ' + esc(val('mxStudy')) + '</p>' : '') + table(head, rows.map((r) => keys.map((k) => r[k]))) + (failed.length ? '<p class="err">' + esc(failed.join(' ')) + '</p>' : '') + note('Built only from the text provided. Check every cell against the original article before using it.'), 'Literature review matrix');
+      const {compare}=await import('/review-evidence.mjs');
+      const comparison=compare(rows.map((r,index)=>({index,id:'Row '+(index+1),fields:{
+        findings:r.findings&&!/^Not stated/i.test(r.findings)?{quote:r.findings}:null
+      }})),val('mxStudy'));
+      const gap=rows.length>1?'<h3>Research Gap Analyzer</h3><p>'+esc(comparison.research_gap)+'</p>'+comparison.themes.map(t=>'<p>'+esc(t.paragraph)+'</p>').join(''):'';
+      const head = ['Author and year', 'Research objectives', 'Methodology', 'Participants', 'Findings', 'Reported limitations', 'Research gaps', 'Relevance to the current study'];
+      const keys = ['authorYear', 'objectives', 'methodology', 'participants', 'findings', 'limitations', 'gaps', 'relevance'];
+      show(out, '<h2>Literature review matrix</h2>' + (val('mxStudy') ? '<p><strong>Current study:</strong> ' + esc(val('mxStudy')) + '</p>' : '') + table(head, rows.map((r) => keys.map((k) => r[k]))) + gap + (failed.length ? '<p class="err">' + esc(failed.join(' ')) + '</p>' : '') + note('Built only from the text provided. Check every cell against the original article before using it.'), 'Literature review matrix');
       extra(out, 'Excel (CSV)', () => X.download('literature-review-matrix.csv', csv([['Title', ...head], ...rows.map((r) => [r.title, ...keys.map((k) => r[k])])]), 'text/csv;charset=utf-8'));
     }),
     evaluate: (out, btn) => run(out, btn, 'Evaluating the research paper…', async () => {
       const j = await api({ action: 'evaluate', text: val('evText') });
       const label = ['Not found', 'Weak', 'Developing', 'Good', 'Strong'];
-      show(out, '<h2>Research quality feedback</h2><p class="score">' + j.total + ' / ' + j.max + '</p>' + j.criteria.map((c) => '<h3>' + esc(c.name) + ' — ' + label[c.score] + (c.score ? ' (' + c.score + '/4)' : '') + '</h3><div class="meter"><span style="width:' + c.score * 25 + '%"></span></div><p>' + esc(c.comment) + '</p>' + (c.quote ? '<blockquote>' + esc(c.quote) + '</blockquote>' : '') + (c.improve ? '<p><strong>To improve:</strong> ' + esc(c.improve) + '</p>' : '')).join('') + '<h3>Strengths</h3><ul>' + j.strengths.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul><h3>Top priorities</h3><ul>' + j.priorities.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul>' + note((j.truncated ? 'Only the first 24,000 characters were read. ' : '') + 'AI formative feedback, not a grade. The teacher or research adviser makes the final judgment.'), 'Research quality feedback');
+      show(out, '<h2>Research quality feedback</h2><p class="score">' + (j.local?'Evidence checklist':j.total + ' / ' + j.max) + '</p>' + j.criteria.map((c) => '<h3>' + esc(c.name) + ' — ' + (j.local?'Review':label[c.score]) + (c.score ? ' (' + c.score + '/4)' : '') + '</h3><div class="meter"><span style="width:' + c.score * 25 + '%"></span></div><p>' + esc(c.comment) + '</p>' + (c.quote ? '<blockquote>' + esc(c.quote) + '</blockquote>' : '') + (c.improve ? '<p><strong>To improve:</strong> ' + esc(c.improve) + '</p>' : '')).join('') + '<h3>Strengths</h3><ul>' + j.strengths.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul><h3>Top priorities</h3><ul>' + j.priorities.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul>' + note((j.truncated ? 'Only the first 24,000 characters were read. ' : '') + 'Formative feedback, not a grade. The teacher or research adviser makes the final judgment.'), 'Research quality feedback');
     }),
     abstract: (out, btn) => run(out, btn, 'Writing abstracts…', async () => {
       const j = await api({ action: 'abstract', title: val('abTitle'), text: val('abText') });

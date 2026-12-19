@@ -58,6 +58,14 @@
 
 <section class="pane" id="quick" role="tabpanel" hidden>
 <div class="phead"><span>🧮</span><div><h2>Quick References</h2><p>The tables and calculators researchers keep looking up.</p></div></div>
+<form class="note" id="sampleStats">
+<h3>Sample statistics and Pearson correlation</h3>
+<p>Separate observations with commas or spaces. Use a decimal point and omit thousands separators. Calculations stay in this browser.</p>
+<div class="f"><label for="series">X values</label><textarea id="series" name="series" required placeholder="2, 4, 6, 8"></textarea></div>
+<div class="f"><label for="paired">Optional Y values in matching order</label><textarea id="paired" name="paired"></textarea></div>
+<button class="go" type="submit">Calculate</button>
+<output style="display:block;white-space:pre-wrap" aria-live="polite"></output></form>
+<script type="module" src="/research-stats.mjs"></script>
 <div id="qkOut"></div>
 </section>
 </main></div>

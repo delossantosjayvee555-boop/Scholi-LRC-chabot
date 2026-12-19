@@ -24,7 +24,7 @@
   }
   const copyText = async (text, btn) => { try { await navigator.clipboard.writeText(text); } catch { const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch { /* ignore */ } a.remove(); } if (btn) { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = o; }, 1500); } };
   const download = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-  const csvCell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const csvCell = (v) => { let s = String(v ?? ''); if (/^\s*[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
 
   /* ---------- basket bridge (shared with Study & Research) ---------- */
   let basket = B.load();
@@ -33,6 +33,7 @@
   const toBasket = (r) => ({ title: r.title, authors: r.authors, year: r.year || '', journal: r.kind === 'paper' ? r.venue : '', publisher: r.kind === 'paper' ? '' : r.venue, type: r.kind === 'paper' ? 'article' : r.kind, doi: r.doi || '', url: r.landing || r.url, apa7: r.apa7 });
   const bkey = (r) => B.keyOf(toBasket(r));
   function toggleBasket(r) {
+    basket=B.load(); across=null;
     const k = bkey(r);
     if (B.has(basket, k)) basket = B.remove(basket, k);
     else { const res = B.add(basket, toBasket(r)); if (res.full) { toast('The basket is full (200 items).'); return false; } basket = res.list; st.abs[k] = { abstract: r.abstract || '', venue: r.venue || '', intext: r.intext || '' }; save(); }
@@ -73,7 +74,7 @@
   const recordForSynth = (r, key) => ({ id: key, title: r.title, authors: r.authors, year: r.year, venue: r.venue, abstract: r.abstract, intext: r.intext });
   function synthView(s, r) {
     const d = document.createElement('div'); d.className = 'syn';
-    d.innerHTML = `<span class="chip">${s.mode === 'ai' ? 'AI synthesis, checked against the abstract' : 'Extracted from the abstract'}</span> <span class="small">confidence: ${esc(s.confidence)}</span><dl>${[['Aim', s.aim], ['Method', s.method], ['Findings', s.findings], ['Limitations and gaps', s.limitations], ['Relevance to your topic', s.relevance]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    d.innerHTML = `<span class="chip">${s.mode === 'ai' ? 'AI synthesis, checked against the abstract' : 'Extracted from the abstract'}</span> <span class="small">confidence: ${esc(s.confidence)}</span><dl>${[['Aim', s.aim], ['Method', s.method], ['Participants', s.evidence?.participants?.quote||s.participants||'Not identified'], ['Findings', s.findings], ['Limitations and gaps', s.limitations], ['Relevance to your topic', s.relevance]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <div class="frame rtk-frame">${esc(s.rrl_sentence)}</div><div class="rtk-actions"><button type="button" data-c="s">Copy sentence</button><button type="button" data-c="i">Copy in-text citation</button></div>
       <p class="small">Written from the abstract only${r && !r.abstract ? ' (this record has no abstract, so only the title was available)' : ''}. Read the full text before you cite it.</p>`;
     d.querySelector('[data-c=s]').onclick = (e) => copyText(s.rrl_sentence, e.target); d.querySelector('[data-c=i]').onclick = (e) => copyText((r && r.intext) || '', e.target);
@@ -83,7 +84,7 @@
     if (!c) return '';
     const pct = Math.min(100, (c.sharePercent / 5) * 100), nf = (n) => Number(n).toLocaleString('en');
     const word = { wide: 'a wide gap', moderate: 'a moderate gap', narrow: 'a narrow gap' }[c.gapLevel];
-    return `<section class="gap-card gap-${esc(c.gapLevel)}" aria-label="Knowledge gap meter"><h3>Knowledge-gap meter: ${word}</h3><p>${nf(c.philippineOpenAccess)} of ${nf(c.globalOpenAccess)} open-access works ${topic ? 'on “' + esc(topic) + '” ' : ''}have a Philippine institution (<b>${c.sharePercent}%</b>). The fewer Philippine studies, the more room your research has to contribute.</p><div class="meter" role="img" aria-label="${c.sharePercent} percent"><span style="width:${pct}%"></span></div><p class="small">Counts come from OpenAlex and depend on how institutions are recorded. Use as a guide, not as proof of novelty.</p></section>`;
+    return `<section class="gap-card gap-${esc(c.gapLevel)}" aria-label="Knowledge gap meter"><h3>Knowledge-gap meter: ${word}</h3><p>${nf(c.philippineOpenAccess)} of ${nf(c.globalOpenAccess)} open-access works ${topic ? 'on “' + esc(topic) + '” ' : ''}have a Philippine institution (<b>${c.sharePercent}%</b>). This measures institutional coverage. Compare the actual findings below to investigate a possible research gap.</p><div class="meter" role="img" aria-label="${c.sharePercent} percent"><span style="width:${pct}%"></span></div><p class="small">Counts come from OpenAlex and depend on how institutions are recorded. Use as a guide, not as proof of novelty.</p></section>`;
   }
   async function search(page) {
     rs.page = page || 1; const out = $('repoOut'), q = $('rq').value.trim();
@@ -94,6 +95,17 @@
       const frag = document.createDocumentFragment(), head = document.createElement('div');
       head.innerHTML = gapCard(j.coverage, q) + (j.warnings.length ? `<p class="rtk-warn">Some sources did not answer (${esc(j.warnings.join(', '))}). Results may be incomplete; try again in a moment.</p>` : '');
       frag.append(head);
+      if(j.papers.length>1){
+        const {compare,studyRow}=await import('/review-evidence.mjs');
+        const rows=j.papers.map((r,i)=>studyRow({...r,id:'R'+(i+1),citation:r.intext},i));
+        const result=compare(rows,q);
+        const panel=document.createElement('details');
+        panel.className='gap-card';
+        panel.innerHTML='<summary>Research Gap Analyzer · '+result.count+' abstracts with findings</summary><p>'+esc(result.research_gap)+'</p>'+
+          result.themes.map(t=>'<p>'+esc(t.paragraph)+'</p>').join('')+
+          '<ol>'+rows.map(r=>'<li>'+esc(r.id+' — '+r.title)+'<br>'+esc(r.fields.findings?.quote||'No finding identified')+'</li>').join('')+'</ol>';
+        frag.append(panel);
+      }
       if (j.facets.fields.length) { const f = document.createElement('div'); f.className = 'rtk-facets'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', 'Filter by field'); j.facets.fields.forEach((x) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${x.label} (${x.count})`; b.setAttribute('aria-pressed', rs.field === x.key); b.onclick = () => { rs.field = rs.field === x.key ? '' : x.key; search(1); }; f.append(b); }); frag.append(f); }
       if (j.papers.length) { const h = document.createElement('h3'); h.textContent = `Philippine scholarship${j.totalScholarship != null ? ' (' + j.totalScholarship.toLocaleString('en') + ' matches)' : ''}`; frag.append(h); const bar = document.createElement('div'); bar.className = 'rtk-actions'; const all = document.createElement('button'); all.type = 'button'; all.textContent = '＋ Add all to RRL basket'; all.onclick = () => { let n = 0; j.papers.forEach((r) => { if (!B.has(basket, bkey(r)) && toggleBasket(r)) n++; }); toast(n + ' added to your RRL basket.'); search(rs.page); }; const sy = document.createElement('button'); sy.type = 'button'; sy.textContent = '✨ Synthesize first 8'; sy.onclick = async () => { sy.disabled = true; sy.textContent = 'Synthesizing…'; try { const items = j.papers.slice(0, 8); const r = await api('/api/research/synthesis', { method: 'POST', body: JSON.stringify({ scope: 'each', focus: st.focus, items: items.map((x) => recordForSynth(x, bkey(x))) }) }); items.forEach((x, i) => { st.abs[bkey(x)] = { abstract: x.abstract || '', venue: x.venue || '', intext: x.intext || '' }; st.synth[bkey(x)] = r.syntheses[i]; const slot = cards.get(x); if (slot) slot.replaceChildren(synthView(r.syntheses[i], x)); }); save(); } catch (e) { toast(e.message); } sy.disabled = false; sy.textContent = '✨ Synthesize first 8'; }; bar.append(all, sy); if(window.ScholiMetadataLibrary)bar.append(window.ScholiMetadataLibrary.saveButton(j.papers)); frag.append(bar); }
       const cards = new Map(); j.papers.forEach((r, i) => { const c = paperCard(r, i); cards.set(r, c.querySelector('.syn-slot')); frag.append(c); });
@@ -117,7 +129,7 @@
     if (a === 'repo') go('repo', topic); else if (a === 'basket') go('basket'); else if (a === 'outline') { if (topic) $('oTopic').value = topic; go('outline'); } else if (a === 'quick') go('quick'); else if (a === 'concept') window.open('/framework.html', '_blank', 'noopener');
   }
   function renderGuide() {
-    const fi = $('gFocus'); fi.value = st.focus; fi.oninput = () => { st.focus = fi.value; save(); };
+    const fi = $('gFocus'); fi.value = st.focus; fi.oninput = () => { across=null; $('bkAcross')?.replaceChildren(); st.focus = fi.value; save(); };
     const dz = $('gDesign'); dz.replaceChildren(); Object.keys(D.DESIGN_LABEL).forEach((k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', st.design === k); b.title = D.DESIGN_HINT[k]; b.textContent = D.DESIGN_LABEL[k]; if (st.design === k) b.classList.add('on'); b.onclick = () => { st.design = k; save(); renderGuide(); }; dz.append(b); });
     let done = 0, total = 0; D.CHAPTERS.forEach((ch) => { const p = prog(ch); done += p.d; total += p.n; });
     const pct = total ? Math.round((done / total) * 100) : 0; $('gPct').textContent = `${done} of ${total} checks · ${pct}%`; const bar = $('gBar'); bar.setAttribute('aria-valuenow', pct); bar.firstElementChild.style.width = pct + '%';
@@ -165,29 +177,35 @@
   /* ================= RRL basket + synthesis matrix ================= */
   const synthItems = () => basket.map((b) => { const a = st.abs[b.key] || {}; return { id: b.key, title: b.title, authors: b.authors, year: b.year, venue: b.journal || b.publisher || a.venue || '', abstract: a.abstract || '', intext: a.intext || '' }; });
   const shortCite = (b) => { const n = b.authors.map((a) => a.family || a.name); const y = b.year || 'n.d.'; return !n.length ? `${b.title.slice(0, 40)} (${y})` : n.length === 1 ? `${n[0]} (${y})` : n.length === 2 ? `${n[0]} & ${n[1]} (${y})` : `${n[0]} et al. (${y})`; };
-  const rows = () => basket.map((b) => { const s = st.synth[b.key] || {}; return { Study: shortCite(b), Title: b.title, Aim: s.aim || '', Method: s.method || '', Findings: s.findings || '', 'Limitations and gaps': s.limitations || '', Relevance: s.relevance || '' }; });
-  let across = null;
+  const rows = () => basket.map((b) => { const s = st.synth[b.key] || {}; return { Study: shortCite(b), Title: b.title, DOI:b.doi, URL:b.url, Year:b.year, Notes:b.note, Reference:B.referenceOf(b), Aim: s.evidence?.aim?.quote || s.aim || '', Method: s.evidence?.method?.quote || s.method || '', Participants:s.evidence?.participants?.quote || s.participants || '', Findings: s.evidence?.findings?.quote || s.findings || '', 'Limitations and gaps': s.evidence?.limitations?.quote || s.limitations || '', Relevance: s.relevance || '' }; });
+  const comparisonKey=()=>JSON.stringify([st.focus,basket.slice(0,8).map(b=>b.key)]);
+  let compared='', across = null, order='saved';
   function renderBasket() {
-    basket = B.load(); count(); const out = $('bkOut');
+    basket = B.load();
+    if(order==='year') basket.sort((a,b)=>(Number(b.year)||0)-(Number(a.year)||0));
+    if(order==='title') basket.sort((a,b)=>a.title.localeCompare(b.title));
+    count(); const out = $('bkOut');
     if (!basket.length) { out.innerHTML = '<div class="note"><b>Your RRL basket is empty.</b> Search the Filipiniana Repository (or Study &amp; Research) and choose “＋ RRL basket” on any paper. Synthesis, the matrix and your APA 7 reference list build themselves.</div><button type="button" class="go" id="bkGo">Search the repository</button>'; $('bkGo').onclick = () => go('repo'); return; }
     const missing = basket.filter((b) => !st.synth[b.key]).length;
-    out.innerHTML = `<div class="f"><label for="bkFocus">Your research focus (sharpens relevance and the gap statement)</label><input id="bkFocus" maxlength="300"></div>
+    out.innerHTML = `<div class="f"><label>Order studies<select id="bkOrder"><option value="saved">Saved order</option><option value="year">Newest publication</option><option value="title">Title A–Z</option></select></label><label for="bkFocus">Your research focus (sharpens relevance and the gap statement)</label><input id="bkFocus" maxlength="300"></div>
       <div class="rtk-actions"><button type="button" data-b="miss" ${missing ? '' : 'disabled'}>✨ Synthesize ${Math.min(missing, 8)} missing</button><button type="button" data-b="across" ${basket.length > 1 ? '' : 'disabled'}>🔗 Synthesize across studies</button><button type="button" data-b="apa">Copy APA 7 reference list</button><button type="button" data-b="csv">Matrix .csv</button><button type="button" data-b="mdm">Copy matrix (Markdown)</button><button type="button" data-b="clear">Clear basket</button></div>
-      <p class="small">${basket.length} stud${basket.length === 1 ? 'y' : 'ies'}. Up to 8 are synthesized at a time. Studies saved from Study &amp; Research have no stored abstract, so they are summarized from the title only; add them here from the repository for a fuller synthesis. Syntheses are study aids written from abstracts only.</p><div id="bkAcross"></div>
-      <div class="tw"><table id="bkTable"><thead><tr><th>Study</th><th>Aim</th><th>Method</th><th>Findings</th><th>Limitations and gaps</th><th>Relevance</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody></tbody></table></div>`;
-    const fi = $('bkFocus'); fi.value = st.focus; fi.oninput = () => { st.focus = fi.value; save(); };
-    const tb = out.querySelector('tbody'); rows().forEach((r, i) => { const tr = document.createElement('tr'); const dash = (v) => (v ? esc(v) : '<span class="small" title="Not synthesized yet">—</span>'); tr.innerHTML = `<td><a href="${safeHref(basket[i].url)}" target="_blank" rel="noopener noreferrer">${esc(basket[i].title)}</a><br><span class="small">${esc(r.Study)}</span></td><td>${dash(r.Aim)}</td><td>${dash(r.Method)}</td><td>${dash(r.Findings)}</td><td>${dash(r['Limitations and gaps'])}</td><td>${dash(r.Relevance)}</td><td><button type="button" class="rtk-btn" aria-label="Remove ${esc(basket[i].title)}">✕</button></td>`; tr.querySelector('button').onclick = () => { basket = B.remove(basket, basket[i].key); persistBasket(); renderBasket(); }; tb.append(tr); });
-    if (across) $('bkAcross').append(acrossView(across));
+      <p class="small">${basket.length} stud${basket.length === 1 ? 'y' : 'ies'}. Across-study synthesis uses the first 8 in this order. Studies saved from Study &amp; Research have no stored abstract, so they are summarized from the title only; add them here from the repository for a fuller synthesis. Syntheses are study aids written from abstracts only.</p><div id="bkAcross"></div>
+      <div class="tw"><table id="bkTable"><thead><tr><th>Study</th><th>Aim</th><th>Method</th><th>Participants</th><th>Findings</th><th>Limitations and gaps</th><th>Relevance</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody></tbody></table></div>`;
+    $('bkOrder').value=order;
+    $('bkOrder').onchange=e=>{order=e.target.value;across=null;renderBasket();};
+    const fi = $('bkFocus'); fi.value = st.focus; fi.oninput = () => { across=null; $('bkAcross')?.replaceChildren(); st.focus = fi.value; save(); };
+    const tb = out.querySelector('tbody'); rows().forEach((r, i) => { const tr = document.createElement('tr'); const dash = (v) => (v ? esc(v) : '<span class="small" title="Not synthesized yet">—</span>'); tr.innerHTML = `<td><a href="${safeHref(basket[i].url)}" target="_blank" rel="noopener noreferrer">${esc(basket[i].title)}</a><br><span class="small">${esc(r.Study)}</span></td><td>${dash(r.Aim)}</td><td>${dash(r.Method)}</td><td>${dash(r.Participants)}</td><td>${dash(r.Findings)}</td><td>${dash(r['Limitations and gaps'])}</td><td>${dash(r.Relevance)}</td><td><button type="button" class="rtk-btn" aria-label="Remove ${esc(basket[i].title)}">✕</button></td>`; tr.querySelector('button').onclick = () => { across=null; basket = B.remove(B.load(), basket[i].key); persistBasket(); renderBasket(); }; tb.append(tr); });
+    if (across && compared===comparisonKey()) $('bkAcross').append(acrossView(across));
     out.querySelector('[data-b=miss]').onclick = async (e) => { const btn = e.target; btn.disabled = true; btn.textContent = 'Synthesizing…'; try { const need = synthItems().filter((x) => !st.synth[x.id]).slice(0, 8); const j = await api('/api/research/synthesis', { method: 'POST', body: JSON.stringify({ scope: 'each', focus: st.focus, items: need }) }); need.forEach((x, i) => { st.synth[x.id] = j.syntheses[i]; }); save(); renderBasket(); } catch (er) { toast(er.message); renderBasket(); } };
-    out.querySelector('[data-b=across]').onclick = async (e) => { const btn = e.target; btn.disabled = true; btn.textContent = 'Comparing…'; try { const j = await api('/api/research/synthesis', { method: 'POST', body: JSON.stringify({ scope: 'across', focus: st.focus, items: synthItems().slice(0, 8) }) }); across = j.status === 'success' ? j : null; if (j.status !== 'success') toast(j.message || 'Nothing to compare yet.'); renderBasket(); } catch (er) { toast(er.message); renderBasket(); } };
+    out.querySelector('[data-b=across]').onclick = async (e) => { const btn = e.target; btn.disabled = true; btn.textContent = 'Comparing…'; const key=comparisonKey(); try { const j = await api('/api/research/synthesis', { method: 'POST', body: JSON.stringify({ scope: 'across', focus: st.focus, items: synthItems().slice(0, 8) }) }); compared=key; across = j.status === 'success' ? j : null; if (j.status !== 'success') toast(j.message || 'Nothing to compare yet.'); renderBasket(); } catch (er) { toast(er.message); renderBasket(); } };
     out.querySelector('[data-b=apa]').onclick = (e) => copyText(B.bibliography(basket), e.target);
     out.querySelector('[data-b=csv]').onclick = () => { const r = rows(), cols = Object.keys(r[0]); download('rrl-synthesis-matrix.csv', '﻿' + [cols.map(csvCell).join(',')].concat(r.map((x) => cols.map((c) => csvCell(x[c])).join(','))).join('\r\n'), 'text/csv;charset=utf-8'); };
-    out.querySelector('[data-b=mdm]').onclick = (e) => { const r = rows(), cols = ['Study', 'Aim', 'Method', 'Findings', 'Limitations and gaps', 'Relevance'], c = (v) => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' '); copyText(`| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n` + r.map((x) => `| ${cols.map((k) => c(x[k])).join(' | ')} |`).join('\n'), e.target); };
+    out.querySelector('[data-b=mdm]').onclick = (e) => { const r = rows(), cols = ['Study', 'Aim', 'Method', 'Participants', 'Findings', 'Limitations and gaps', 'Relevance'], c = (v) => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' '); copyText(`| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n` + r.map((x) => `| ${cols.map((k) => c(x[k])).join(' | ')} |`).join('\n'), e.target); };
     out.querySelector('[data-b=clear]').onclick = () => { if (confirm('Remove all studies from the basket? This basket is shared with Study & Research.')) { basket = []; across = null; persistBasket(); renderBasket(); } };
   }
   function acrossView(a) {
     const d = document.createElement('section'); d.className = 'gap-card';
-    d.innerHTML = `<h3>Synthesis across studies</h3><span class="chip">${a.mode === 'ai' ? 'AI synthesis' : 'Basic summary (AI not available)'}</span>
+    d.innerHTML = `<h3>Synthesis across studies</h3><span class="chip">${a.mode === 'ai' ? 'AI synthesis' : 'Evidence comparison'}</span>
       ${a.themes && a.themes.length ? `<h4>Themes</h4><ul>${a.themes.map((t) => `<li><b>${esc(t.name)}. </b>${esc(t.summary)} <span class="small">(studies ${t.indices.map((n) => n + 1).join(', ')})</span></li>`).join('')}</ul>` : ''}
       ${a.agreements && a.agreements.length ? `<h4>Where studies agree</h4>${list(a.agreements)}` : ''}${a.contradictions && a.contradictions.length ? `<h4>Where they conflict</h4>${list(a.contradictions)}` : ''}
       ${a.research_gap ? `<h4>Research gap</h4><p>${esc(a.research_gap)}</p>` : ''}<h4>Draft RRL paragraph</h4><div class="rtk-frame">${esc(a.draft_paragraph)}</div><div class="rtk-actions"><button type="button">Copy paragraph</button></div><p class="small">Rewrite in your own words and check each claim against the full text. Study numbers match the table order.</p>`;

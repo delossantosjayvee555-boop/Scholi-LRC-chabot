@@ -22,9 +22,10 @@
 
   /** Stable identity for a source: DOI first, then URL, then title + year. */
   function keyOf(r) {
-    const doi = cut(r && r.doi, 300).toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '');
+    const link = cut(r && (r.url || r.full_text_url), 600);
+    const doi = cut(r && r.doi || (/^https?:\/\/(dx\.)?doi\.org\//i.test(link) ? link.split(/[?#]/)[0] : ''), 300).replace(/^doi:\s*/i,'').toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '');
     if (doi) return 'doi:' + doi;
-    const url = cut(r && (r.url || r.full_text_url), 600).toLowerCase().replace(/\/+$/, '');
+    const url = link.replace(/([?&])(?:utm_\w+|fbclid|gclid)=[^&#]*/gi,'$1').replace(/[?&]+$/,'').replace(/\?&+/,'?').replace(/&+/g,'&').toLowerCase().replace(/\/+$/, '');
     if (url) return 'url:' + url;
     const t = cut(r && r.title, 300).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     return 'title:' + t + '|' + cut(r && r.year, 8);
@@ -45,7 +46,7 @@
       volume: cut(r && r.volume, 20),
       issue: cut(r && r.issue, 20),
       pages: cut(r && r.pages, 40),
-      doi: cut(r && r.doi, 300).replace(/^https?:\/\/(dx\.)?doi\.org\//i, ''),
+      doi: cut(r && r.doi, 300).replace(/^doi:\s*/i,'').replace(/^https?:\/\/(dx\.)?doi\.org\//i, ''),
       url: /^https?:\/\//i.test(cut(r && (r.url || r.full_text_url), 600)) ? cut(r.url || r.full_text_url, 600) : '',
       apa7: cut(r && r.apa7, 1500),
       note: cut(r && r.note, MAX_NOTE),
