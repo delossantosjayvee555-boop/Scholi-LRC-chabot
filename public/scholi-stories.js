@@ -21,11 +21,11 @@
   head.append(titles, chips, browse);
   const live = el('p', 'ss-note'); live.setAttribute('role', 'status');
   const row = el('div', 'ss-row'); row.setAttribute('aria-label', 'Story covers');
-  const note = el('p', 'ss-note', 'Links open the official reading site in a new tab. Cover images come from AniList. Your reading place is kept on this device only.');
+  const note = el('p', 'ss-note', 'Reading links open the exact chapter on the publisher\u2019s own site in a new tab. Cover images come from AniList. Your reading place is kept on this device only.');
   root.append(head, row, note, live);
   stage.appendChild(root);
 
-  let core = null, catalog = [], progress = {}, category = 'for-you';
+  let core = null, chMod = null, catalog = [], progress = {}, category = 'for-you';
 
   const save = () => { try { localStorage.setItem(core.PROGRESS_KEY, JSON.stringify(progress)); return true; } catch { return false; } };
   const load = () => { try { return core.cleanProgress(JSON.parse(localStorage.getItem(core.PROGRESS_KEY) || '{}')); } catch { return {}; } };
@@ -42,7 +42,23 @@
     card.saveBtn.textContent = s.saved ? 'Saved' : 'Save';
     card.go.href = core.nextLink(rec, s.read);
     card.go.textContent = s.finished ? 'Read again' : s.read ? 'Continue · ch ' + (s.read + 1) : 'Start reading';
+    // direct chapter: once the official chapter list is known, the button opens the exact chapter on the publisher's site
+    if (card.chapters && card.chapters.length && chMod) {
+      const hit = chMod.pickNext(card.chapters, s.read), last = card.chapters[card.chapters.length - 1], c = hit || last;
+      card.go.href = c.url;
+      card.go.textContent = (hit ? (s.read ? 'Continue · ch ' : 'Read chapter ') : 'Latest · ch ') + chMod.fmtN(c.n) + ' · ' + c.site;
+    }
     const arrow = el('span', '', ' ↗'); arrow.setAttribute('aria-hidden', 'true'); card.go.append(arrow);
+  }
+
+  // official chapter links (publisher sites only) from /api/read/chapters; failures just leave the title-page link in place
+  async function loadChapters(rec) {
+    try {
+      chMod = chMod || await import('/scholi-chapters.mjs');
+      const al = /^anilist-(\d+)$/.exec(rec.id);
+      const r = await chMod.getChapters({ anilist: al ? al[1] : '', title: rec.title, author: rec.author });
+      return r && r.chapters;
+    } catch { return null; }
   }
 
   function buildCover(rec) {
@@ -90,6 +106,7 @@
     plus.onclick = () => apply(core.setRead(progress, rec, core.stateOf(progress, rec).read + 1));
     saveBtn.onclick = () => apply(core.toggleSaved(progress, rec));
     paint(parts, rec);
+    if (opts.noCover) loadChapters(rec).then((list) => { if (list && list.length) { parts.chapters = list; paint(parts, rec); } });
     return card;
   }
 

@@ -530,6 +530,8 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
 .hall-sync{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap;margin:.2rem auto .6rem;font-size:.85rem;opacity:.85;text-align:center}
 .hall-sync:empty{display:none}
 .hall-sync span{max-width:60ch}
+.hall-chsel{max-width:min(100%,15rem);min-height:2.5rem;border-radius:999px;border:1px solid rgba(255,217,102,.45);background:rgba(255,255,255,.08);color:inherit;padding:0 .8rem;font:inherit;font-size:.85rem;cursor:pointer}
+.hall-chsel option{color:#0b2a5b;background:#fff}
 
 </style>
 </head>
@@ -2163,7 +2165,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
   };
   function createStore(storage, onError = () => {
   }) {
-    const mem = /* @__PURE__ */ new Map();
+    const mem2 = /* @__PURE__ */ new Map();
     const get = (k) => {
       try {
         const v = storage?.getItem(k);
@@ -2171,10 +2173,10 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
       } catch (e) {
         onError(e);
       }
-      return mem.has(k) ? mem.get(k) : void 0;
+      return mem2.has(k) ? mem2.get(k) : void 0;
     };
     const set = (k, v) => {
-      mem.set(k, v);
+      mem2.set(k, v);
       try {
         storage?.setItem(k, JSON.stringify(v));
       } catch (e) {
@@ -3685,7 +3687,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
   }
   function createNexusCollection(storage, { now: now2 = () => (/* @__PURE__ */ new Date()).toISOString(), notify = () => {
   } } = {}) {
-    const mem = { v: [] };
+    const mem2 = { v: [] };
     const read = () => {
       try {
         const raw = storage?.getItem(COLLECTION_KEY);
@@ -3695,10 +3697,10 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
         }
       } catch {
       }
-      return mem.v;
+      return mem2.v;
     };
     const write = (list) => {
-      mem.v = list;
+      mem2.v = list;
       try {
         storage?.setItem(COLLECTION_KEY, JSON.stringify(list));
       } catch {
@@ -3991,6 +3993,94 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
       if (stale) return { works: stale.works, failed, cached: true, at: stale.at };
     }
     return { works, failed, cached: false, at: nowMs };
+  }
+
+  // public/scholi-chapters.mjs
+  var CH_TTL = 12 * 36e5;
+  var KEY = "scholi-chapters:v1:";
+  var mem = /* @__PURE__ */ new Map();
+  function chapterKey(q2) {
+    return String(q2.anilist ? "al" + q2.anilist : q2.mangadex ? "md" + q2.mangadex : "t" + String(q2.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")).slice(0, 80);
+  }
+  function pickNext(chapters, read = 0) {
+    const list = chapters || [];
+    if (!list.length) return null;
+    if (!read) return list[0];
+    return list.find((c) => c.n > read) || null;
+  }
+  var fmtN = (n) => Number.isInteger(n) ? String(n) : String(n);
+  async function getChapters(q2, { fetchImpl = globalThis.fetch, storage = (() => {
+    try {
+      return globalThis.localStorage;
+    } catch {
+      return null;
+    }
+  })(), now: now2 = Date.now() } = {}) {
+    const k = chapterKey(q2);
+    if (!k || k === "t") return null;
+    if (mem.has(k)) return mem.get(k);
+    try {
+      const v = JSON.parse(storage?.getItem(KEY + k));
+      if (v && now2 - v.at < CH_TTL) {
+        mem.set(k, v.data);
+        return v.data;
+      }
+    } catch {
+    }
+    const p = new URLSearchParams();
+    for (const f of ["anilist", "mangadex", "title", "author"]) if (q2[f]) p.set(f, q2[f]);
+    const task = (async () => {
+      try {
+        const r = await fetchImpl("/api/read/chapters?" + p, { credentials: "same-origin" });
+        if (!r.ok) return null;
+        const j = await r.json();
+        const data = { chapters: Array.isArray(j.chapters) ? j.chapters.filter((c) => c && Number.isFinite(c.n) && /^https:\/\//.test(c.url)) : [] };
+        data.first = data.chapters[0] || null;
+        data.latest = data.chapters[data.chapters.length - 1] || null;
+        try {
+          storage?.setItem(KEY + k, JSON.stringify({ at: now2, data }));
+        } catch {
+        }
+        return data;
+      } catch {
+        return null;
+      }
+    })();
+    const out = await task;
+    if (out) mem.set(k, out);
+    return out;
+  }
+
+  // read-studio/src/chapters.js
+  var COMICS = /* @__PURE__ */ new Set(["manga", "manhwa", "manhua", "webcomic"]);
+  var hasChapters = (w) => !!w && COMICS.has(w.kind) && w.access !== "read-here" && (w.links || []).some((l) => l.kind === "official");
+  async function loadChaptersFor(w) {
+    if (!hasChapters(w)) return [];
+    const r = await getChapters({ anilist: w.identifiers?.anilist || "", mangadex: w.identifiers?.mangadex || "", title: w.title, author: w.creators?.[0]?.name || "" });
+    return r && r.chapters || [];
+  }
+  function nextLabel(list, read) {
+    const hit = pickNext(list, read), last = list[list.length - 1], c = hit || last;
+    return { c, text: (hit ? read ? "Continue: chapter " : "Read chapter " : "Latest: chapter ") + fmtN(c.n) + " on " + c.site + " \u2197" };
+  }
+  function chapterPicker(el3, list) {
+    const sel = el3("select", "hall-chsel");
+    sel.setAttribute("aria-label", "Open a chapter on the publisher site");
+    const first2 = el3("option", null, `All chapters (${list.length})`);
+    first2.value = "";
+    sel.append(first2);
+    for (const c of list.slice(-300).reverse()) {
+      const o = el3("option", null, `Chapter ${fmtN(c.n)}${c.title ? " \xB7 " + c.title : ""}`);
+      o.value = c.url;
+      sel.append(o);
+    }
+    sel.onchange = () => {
+      if (sel.value) {
+        window.open(sel.value, "_blank", "noopener,noreferrer");
+        sel.value = "";
+      }
+    };
+    return sel;
   }
 
   // read-studio/src/hall.js
@@ -4417,13 +4507,32 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
         r.onclick = () => openWork2(w);
         acts.append(r);
       }
+      const offs = [];
       for (const l of (w.links || []).filter((x) => x.kind === "official").slice(0, 2)) {
         const a = el3("a", "btn ghost", l.label);
         a.href = l.url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         acts.append(a);
+        offs.push(a);
       }
+      if (hasChapters(w)) loadChaptersFor(w).then((list) => {
+        if (!list.length || !acts.isConnected || cur()?.id !== w.id) return;
+        const nl = nextLabel(list, ctx.store.track(w.id)?.chapter || 0);
+        const go2 = el3("a", "btn", nl.text);
+        go2.href = nl.c.url;
+        go2.target = "_blank";
+        go2.rel = "noopener noreferrer";
+        go2.onclick = () => {
+          if (!ctx.store.track(w.id)) {
+            ctx.store.setTrack(w.id, { status: "reading", chapter: 0 });
+            ctx.store.rememberWork?.(w);
+          }
+        };
+        offs.forEach((a) => a.remove());
+        acts.prepend(go2);
+        acts.insertBefore(chapterPicker(el3, list), go2.nextSibling);
+      });
       const d = el3("button", "btn ghost", "Full details");
       d.type = "button";
       d.onclick = () => showDetail2(w.id);
@@ -5535,7 +5644,15 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
     mk.onclick = () => save({ chapter: t.chapter + 1, status: "reading" });
     const act = el2("div", "actions");
     act.append(go, mk);
-    box.append(act, el2("p", "sub", "The official site opens at the title page. Your chapter number is saved on this device; sites do not let us jump to a chapter."));
+    const note = el2("p", "sub", "The official site opens at the title page. Your chapter number is saved on this device.");
+    box.append(act, note);
+    if (hasChapters(w)) loadChaptersFor(w).then((list) => {
+      if (!list.length || !go.isConnected) return;
+      const nl = nextLabel(list, t.chapter);
+      go.textContent = nl.text;
+      go.href = nl.c.url;
+      note.textContent = "Opens the exact chapter on the publisher\u2019s own site. Your chapter number is saved on this device.";
+    });
     return box;
   }
   $2("#dlgX").onclick = () => dlg.close();
