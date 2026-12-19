@@ -4,6 +4,7 @@
 import { createTranslator, detectLang, LANGS } from '../../lib/read/core.mjs';
 import { createNexusCollection } from '../../lib/read/nexus-collection.mjs';
 import { loadStories } from '../../lib/read/anilist-stories.mjs';
+import { hasChapters, loadChaptersFor, nextLabel, chapterPicker } from './chapters.js';
 import { toJson, toCsv, toSql, callNumber } from '../../lib/read/schema.mjs';
 
 const MAX_BOOKS = 12;
@@ -206,7 +207,16 @@ export function createHall(ctx) {
     add.onclick = () => { try { if (saved) { nexus.remove(w.id); toast('Removed from the Nexus collection'); } else { nexus.add(w, { translation: tr(w) }); toast('Added to the SCHOLI Nexus collection'); } } catch (e) { toast(e.message); } drawPanel(true); drawColl(); };
     acts.append(add);
     if (w.access === 'read-here') { const r = el('button', 'btn ghost', ctx.store.progress(w.id) ? 'Continue reading' : 'Read now'); r.type = 'button'; r.onclick = () => openWork(w); acts.append(r); }
-    for (const l of (w.links || []).filter(x => x.kind === 'official').slice(0, 2)) { const a = el('a', 'btn ghost', l.label); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; acts.append(a); }
+    const offs = [];
+    for (const l of (w.links || []).filter(x => x.kind === 'official').slice(0, 2)) { const a = el('a', 'btn ghost', l.label); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; acts.append(a); offs.push(a); }
+    // direct chapters: the publisher's own chapter page, not the series page (official links only, nothing hosted here)
+    if (hasChapters(w)) loadChaptersFor(w).then(list => {
+      if (!list.length || !acts.isConnected || cur()?.id !== w.id) return;
+      const nl = nextLabel(list, ctx.store.track(w.id)?.chapter || 0);
+      const go = el('a', 'btn', nl.text); go.href = nl.c.url; go.target = '_blank'; go.rel = 'noopener noreferrer';
+      go.onclick = () => { if (!ctx.store.track(w.id)) { ctx.store.setTrack(w.id, { status: 'reading', chapter: 0 }); ctx.store.rememberWork?.(w); } };
+      offs.forEach(a => a.remove()); acts.prepend(go); acts.insertBefore(chapterPicker(el, list), go.nextSibling);
+    });
     const d = el('button', 'btn ghost', 'Full details'); d.type = 'button'; d.onclick = () => showDetail(w.id); acts.append(d);
     panel.append(acts, exportMenu(w));
     if (!keepTab) panel.classList.remove('swap'), void panel.offsetWidth, panel.classList.add('swap');

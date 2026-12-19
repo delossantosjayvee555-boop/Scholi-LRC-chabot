@@ -283,6 +283,7 @@ function showDetail(id) {
   const det = el('details'); det.append(el('summary', null, 'Catalogue record (JSON)')); const pre = el('pre', 'rec', JSON.stringify(w, null, 2)); const rb = el('div', 'actions'); [['Copy JSON', () => copy(JSON.stringify(w, null, 2))], ['Copy SQL', () => copy(toSql([w]))], ['Download JSON', () => download(w.id.replace(/[^\w.-]/g, '_') + '.json', JSON.stringify(w, null, 2), 'application/json')]].forEach(([l, fn]) => { const x = el('button', 'btn ghost sm', l); x.onclick = fn; rb.append(x); }); det.append(pre, rb); right.append(det);
   wrap.append(left, right); b.append(wrap); if (!dlg.open) dlg.showModal();
 }
+import { hasChapters, loadChaptersFor, nextLabel } from './chapters.js';
 function trackerBlock(w, off, id) {
   const box = el('div', 'tracker'); const t = store.track(w.id) || { status: 'plan', chapter: 0 }; const total = w.chapters || 0;
   const save = (patch) => { const n = { ...(store.track(w.id) || { status: 'plan', chapter: 0 }), ...patch }; if (total && n.chapter >= total) n.status = 'completed'; store.setTrack(w.id, n); store.setShelf(w, 'saved', w); store.rememberWork(w); showDetail(id); };
@@ -292,7 +293,10 @@ function trackerBlock(w, off, id) {
   if (total) { const bar = el('div', 'bar'); const f = el('i'); f.style.width = Math.min(100, Math.round(t.chapter / total * 100)) + '%'; bar.append(f); box.append(bar, el('div', 'sub', `${Math.max(0, total - t.chapter)} chapters remaining · ${Math.min(100, Math.round(t.chapter / total * 100))}% complete`)); }
   const go = el('a', 'btn', (t.chapter ? `Continue: chapter ${t.chapter + 1}` : 'Start reading') + ' on ' + off.label + ' ↗'); go.href = off.url; go.target = '_blank'; go.rel = 'noopener noreferrer'; go.onclick = () => { if (!store.track(w.id)) { store.setTrack(w.id, { status: 'reading', chapter: 0 }); store.setShelf(w, 'saved', w); store.rememberWork(w); } };
   const mk = el('button', 'btn ghost', `Mark chapter ${t.chapter + 1} as read`); mk.onclick = () => save({ chapter: t.chapter + 1, status: 'reading' });
-  const act = el('div', 'actions'); act.append(go, mk); box.append(act, el('p', 'sub', 'The official site opens at the title page. Your chapter number is saved on this device; sites do not let us jump to a chapter.')); return box;
+  const act = el('div', 'actions'); act.append(go, mk); const note = el('p', 'sub', 'The official site opens at the title page. Your chapter number is saved on this device.'); box.append(act, note);
+  // direct chapters: once the publisher chapter list is known, the button opens the exact chapter
+  if (hasChapters(w)) loadChaptersFor(w).then(list => { if (!list.length || !go.isConnected) return; const nl = nextLabel(list, t.chapter); go.textContent = nl.text; go.href = nl.c.url; note.textContent = 'Opens the exact chapter on the publisher\u2019s own site. Your chapter number is saved on this device.'; });
+  return box;
 }
 $('#dlgX').onclick = () => dlg.close(); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
