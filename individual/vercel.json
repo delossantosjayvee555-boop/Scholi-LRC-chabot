@@ -1,15 +1,93 @@
 {
- "buildCommand":"npm run build","outputDirectory":"public",
- "rewrites":[
-  {"source":"/api/chat/account","destination":"/api/service?route=account"},
-  {"source":"/api/ask","destination":"/api/service?route=chat"},
-  {"source":"/api/deep-research","destination":"/api/service?route=research"},
-  {"source":"/api/vision","destination":"/api/service?route=vision"},
-  {"source":"/api/book","destination":"/api/service?route=book"}
- ],
- "headers":[{"source":"/(.*)","headers":[
-  {"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"},
-  {"key":"Referrer-Policy","value":"no-referrer"},
-  {"key":"X-Content-Type-Options","value":"nosniff"}
- ]}]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/:first/:rest*",
+      "destination": "/api/service?__p=:first/:rest*"
+    }
+  ],
+  "buildCommand": "npm run build",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), clipboard-write=(self), fullscreen=(self), speaker-selection=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
+      ]
+    },
+    {
+      "source": "/writing.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/((?!api/|requests-admin|visual-admin|top-admin|video-admin|read-cover-admin|writing).*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self' https://*.cloud.microsoft https://teams.microsoft.com https://*.teams.microsoft.com https://*.skype.com https://*.microsoft365.com https://*.office.com https://outlook.office.com https://outlook.office365.com https://outlook.live.com"
+        }
+      ]
+    },
+    {
+      "source": "/(requests-admin|visual-admin|top-admin|video-admin|read-cover-admin)(\\.html)?",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/service.mjs": {
+      "includeFiles": "public/shelf-picks.json",
+      "maxDuration": 60
+    }
+  }
 }

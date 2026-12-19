@@ -1,0 +1,36 @@
+/* Scholi 4.7 corporate polish: one navy-and-brass palette, quiet surfaces, purposeful motion.
+   Loaded after scholi-theme.css so it refines it without changing any behaviour. */
+:root{--pro-navy:#0b2a5b;--pro-navy-2:#143a7a;--pro-brass:#f2b705;--pro-ink:#10213f;--pro-line:#d7deee;--pro-surface:#fff;--pro-radius:14px;--pro-shadow:0 14px 30px -22px rgba(11,42,91,.55)}
+:focus-visible{outline:3px solid var(--pro-brass);outline-offset:2px;border-radius:6px}
+
+/* Tools and learning cards: unified navy surface instead of a rainbow of colours */
+.group.lively .card:nth-child(n){--a:var(--pro-navy);--b:var(--pro-navy-2)}
+.group.lively .card{border-radius:var(--pro-radius);box-shadow:var(--pro-shadow);animation:none!important;background-size:100% 100%;border-left:4px solid var(--pro-brass)}
+.group.lively .card .badge{animation:none!important;border-radius:12px}
+.group.lively .card::after{animation:none!important;opacity:0;transition:opacity .3s}
+.group.lively .card:hover::after,.group.lively .card:focus-visible::after{opacity:1;animation:sm-shine 1.1s ease 1!important}
+.group.lively .card:hover,.group.lively .card:focus-visible{transform:translateY(-4px);box-shadow:0 22px 34px -20px rgba(11,42,91,.8)}
+@media(min-width:900px){.group.lively .cards.tools2{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Chat: the lecturing owl greets each answer, once */
+.row.bot .av{animation:owl-lecture 1.6s cubic-bezier(.2,.8,.2,1) 1 both;transform-origin:50% 85%}
+@keyframes owl-lecture{0%{transform:translateY(6px) rotate(-10deg) scale(.85);opacity:0}45%{opacity:1;transform:rotate(6deg) scale(1)}70%{transform:rotate(-3deg)}100%{transform:none}}
+.row.bot .bub{border-radius:16px 16px 16px 4px;transition:box-shadow .3s}
+.row.bot .bub h2,.row.bot .bub h3{color:var(--pro-navy);letter-spacing:.2px}
+.row.bot .bub details>summary{cursor:pointer;font-weight:700;color:var(--pro-navy)}
+.row.bot .bub .typing i{background:var(--pro-brass)}
+
+/* Tool pages: calmer tabs, panels and forms */
+.top{box-shadow:0 6px 18px -14px rgba(0,0,0,.8)}
+.tabs button,.side .tabbtn{border-radius:12px!important;box-shadow:none!important;border:1px solid var(--pro-line)!important}
+.tabs button[aria-selected=true],.side .tabbtn[aria-selected=true],.tabs .tab.active{background:var(--pro-navy)!important;animation:none!important;border-color:var(--pro-navy)!important;box-shadow:inset 4px 0 0 var(--pro-brass)!important}
+.tabs button span,.side .tabbtn .ico{background:#eef2fb!important;animation:none!important;color:var(--pro-navy)!important}
+.pane{border-radius:var(--pro-radius)!important;box-shadow:var(--pro-shadow)!important}
+.phead>span{background:var(--pro-navy)!important;color:#fff;border-radius:12px!important}
+input,select,textarea{border-radius:10px;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--pro-navy);box-shadow:0 0 0 3px rgba(242,183,5,.35);outline:none}
+.go{border-radius:10px!important}
+.results>*{animation:rise .35s ease both}
+.results>*:nth-child(2){animation-delay:.05s}.results>*:nth-child(3){animation-delay:.1s}.results>*:nth-child(n+4){animation-delay:.15s}
+@media (prefers-reduced-motion:reduce){.row.bot .av,.results>*,.group.lively .card::after{animation:none!important}}
+@media print{.row.bot .av{animation:none}}

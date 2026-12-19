@@ -1,0 +1,18 @@
+#log .bub.guide-answer{background:#f7fbff;color:#162f4c;border:1px solid #b7d0e6;border-left:5px solid #08766c;line-height:1.55;overflow-wrap:anywhere}
+#log .guide-answer .guide-label{display:block;margin:-2px 0 10px;padding:6px 12px;border-radius:9px;background:#102e56;color:#ffe299;font-size:.88em;font-weight:800;letter-spacing:.02em}
+#log .guide-answer li{margin:.35em 0}
+#log .guide-answer li::marker{color:#00695e;font-weight:800}
+#log .guide-answer .src{display:block;border-top:1px solid #bdd4e3;padding-top:9px;color:#435d73;font-size:.84em}
+#log .guide-answer .chip{background:#075f58;color:white;border:1px solid #075f58}
+#log .guide-answer .chip.alt{background:#e5f5f2;color:#07544f}
+#log .guide-answer a:not(.chip){color:#054d9d;text-decoration:underline}
+#log .catalog-note{display:block;color:#784309;background:#fff3d4;border-radius:8px;padding:6px 10px;font-size:.85em}
+html.nx-night #log .bub.guide-answer{background:#102844;color:#f2f7ff;border-color:#42bcae}
+html.nx-night #log .guide-answer .src,html.nx-night #log .guide-answer a:not(.chip){color:#bce4ff}
+#log .gk .gk-card{background:#f4f9ff;color:#152f49;border:1px solid #c8ddeb;border-left:4px solid #08766c;border-radius:12px;padding:12px 16px;margin:12px 0}
+#log .gk .gk-title{background:#112f55;color:#fff;padding:7px 12px;border-radius:8px;margin:0 0 8px}
+#log .gk .gk-take{background:#fff4d6;color:#493500;border-left:4px solid #ce8800}
+#log .gk .gk-take>span{color:#714500}
+html.nx-night #log .gk .gk-card{background:#122e46;color:#f4f9ff;border-color:#43bdad}
+#log .guide-answer summary{cursor:pointer;padding:10px 0;font-weight:750;border-bottom:1px solid #93b7c4}
+#log .guide-answer details .chip{white-space:normal;text-align:left;height:auto}

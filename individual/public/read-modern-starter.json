@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "works": [
+    {
+      "source": "publisher-directory",
+      "sourceId": "solo-leveling",
+      "title": "Solo Leveling",
+      "kind": "manhwa",
+      "creators": [
+        {
+          "name": "Chugong"
+        }
+      ],
+      "rating": "unrated",
+      "access": "official-link",
+      "rights": {
+        "status": "copyrighted",
+        "statement": "Official series directory; individual volume links require verification."
+      },
+      "links": [
+        {
+          "label": "Official series page",
+          "url": "https://tapas.io/series/solo-leveling-comic/info",
+          "kind": "official"
+        }
+      ]
+    },
+    {
+      "source": "publisher-directory",
+      "sourceId": "spy-family",
+      "title": "Spy × Family",
+      "kind": "manga",
+      "creators": [
+        {
+          "name": "Tatsuya Endo"
+        }
+      ],
+      "rating": "unrated",
+      "access": "official-link",
+      "rights": {
+        "status": "copyrighted",
+        "statement": "Official series directory; individual volume links require verification."
+      },
+      "links": [
+        {
+          "label": "Official series page",
+          "url": "https://www.viz.com/spy-x-family",
+          "kind": "official"
+        }
+      ],
+      "identifiers": {
+        "isbn": [
+          "9781974715466"
+        ]
+      }
+    },
+    {
+      "source": "publisher-directory",
+      "sourceId": "one-piece",
+      "title": "One Piece",
+      "kind": "manga",
+      "creators": [
+        {
+          "name": "Eiichiro Oda"
+        }
+      ],
+      "rating": "unrated",
+      "access": "official-link",
+      "rights": {
+        "status": "copyrighted",
+        "statement": "Official series directory; individual volume links require verification."
+      },
+      "links": [
+        {
+          "label": "Official series page",
+          "url": "https://www.viz.com/one-piece",
+          "kind": "official"
+        }
+      ]
+    },
+    {
+      "source": "publisher-directory",
+      "sourceId": "naruto",
+      "title": "Naruto",
+      "kind": "manga",
+      "creators": [
+        {
+          "name": "Masashi Kishimoto"
+        }
+      ],
+      "rating": "unrated",
+      "access": "official-link",
+      "rights": {
+        "status": "copyrighted",
+        "statement": "Official series directory; individual volume links require verification."
+      },
+      "links": [
+        {
+          "label": "Official series page",
+          "url": "https://www.viz.com/naruto",
+          "kind": "official"
+        }
+      ]
+    },
+    {
+      "source": "publisher-directory",
+      "sourceId": "tower-of-god",
+      "title": "Tower of God",
+      "kind": "manhwa",
+      "creators": [
+        {
+          "name": "SIU"
+        }
+      ],
+      "rating": "unrated",
+      "access": "official-link",
+      "rights": {
+        "status": "copyrighted",
+        "statement": "Official series directory; individual volume links require verification."
+      },
+      "links": [
+        {
+          "label": "Official series page",
+          "url": "https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95",
+          "kind": "official"
+        }
+      ]
+    }
+  ]
+}

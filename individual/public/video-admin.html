@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Video Library - librarian</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script defer src="/scholi-embed.js"></script>
+<style>
+:root{--navy:#0b2a5b;--gold:#f2b705;--ink:#10213f;--mute:#5a6788;--line:#dde3f0;--bg:#f5f7fc;--ok:#116a3a;--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+main{max-width:1040px;margin:0 auto;padding:18px 14px 80px}h1{margin:6px 0 2px;font-size:26px;color:var(--navy)}h2{margin:0 0 10px;font-size:18px;color:var(--navy)}
+.lead,.hint{color:var(--mute)}.hint{font-size:13px;margin:4px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:14px;margin:8px 0 3px}input,select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #c5cee0;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:var(--navy);color:#fff}button.gold{background:linear-gradient(90deg,#ffe48a,var(--gold));color:var(--navy)}button.ghost{background:#eef2fb;color:var(--navy)}button.del{background:#fde7e5;color:var(--bad);padding:6px 12px}button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>*{flex:1 1 140px}.row>button{flex:none}
+.msg{font-weight:700;font-size:14px;margin:8px 0}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.warn{background:#fff7dd;border:1px solid #f0d27a;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.stats span{background:#eef2fb;border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px}
+.v{display:grid;grid-template-columns:160px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.v .m{position:relative;aspect-ratio:16/9;background:#0f2a4a;border-radius:8px;overflow:hidden}.v .m img,.v .m iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}.v .m button{position:absolute;inset:0;background:#0003;border-radius:0;font-size:22px}
+.v h3{margin:0;font-size:15px}.badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;margin-inline-end:4px}
+.b-approved{background:#e3f6ea;color:var(--ok)}.b-pending{background:#fff3cd;color:#7a5600}.b-hidden{background:#fde7e5;color:var(--bad)}.b-t{background:#e6eefc;color:var(--navy)}
+.ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-top:6px}.ed label{margin:0;font-size:12px}
+.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+@media(max-width:640px){.v{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<h1><img src="/favicon.svg" width="34" height="34" alt="" style="vertical-align:middle;margin-inline-end:8px">Video Library</h1>
+<p class="lead">Librarian page. Learners only see videos you mark <b>Approved</b>. Every video is checked with YouTube when you add it (it must exist and allow embedding), and plays in privacy-enhanced mode.</p>
+
+<div class="card" id="login"><label for="pin">Librarian PIN</label><div class="row"><input id="pin" type="password" autocomplete="off"><button id="go" class="gold">Open</button></div><div id="loginMsg" class="msg" role="status"></div></div>
+
+<div id="app" hidden>
+  <div class="warn" id="storeWarn" hidden>Permanent storage (Upstash) is not set up, so changes cannot be saved. Add UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Vercel.</div>
+  <section class="card"><h2>Library</h2><div class="stats" id="stats"></div><div id="keyMsg" class="hint"></div>
+    <div class="row"><button id="refresh" class="ghost">Refresh durations &amp; availability</button><span class="hint" style="flex:1 1 300px">YouTube data is rechecked at least every 30 days (automatically each Sunday when CRON_SECRET and YOUTUBE_API_KEY are set).</span></div><div id="refreshMsg" class="msg" role="status"></div></section>
+
+  <section class="card"><h2>Starter pack (your first 20 resources)</h2>
+    <p class="hint">You are the librarian: use <b>Add and approve</b> for links you have already curated, or <b>Add for review</b> to look at them first. Subject, grades and language are suggested from each title and can be edited later. Searches are resolved to real videos here and you choose the right one. A video with flagged words or with embedding turned off is always held for review.</p>
+    <div class="acts"><button id="starterApprove" class="gold">Add and approve my curated direct links</button><button id="starterGo" class="ghost">Add for review instead</button></div><div id="starterMsg" class="msg" role="status"></div><div id="starterList"></div></section>
+
+  <section class="card"><h2>Add a video</h2>
+    <label for="url">YouTube link</label><input id="url" placeholder="https://www.youtube.com/watch?v=..." maxlength="200">
+    <div class="row">
+      <div><label for="gmin">From grade</label><select id="gmin"></select></div>
+      <div><label for="gmax">To grade</label><select id="gmax"></select></div>
+      <div><label for="subj">Subject</label><select id="subj"></select></div>
+      <div><label for="lang">Language</label><select id="lang"><option value="en">English</option><option value="fil">Filipino</option><option value="both">Both</option></select></div>
+      <div><label for="kind">Type</label><select id="kind"></select></div>
+      <div><label for="aud">For</label><select id="aud"><option value="">Auto</option><option value="learner">Learners</option><option value="faculty">Teachers</option><option value="both">Both</option></select></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="auto" style="width:auto" checked> Suggest subject, grades, type, language and keywords from the title (only where left at the default)</label>
+    <div class="row"><div><label for="obj">Learning objectives (one per line, up to 4)</label><textarea id="obj" style="min-height:70px;font-family:inherit"></textarea></div><div><label for="tags">Curriculum tags (comma separated)</label><input id="tags" placeholder="Science 3, Quarter 2" maxlength="200"></div></div>
+    <label for="kw">Keywords (comma separated: what a learner might ask)</label><input id="kw" placeholder="water cycle, evaporation, rain" maxlength="300">
+    <div class="row"><div><label for="cur">Curriculum note (optional)</label><input id="cur" placeholder="e.g. Science 3, Quarter 2" maxlength="120"></div><div><label for="note">Note to learners (optional)</label><input id="note" maxlength="240"></div></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="appr" style="width:auto" checked> Approve now (uncheck to save for review)</label>
+    <div class="acts"><button id="add" class="gold">Check and add</button></div><div id="addMsg" class="msg" role="status"></div>
+    <details><summary><b>Add many at once</b></summary>
+      <p class="hint">One per line: <code>link | grades | subject | language | keywords</code>. Only the link is required; blanks use the choices above. Example: <code>https://youtu.be/abc... | 1-3 | Science | en | water cycle, rain</code>. Up to 100 lines.</p>
+      <textarea id="bulk" spellcheck="false"></textarea><div class="acts"><button id="bulkGo" class="ghost">Check and add all</button></div><div id="bulkMsg" class="msg" role="status"></div></details>
+  </section>
+
+  <section class="card"><h2>Videos</h2>
+    <div class="row"><div><label for="fq">Search</label><input id="fq"></div><div><label for="fs">Status</label><select id="fs"><option value="">All</option><option value="approved">Approved</option><option value="pending">Needs review</option><option value="hidden">Hidden</option></select></div><div><label for="fsub">Subject</label><select id="fsub"></select></div></div>
+    <div id="list"></div><div id="listMsg" class="msg" role="status"></div>
+  </section>
+
+  <section class="card"><h2>Reputable channels to curate from</h2><p class="hint">Search a channel, copy a video link, and add it above. These links open YouTube channel searches.</p><div id="chan"></div></section>
+</div>
+</main><script src="/video-admin.js" defer></script></body></html>

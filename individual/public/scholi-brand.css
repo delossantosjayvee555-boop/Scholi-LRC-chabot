@@ -1,0 +1,38 @@
+@view-transition{navigation:auto}
+@keyframes sn-in{from{opacity:0;translate:0 14px}}
+::view-transition-old(root){animation:.18s ease both sn-out}@keyframes sn-out{to{opacity:0}}
+::view-transition-new(root){animation:.34s ease both sn-in}
+main,#stage>*{animation:sn-in .4s ease backwards}
+.tabpan:not([hidden]),section.panel,#tabBody>*,#fb:not([hidden])>*,#rd:not([hidden])>*{animation:sn-in .34s ease backwards}
+body.chatting #chatcard{animation:sn-in .36s ease backwards}
+html.sn-leave body>main{opacity:0;translate:0 -8px;transition:.16s}
+a.card,a.card *,header a,nav a,.chip,.pill-btn,.docpill{text-decoration:none!important}
+.panel h2{border-bottom:0!important;padding-bottom:0!important}
+.sn-logo{width:30px;height:30px;vertical-align:middle;margin-right:7px;flex:none}
+.av.sn-av{border:0;background:none}
+/* larger conversation */
+@media(min-width:900px){
+ body.chatting main#main{grid-template-columns:minmax(0,1fr) minmax(270px,330px);gap:12px;padding:8px}
+ body.chatting .left,body.chatting footer,body.chatting .right>.film{display:none}
+ body.chatting #stage{padding:8px 10px}
+}
+@media(max-width:899px){body.chatting main#main{height:calc(100dvh - 68px);padding:4px}body.chatting #stage{padding:6px;border-radius:16px}body.chatting footer,body.chatting #dock .hint{display:none}body.chatting #log{padding:10px 6px}body.chatting .bot .bub{max-width:100%}body.chatting .av{display:none}}
+body.chatting .bub{max-width:min(94%,1100px)}
+/* teaching owl */
+.sn-tutor{display:flex;gap:10px;align-items:flex-start;background:#fff;color:#10213f;border:1.5px solid #e3cf95;border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.4;animation:sn-in .4s ease backwards;flex:none}
+.sn-tutor>svg{width:72px;height:72px;flex:none;animation:sn-bob 3s ease-in-out infinite}
+.sn-tutor b{color:#0b2a5b}.sn-tutor ul{margin:4px 0 0;padding-left:17px}
+.sn-tutor .owl-pointer{transform-origin:96px 82px;animation:sn-point 1.6s ease-in-out infinite}
+@keyframes sn-bob{50%{translate:0 -4px}}@keyframes sn-point{50%{rotate:-14deg}}
+.right>.sn-tutor{flex-direction:column;align-items:center}
+/* tools under each answer */
+.scholi-reader:not(.sn-reader){display:none!important}
+.sn-reader{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
+.sn-reader button,.sn-reader select{font:inherit;border:1px solid #cdd7ee;border-radius:999px;background:#fff;color:#0b2a5b;padding:7px 13px;min-height:38px;cursor:pointer}
+.sn-box{margin-top:12px;border:1px solid #cdd7ee;border-radius:14px;padding:10px;background:#f8faff;color:#10213f;animation:sn-in .4s ease backwards}
+.sn-box h3{margin:0 0 8px;font-size:15px;color:#0b2a5b}.sn-box small{display:block;font-size:11px;color:#5a6788;line-height:1.35}
+.sn-root{width:max-content;max-width:100%;margin:0 auto 10px;background:#0b2a5b;color:#fff;border-radius:999px;padding:6px 16px;font-weight:700;font-size:14px}
+.sn-nodes,.sn-imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.sn-nodes div{background:#fff;border:1px solid #cdd7ee;border-top:3px solid #f2b705;border-radius:10px;padding:8px;font-size:13px;line-height:1.35}
+.sn-imgs figure{margin:0}.sn-imgs img{width:100%;height:150px;object-fit:contain;background:#fff;border-radius:10px;display:block}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}::view-transition-old(root),::view-transition-new(root){animation:none!important}}

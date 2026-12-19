@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scholi Video Library</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script defer src="/scholi-embed.js"></script>
+<style>
+:root{--navy:#0b2a5b;--gold:#f2b705;--ink:#10213f;--mute:#5a6788;--line:#dde3f0;--bg:#f5f7fc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+main{max-width:980px;margin:0 auto;padding:18px 14px 90px}h1{margin:6px 0 2px;font-size:26px;color:var(--navy)}.lead{color:var(--mute);margin:0 0 14px}
+form{display:flex;flex-wrap:wrap;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}
+form input,form select,form button{font:inherit;padding:8px 12px;border:1px solid #c5cee0;border-radius:10px;background:#fff;color:var(--ink)}form input{flex:1 1 220px}
+form button{background:var(--navy);color:#fff;border:0;font-weight:700;cursor:pointer}
+.sv-card{background:#fff}#more{display:block;margin:14px auto;font:inherit;font-weight:700;padding:9px 20px;border-radius:999px;border:0;background:#eef2fb;color:var(--navy);cursor:pointer}
+small{color:var(--mute)}
+</style></head>
+<body><main>
+<h1><img src="/favicon.svg" width="34" height="34" alt="" style="vertical-align:middle;margin-inline-end:8px">Scholi Video Library</h1>
+<p class="lead">Videos chosen by the librarian to support your learning. They play in privacy-enhanced mode and never start by themselves.</p>
+<form id="f"><input id="q" placeholder="Search topics, for example: fractions" maxlength="120" aria-label="Search">
+<select id="role" aria-label="I am a"><option value="learner">Learner</option><option value="faculty">Teacher / faculty</option></select>
+<select id="grade" aria-label="Grade"><option value="">Any grade</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+<select id="subject" aria-label="Subject"></select>
+<select id="lang" aria-label="Language"><option value="">Any language</option><option value="en">English</option><option value="fil">Filipino</option></select>
+<select id="kind" aria-label="Type"><option value="">Any type</option><option value="lesson">Lesson</option><option value="tutorial">Tutorial</option><option value="demonstration">Demonstration</option><option value="story">Story</option><option value="song">Song</option><option value="interactive">Interactive</option><option value="documentary">Documentary</option></select>
+<button type="submit">Search</button></form>
+<p id="status" role="status"></p><div id="list"></div><button id="more" hidden>Show more</button>
+<small>Videos come from YouTube; by watching you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms of Service</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>. Thumbnails load from YouTube.</small>
+</main><script src="/scholi-videos.js" defer></script><script src="/video-library.js" defer></script></body></html>

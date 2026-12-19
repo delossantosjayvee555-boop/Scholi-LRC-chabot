@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "works": {
+    "publisher-directory:spy-family": [
+      {
+        "kind": "volume",
+        "label": "Volume 1 — official preview / purchase",
+        "url": "https://www.viz.com/manga-books/manga/spy-x-family-volume-1/product/6302",
+        "verifiedOn": "2026-12-16",
+        "publisher": "VIZ Media",
+        "evidence": "Official product page",
+        "isbn": "9781974715466"
+      },
+      {
+        "kind": "volume",
+        "label": "All published volumes",
+        "url": "https://www.viz.com/manga-books/manga/spy-x-family/all",
+        "verifiedOn": "2026-12-16",
+        "publisher": "VIZ Media",
+        "evidence": "Official series catalogue"
+      },
+      {
+        "kind": "chapter",
+        "label": "Official chapter directory (regional availability varies)",
+        "url": "https://www.viz.com/shonenjump/chapters/spy-x-family",
+        "verifiedOn": "2026-12-16",
+        "publisher": "VIZ Media",
+        "evidence": "Official chapter directory"
+      }
+    ],
+    "publisher-directory:solo-leveling": [
+      {
+        "kind": "chapter",
+        "label": "Official episode directory",
+        "url": "https://tapas.io/series/solo-leveling-comic/info",
+        "publisher": "Tapas",
+        "verifiedOn": "2026-12-16",
+        "evidence": "HTTP 200 in GitHub Actions run 49825439653; directory only"
+      }
+    ],
+    "publisher-directory:tower-of-god": [
+      {
+        "kind": "chapter",
+        "label": "Official episode directory",
+        "url": "https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95",
+        "publisher": "WEBTOON",
+        "verifiedOn": "2026-12-16",
+        "evidence": "HTTP 200 in GitHub Actions run 49825439653; directory only"
+      }
+    ],
+    "publisher-directory:one-piece": [],
+    "publisher-directory:naruto": []
+  }
+}

@@ -1,58 +1,110 @@
-import {isbnForms,teaching,draftMarc} from '../lib/tools.mjs';
-export const config={maxDuration:60};
-const reply=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'private, no-store'}});
-const tools={...teaching,abstract:'Make a descriptive and informative abstract using only the supplied text.',index:'Suggest controlled vocabulary candidates and keywords, identify terms requiring authority checks.',ddc:'Suggest a DDC classification with reasoning and alternatives. Mark it provisional and require edition checks.',cataloging:'Draft original bibliographic fields. Separate verified details, missing fields and suggestions. Do not fabricate metadata.',collection:'Use the supplied anonymized summary to identify gaps, priorities, and a reasoned acquisitions plan.',research:'Discuss the evidence. Cite only relevant provided sources using [1] style identifiers. If there are no records, explain the limitation and propose search terms.'};
-async function service(req,route,body){
- const cookie=(req.headers.get('cookie')||'').split(/;\s*/).filter(s=>/^__Host-scholi-(chat|owner)=[a-f0-9]{64}$/.test(s)).join('; ');
- const headers={'x-scholi-endpoint':route,'content-type':'application/json',cookie};
- if(req.headers.get('x-scholi-view')==='owner')headers['x-scholi-view']='owner';
- return fetch('https://scholi-nexus.vercel.app/api/individual',{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(51000),redirect:'error',cache:'no-store'});
+/**
+ * Vercel (without Next.js) does not send two-part addresses such as /api/catalog/search to api/[...path].mjs.
+ * vercel.json rewrites them here, and this file restores the original address for the main handler.
+ */
+import visuals from '../lib/pilot/visuals.mjs';
+import images from '../handlers/images.mjs';
+import {ask} from '../lib/pilot/ask.mjs';
+import {writing} from '../lib/writing.mjs';
+import {nativeSimilarity} from '../lib/native-similarity.mjs';
+import {deep} from '../lib/pilot/deep.mjs';
+import {providerOrder,hasOpenAIText,aiText} from '../lib/ai-text.mjs';
+import {admit,busyResponse,sameOrigin,boundedJson} from '../lib/admission.mjs';
+import {createReadApi,readRoute} from '../lib/read/api.mjs';
+import {teacherPolish} from '../lib/teacher.mjs';
+import {teacherResources} from '../lib/teacher-resources.mjs';
+import {teacherMicrosoft} from '../lib/teacher-microsoft.mjs';
+import {teacherWorkspace} from '../lib/teacher-workspace.mjs';
+import {filipiniana,synthesis as rtkSynthesis,outline as rtkOutline} from '../lib/research/rtk-api.mjs';
+import {GET as lookup} from '../lib/lookup.mjs';
+import {capabilities as nexusCapabilities} from '../lib/search/engine.mjs';
+import {top} from '../lib/top/handler.mjs';
+import {videos} from '../lib/videos.mjs';
+import {shelf} from '../lib/shelf.mjs';
+import {videolib} from '../lib/videolib/handler.mjs';
+
+const readApi=readRoute(createReadApi({aiText,admit,busyResponse,sameOrigin,boundedJson}));
+export const config = { maxDuration: 60 };
+
+export function restore(request) {
+  const url = new URL(request.url);
+  const path = url.searchParams.get('__p');
+  if (path === null) return request;
+  for (const k of ['__p', 'first', 'rest']) url.searchParams.delete(k);
+  url.pathname = `/api/${path}`;
+  return new Request(url, request);
 }
-async function external(url){
- const res=await fetch(url,{signal:AbortSignal.timeout(6000),redirect:'error',headers:{accept:'application/json'}});
- if(!res.ok)throw Error('No result');
- return res.json();
+async function adapt(request, handler) {
+ const headers = new Headers(); let status=200, body='';
+ const req = {url:request.url,query:Object.fromEntries(new URL(request.url).searchParams),method:request.method,headers:Object.fromEntries(request.headers),body:await request.text()};
+ const res={setHeader:(k,v)=>headers.set(k,v),get statusCode(){return status},set statusCode(v){status=v},end:(v)=>{body=v}};
+ await handler(req,res);return new Response(body,{status,headers});
 }
-async function book(value){
- const isbn=isbnForms(value)[0];
- if(!isbn)throw Error('Missing ISBN');
- const key='ISBN:'+isbn;
- const data=await external('https://openlibrary.org/api/books?bibkeys='+key+'&format=json&jscmd=data');
- const b=data[key];
- if(!b?.title)return reply({error:'No matching Open Library record. Verify the ISBN or try a different edition.'},404);
- const list=a=>(a||[]).slice(0,10).map(x=>x.name).join('; ');
- const record={title:b.title,author:list(b.authors),subject:list(b.subjects),isbn,metadata:{source:'Open Library',identifier:isbn,publisher:list(b.publishers),date:b.publish_date,url:'https://openlibrary.org/isbn/'+isbn}};
- return reply({record,marc:draftMarc(record)});
+async function dispatch(r,method,p){
+
+ if(p==='/api/library/discover')return Response.json({error:'Library discovery temporarily unavailable'},{status:503});
+ if(p.startsWith('/api/read/')){const x=readApi(r);if(x)return x;}
+ if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r):Response.json({error:'Use POST'},{status:405});}
+ if(p==='/api/deep-research')return deep(r);
+ if(p==='/api/videos')return videos(r);
+ if(p==='/api/shelf')return shelf(r);
+ if(p.startsWith('/api/videolib/'))return videolib(r);
+ if(p==='/api/teacher/polish')return teacherPolish(r);
+ if(p==='/api/teacher/resources')return teacherResources(r);
+ if(p==='/api/teacher/microsoft')return teacherMicrosoft(r);
+ if(p==='/api/teacher/workspace')return teacherWorkspace(r);
+ if(p==='/api/research/writing')return writing(r);
+ if(p==='/api/lookup')return method==='GET'?lookup(r):Response.json({error:'Use GET'},{status:405});
+ if(p==='/api/research/filipiniana')return filipiniana(r);
+ if(p==='/api/research/synthesis')return rtkSynthesis(r);
+ if(p==='/api/research/outline')return rtkOutline(r);
+ if(p==='/api/research/native-similarity')return nativeSimilarity(r);
+ if(p==='/api/visuals')return adapt(r,visuals);
+ if(p.startsWith('/api/top/'))return top(r);
+ if(p==='/api/images')return adapt(r,images);
+
+ if(p==='/api/public-base')return Response.json(base);
+ const params=Object.fromEntries(new URL(r.url).searchParams);
+ if(p==='/api/catalog/search')return Response.json(search(params));
+ if(p==='/api/catalog/record'){
+  const book=base.collection.find(b=>b.id===params.id);
+  return book?Response.json({...book,st:[],libName:'Project Gutenberg',copies:[]}):missing();
+ }
+ const handler=endpoints.get(p);
+ return handler?adapt(r,handler):missing();
 }
-async function sources(q){
- const d=await external('https://api.crossref.org/works?rows=5&select=title,DOI,issued,author&query.bibliographic='+encodeURIComponent(q.slice(0,260)));
- return d.message.items.filter(i=>i.title?.[0]&&i.DOI).map(i=>({title:i.title[0].slice(0,300),author:(i.author||[]).slice(0,3).map(a=>a.family).filter(Boolean).join(', '),year:i.issued?.['date-parts']?.[0]?.[0],url:'https://doi.org/'+i.DOI}));
-}
-export async function handle(req){
- const u=new URL(req.url),origin=req.headers.get('origin'),route=u.searchParams.get('route');
- if(origin&&origin!==u.origin&&origin!=='https://chat.scholinexus.com')return reply({error:'Please use the app directly.'},403);
- if(!['account','chat','research','vision','book'].includes(route))return reply({error:'Unavailable.'},404);
- if(req.method!=='POST'&&route!=='account')return reply({error:'Use POST.'},405);
+import {service,handle as relay} from '../lib/relay.mjs';
+import {context} from '../lib/ai-text.mjs';
+import {search,base} from '../lib/public-books.mjs';
+import academic from '../handlers/academic.mjs';
+import tools from '../handlers/tools.mjs';
+import metadata from '../handlers/metadata.mjs';
+import references from '../handlers/references.mjs';
+import browse from '../handlers/browse.mjs';
+const endpoints=new Map([['/api/academic',academic],['/api/tools',tools],['/api/metadata',metadata],['/api/references',references],['/api/browse',browse]]);
+const missing=()=>Response.json({error:'Unavailable.'},{status:404});
+export async function handle(request){
+ const r=restore(request),u=new URL(r.url),p=u.pathname;
+ if(p==='/api/service')return relay(r);
+ if(p==='/api/chat/account'||p==='/api/vision'){
+  u.searchParams.set('route',p.split('/').pop());
+  return relay(new Request(u,r));
+ }
+ if(p==='/api/config')return Response.json({catalog_url:'',hours:[],links:[]});
+ if(/^\/api\/(admin|live|reservations|library)(\/|$)/.test(p)||p==='/api/catalog'||/\/(cron|.*admin|refresh)$/.test(p))return missing();
+ if(r.headers.has('origin')&&r.headers.get('origin')!==u.origin&&r.headers.get('origin')!=='https://chat.scholinexus.com')return Response.json({}, {status:403});
  try{
-  const raw=req.method==='POST'?await req.text():'';
-  if(raw.length>(route==='vision'?1900000:48000))return reply({error:'Request too large.'},413);
-  const b=raw?JSON.parse(raw):undefined;
-  if(req.method==='POST'&&(!b||typeof b!=='object'))return reply({error:'Enter a request.'},400);
-  let refs=[];
-  if(route==='research'){
-   const session=await service(req,'account');
-   if(!session.ok||!(await session.json()).email)return reply({error:'Please sign in.'},401);
-   refs=await sources(String(b.question||'')).catch(()=>[]);
+  const session=await service(r,'account');
+  const user=await session.json();
+  if(!session.ok||!(user.email||user.privateView))return Response.json({message:'Please sign in.'},{status:401});
+  const state={req:r};
+  const result=await context.run(state,()=>dispatch(r,r.method,p));
+  if(state.denied)return state.denied;
+  if(!state.called&&r.method==='POST'&&result.ok&&['/api/ask','/api/deep-research'].includes(p)&&!result.headers.get('content-type')?.includes('ndjson')){
+   const counted=await service(r,'account',{action:'localQuestion'});
+   if(!counted.ok)return counted;
   }
-  const body=['account','vision'].includes(route)?b:{question:b.question,history:b.history,mode:route==='research'?tools.research:Object.hasOwn(tools,b.tool)?tools[b.tool]:'',references:refs.map((x,i)=>'['+(i+1)+'] '+[x.title,x.author,x.year].join(' · ')).join('\n')};
-  const result=await service(req,route,body);
-  const j=await result.json();
-  if(!result.ok)return reply(j,result.status);
-  if(route==='book')return await book(b.question);
-  if(route==='research')j.sources=refs;
-  const res=reply(j);
-  if(route==='account'&&result.headers.has('set-cookie'))res.headers.set('set-cookie',result.headers.get('set-cookie'));
-  return res;
- }catch(e){return reply({error:e.status===400?e.message:'The service is unavailable. Please retry in a moment.'},e.status===400?400:503)}
+  return result;
+ }catch(err){console.error(err.name);return Response.json({message:'Please retry shortly.'},{status:503})}
 }
-export const GET=handle,POST=handle;
+export const GET=handle,POST=handle,PUT=handle,PATCH=handle,DELETE=handle;

@@ -1,0 +1,16 @@
+{
+ "note": "Librarian's recommended list for the homepage shelf. Edit freely; keep it age-appropriate.",
+ "picks": [
+  {"key":"publisher-directory:solo-leveling","title":"Solo Leveling","author":"Chugong","kind":"manhwa","url":"https://tapas.io/series/solo-leveling-comic/info"},
+  {"key":"publisher-directory:tower-of-god","title":"Tower of God","author":"SIU","kind":"manhwa","also":"webtoon","url":"https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95"},
+  {"key":"pick:yotsuba","title":"Yotsuba&!","author":"Kiyohiko Azuma","kind":"manga"},
+  {"key":"pick:chis-sweet-home","title":"Chi's Sweet Home","author":"Konami Kanata","kind":"manga"},
+  {"key":"pick:pepper-carrot","title":"Pepper&Carrot","author":"David Revoy","kind":"webcomic","url":"https://www.peppercarrot.com/"},
+  {"key":"pick:new-kid","title":"New Kid","author":"Craft, Jerry","kind":"graphic-novel"},
+  {"key":"pick:el-deafo","title":"El Deafo","author":"Bell, Cece","kind":"graphic-novel"},
+  {"key":"pick:smile","title":"Smile","author":"Telgemeier, Raina","kind":"graphic-novel"},
+  {"key":"gutenberg:55","title":"The Wonderful Wizard of Oz","author":"L. Frank Baum","kind":"novel","url":"/scholi-read.html#/read/gutenberg%3A55","cover":"https://www.gutenberg.org/cache/epub/55/pg55.cover.medium.jpg"},
+  {"key":"gutenberg:113","title":"The Secret Garden","author":"Frances Hodgson Burnett","kind":"novel","url":"/scholi-read.html#/read/gutenberg%3A113","cover":"https://www.gutenberg.org/cache/epub/113/pg113.cover.medium.jpg"},
+  {"key":"gutenberg:11","title":"Alice's Adventures in Wonderland","author":"Lewis Carroll","kind":"novel","url":"/scholi-read.html#/read/gutenberg%3A11","cover":"https://www.gutenberg.org/cache/epub/11/pg11.cover.medium.jpg"}
+ ]
+}

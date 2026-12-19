@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handle} from '../api/service.mjs';
-import {isbnForms,draftMarc} from '../lib/tools.mjs';
+import {isbnForms,draftMarc} from '../lib/marc-draft.mjs';
 const post=(route,body)=>new Request('https://example.org/api/service?route='+route,{method:'POST',body:JSON.stringify(body)});
 test('school and unknown routes cannot reach the service',async()=>{
  for(const key of ['catalog','admin','live','library','reservations'])assert.equal((await handle(post(key,{}))).status,404);

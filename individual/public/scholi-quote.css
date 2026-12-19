@@ -1,0 +1,14 @@
+/* Quote of the day card, in the Scholi navy-and-brass palette */
+.dq{position:relative;overflow:hidden;margin:18px auto;width:min(1100px,calc(100% - 28px));border-radius:26px;background:linear-gradient(125deg,#081d42,#0b2a5b 55%,#143a7a);color:#fff;border:1px solid rgba(255,217,102,.35);box-shadow:0 22px 44px -26px rgba(8,29,66,.9);animation:dqin .9s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes dqin{from{opacity:0;transform:translateY(14px)}}
+.dq-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dq-in{position:relative;padding:clamp(22px,4vw,40px) clamp(20px,5vw,56px);text-align:center}
+.dq-kicker{margin:0 0 10px;color:#ffd966;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem}
+.dq-q{margin:0;font-size:clamp(1.25rem,2.8vw,2rem);line-height:1.4;font-style:italic;min-height:3.2em;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 4px}
+.dq-mark{font-size:2.6em;line-height:0;color:#f2b705;opacity:.85;margin-right:6px;transform:translateY(.28em)}
+.dq-caret{display:inline-block;width:2px;height:1em;background:#ffd966;margin-left:3px;animation:dqc 1s steps(1) infinite}@keyframes dqc{50%{opacity:0}}
+.dq-by{margin:12px 0 0;font-weight:700;color:#ffd966;font-size:1.05rem;opacity:0;transform:translateY(8px);transition:.8s}.dq-by.on{opacity:1;transform:none}
+.dq-foot{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px;font-size:.84rem;color:#cfe0ff}
+.dq-ring{width:26px;height:26px;transform:rotate(-90deg)}.dq-ring circle{fill:none;stroke-width:3;stroke:rgba(255,255,255,.2)}.dq-ring #dqArc{stroke:#f2b705;stroke-linecap:round;stroke-dasharray:94.2;stroke-dashoffset:94.2;transition:stroke-dashoffset 1s}
+@media(prefers-reduced-motion:reduce){.dq,.dq-caret{animation:none}.dq-by{transition:none}}
+@media print{.dq{display:none}}
