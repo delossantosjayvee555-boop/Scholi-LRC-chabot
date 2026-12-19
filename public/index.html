@@ -259,8 +259,10 @@ body.chatting #hero{max-height:0}
 <style>
 #main .side.left #homeTiles{flex:none;order:initial;min-height:auto;display:flex;gap:8px}#main .side.left .sidebar-video{order:initial}#main .side.left #homeTiles .tabs-home{display:flex;flex-wrap:wrap;gap:5px}#main .side.left #homeTiles .tiles-grid{grid-template-columns:minmax(0,1fr);height:auto}#main .side.left #homeTiles .tabpan{flex:none;overflow:visible}#main .side.left #homeTiles .tile{min-width:0;padding:9px}#main .side.left #homeTiles .tile b{overflow-wrap:anywhere}#main .side.left .feature-heading{margin:0;font-size:1rem}#main .side.left .sidebar-video .tile{display:flex}#main .side.left #homeTiles .areas{flex-wrap:wrap} @media(min-width:900px){#main .side.left{overflow-y:auto;min-height:0}}
 </style>
+<link rel="stylesheet" href="/chat-access.css">
 </head>
 <body>
+<script>document.documentElement.classList.add('chat-locked')</script>
 <a class="skip" href="#q">Skip to the question box</a>
 <header>
   <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="ScholiNexus owl logo"><use href="#owl"/></svg>
@@ -268,6 +270,7 @@ body.chatting #hero{max-height:0}
   <div class="tools"><a class="pill-btn" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer" title="Open Microsoft Teams">Teams</a><button id="fxBtn" type="button" aria-pressed="false" title="Change the background scenery">✨<span>Display</span></button><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
   <div id="clock" aria-label="Current time in the Philippines"><time id="clockTime">--:--</time><span id="clockDate"></span></div>
 </header>
+<div id="chatBar" hidden><span id="chatIdentity"></span><span id="chatAllowance" role="status"></span><button id="chatUsage" hidden>Chat usage</button><button id="chatExit">Sign out</button></div>
 <nav class="desk-access" aria-label="Library help and staff">
   <button type="button" id="patronLive" disabled>Live chat with a librarian</button>
   <button type="button" id="staffDesk" aria-haspopup="dialog">Librarian dashboard</button>
@@ -671,7 +674,7 @@ async function runDeep(kind, topic) {
   const typing = addBot('<span class="typing" aria-label="ScholiNexus is researching"><i></i><i></i><i></i></span><p class="small">' + (kind === "deep" ? "Searching library and web sources. This can take up to a minute." : "Drafting a framework.") + "</p>");
   try {
     const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 60000); let res;
-    try { res = await fetch("/api/deep-research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: topic, mode: kind, noAI: $("no-ai").checked }), signal: ac.signal }); } finally { clearTimeout(to); }
+    try { res = await fetch("/api/deep-research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: topic, mode: kind, noAI: $("no-ai").checked }), signal: ac.signal }); window.dispatchEvent(new Event('chat-request')); } finally { clearTimeout(to); }
     let j = {}; try { j = await res.json(); } catch (e) { }
     typing.remove();
     if (!res.ok) { addBot("<p>" + esc(j.message || "Deep research is not available right now.") + "</p>"); }
@@ -744,11 +747,18 @@ async function send(text, already) {
     }
     j ||= await localEngine?.localResult(route,options);
     if(!j&&!options.online&&window.ScholiOffline)j=ScholiOffline.answer(text,options.level);
-    if(j){res=Response.json(j);}
+    if(j){
+      res=Response.json(j);
+      if(options.online){
+        const access=await fetch('/api/chat/account',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'localQuestion'})});
+        window.dispatchEvent(new Event('chat-request'));
+        if(!access.ok){res=access;j=await access.json();}
+      }
+    }
     else {
       const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
       try {
-        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json",accept:typeof TextDecoderStream==="function"?"application/x-ndjson":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
+        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json",accept:typeof TextDecoderStream==="function"?"application/x-ndjson":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal}); window.dispatchEvent(new Event('chat-request'));
         if(res.headers.get("content-type")?.includes("application/x-ndjson")){
           const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
           let buffer="";
@@ -1222,5 +1232,28 @@ function deepLink() {
 <script src="/scholi-videos.js" defer></script>
 <script src="/scholi-read-launcher.js" defer></script>
 <script src="/scholi-nexus-collection.js" defer></script>
+<dialog id="chatGate" aria-labelledby="chatTitle">
+<div id="chatBrand"><canvas id="chatSphere" aria-hidden="true"></canvas><img src="/favicon.svg" width="108" height="108" alt=""><strong>SCHOLI NEXUS</strong><span>The Intelligent Learning Ecosystem</span></div>
+<form id="chatLogin">
+<img src="/favicon.svg" width="64" height="64" alt="">
+<strong>SCHOLINEXUS</strong>
+<h2 id="chatTitle">Sign in to chat</h2>
+<p>Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.</p>
+<label>Email address<input type="email" autocomplete="email" id="chatEmail" maxlength="254" required placeholder="you@example.com"></label>
+<label id="chatConsent"><input type="checkbox" id="chatAdult" required><span>I’m an adult using my own email. I accept the <a href="https://scholinexus.com/terms.html" target="_blank" rel="noopener">terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>. The owner can view and export my verified email, sign-in dates, last chat time and usage counts to manage access.</span></label>
+<label id="chatStep" hidden>One-time code<input id="chatCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" disabled required></label>
+<button id="chatSubmit">Email me a code</button>
+<button type="button" id="chatSwitch">I already have a code</button>
+<button type="button" hidden id="chatResend">Resend code</button>
+<p role="status" id="chatStatus">Checking your session…</p>
+<small>Session lasts one hour · <a href="mailto:delossantosjayvee555@gmail.com">Contact support</a><br><a href="https://scholinexus.com/#loginSection">Use school access</a></small>
+</form>
+</dialog>
+<dialog id="chatReport" aria-labelledby="reportHeading"><button id="chatClose">Close</button><h2 id="reportHeading">Chat usage</h2><p id="chatTotal" role="status"></p><div id="chatChart" aria-label="Daily chat requests for the last 14 days"></div>
+<label>Find an account<input type="search" id="chatSearch" placeholder="Search email addresses"></label>
+<button id="chatExport">Export filtered CSV</button>
+<p id="chatFeedback" role="status"></p><div id="chatRows"></div><button id="chatPrev">Previous</button> <button id="chatNext">Next</button></dialog>
+<script src="/chat-access.js" defer></script>
+<script src="/chat-sphere.js" defer></script>
 </body>
 </html>

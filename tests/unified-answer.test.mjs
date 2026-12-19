@@ -1,3 +1,4 @@
+import {chatHeaders} from './chat-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {prepare,answerQuestion,selectEvidence,checkClaims} from '../lib/pipeline/answer.mjs';
@@ -40,9 +41,9 @@ test('license excludes unversioned CC BY, misleading URL, NC, ND and NASA guidel
  assert.equal(isAllowed(normalizeLicense('CC BY-ND 4.0'),{allowNc:false}),false);
  assert.equal(normalizeLicense('https://creativecommons.org/licenses/by-sa/4.0/').url,'https://creativecommons.org/licenses/by-sa/4.0/');
 });
-test('new gateway endpoint answers curriculum without legacy bundle',async()=>{
+test('new gateway endpoint answers curriculum without legacy bundle',async(t)=>{
  const {POST}=await import('../api/gateway.mjs');
- const r=await POST(new Request('https://example.test/api/gateway?__p=ask',{method:'POST',body:JSON.stringify({messages:[{role:'user',content:'What is photosynthesis?'}]})}));
+ const r=await POST(new Request('https://example.test/api/gateway?__p=ask',{method:'POST',headers:chatHeaders(t),body:JSON.stringify({messages:[{role:'user',content:'What is photosynthesis?'}]})}));
  assert.equal(r.status,200);const j=await r.json();assert.match(j.reply,/chloroplast/);
 });
 

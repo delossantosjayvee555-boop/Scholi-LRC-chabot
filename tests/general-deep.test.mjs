@@ -1,3 +1,4 @@
+import {chatHeaders} from './chat-fixture.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {answerQuestion} from '../lib/pipeline/answer.mjs';
 import {toStructured,scrub} from '../lib/pipeline/general.mjs';
@@ -46,12 +47,12 @@ test('framework: heuristic, AI and sanitising',async()=>{
  assert.equal(f.nodes[0].label,'Sleep');assert.equal(f.nodes[2].type,'concept');assert.equal(f.edges.length,1);
  assert.equal(sanitizeFramework({nodes:Array.from({length:30},(_,i)=>({label:'n'+i}))}).nodes.length,14);
 });
-test('gateway serves /api/deep-research and reports providers without secrets',async()=>{
+test('gateway serves /api/deep-research and reports providers without secrets',async(t)=>{
  process.env.PERPLEXITY_API_KEY='secret-key';
  const r=await gateway.GET(new Request('https://x.test/api/gateway?__p=deep-research'));
  const j=await r.json();assert.equal(j.providers.perplexity,true);assert.doesNotMatch(JSON.stringify(j),/secret-key/);
  delete process.env.PERPLEXITY_API_KEY;
- const p=await gateway.POST(new Request('https://x.test/api/gateway?__p=deep-research',{method:'POST',body:JSON.stringify({mode:'framework',query:'effect of sleep on grades'})}));
+ const p=await gateway.POST(new Request('https://x.test/api/gateway?__p=deep-research',{method:'POST',headers:chatHeaders(t),body:JSON.stringify({mode:'framework',query:'effect of sleep on grades'})}));
  assert.equal(p.status,200);assert.ok((await p.json()).framework.nodes.length>=3);
 });
 

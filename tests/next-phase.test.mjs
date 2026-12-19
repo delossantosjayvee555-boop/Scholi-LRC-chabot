@@ -1,3 +1,4 @@
+import {chatHeaders} from './chat-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {answerQuestion,prepare} from '../lib/pipeline/answer.mjs';
@@ -78,9 +79,9 @@ test('OpenAI fallback remains opt-in and uses a bounded Responses API request',a
   await assert.rejects(aiText('test','test',{maxTokens:100,timeout:2000}));
  }finally{globalThis.fetch=real;for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}}
 });
-test('gateway returns practice payload without collecting score or learner identity',async()=>{
+test('gateway returns practice payload without collecting score or learner identity',async(t)=>{
  const {POST}=await import('../api/gateway.mjs');
- const r=await POST(new Request('https://example.test/api/gateway?__p=ask',{method:'POST',body:JSON.stringify({messages:[{role:'user',content:'Quiz me on fractions'}]})}));
+ const r=await POST(new Request('https://example.test/api/gateway?__p=ask',{method:'POST',headers:chatHeaders(t),body:JSON.stringify({messages:[{role:'user',content:'Quiz me on fractions'}]})}));
  assert.equal(r.status,200);const j=await r.json();assert.equal(j.practice.questions.length,3);assert.equal(j.intent,'practice');assert.equal(j.score,undefined);
 });
 

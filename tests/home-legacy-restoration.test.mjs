@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {prepare} from '../lib/pipeline/answer.mjs';
 import {ask} from '../lib/pilot/ask.mjs';
 import {deep} from '../lib/pilot/deep.mjs';
-import {POST as legacy} from '../api/[...path].mjs';
+import {internalChat as legacy} from '../api/[...path].mjs';
 import {readFileSync} from 'node:fs';
 const request=(text,noAI=false,audience='learner')=>new Request('https://test.example/api/ask',{method:'POST',body:JSON.stringify({messages:[{role:'user',content:text}],noAI,audience})});
 test('original welcome starters and advanced search resolve to the institutional route, not scholarly search',()=>{

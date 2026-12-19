@@ -1,3 +1,4 @@
+import {chatHeaders} from './chat-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {learningPreferences,stripLearningModifiers,structuredReply} from '../lib/pipeline/adaptive.mjs';
@@ -60,8 +61,8 @@ test('real PDF.js extracts a real PDF text page with local assets',async()=>{
  const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');const task=pdfjs.getDocument({data:pdfFixture(),isEvalSupported:false,standardFontDataUrl:new URL('../node_modules/pdfjs-dist/standard_fonts/',import.meta.url).href});
  try{const pdf=await task.promise;assert.equal(pdf.numPages,1);const content=await (await pdf.getPage(1)).getTextContent();const text=content.items.map(x=>x.str||'').join(' ');assert.match(text,/Plants use sunlight/);assert.equal(findPassages(makeDocument([{page:1,text}]),'photosynthesis')[0].locator,'Page 1');}finally{await task.destroy();}
 });
-test('gateway preferences and institutional routing remain independent',async()=>{
- const {POST}=await import('../api/gateway.mjs');const req=new Request('https://example.test/api/gateway?__p=ask',{method:'POST',body:JSON.stringify({messages:[{role:'user',content:'Explain fractions'}],learning:{level:'primary',language:'filipino'}})});
+test('gateway preferences and institutional routing remain independent',async(t)=>{
+ const {POST}=await import('../api/gateway.mjs');const req=new Request('https://example.test/api/gateway?__p=ask',{method:'POST',headers:chatHeaders(t),body:JSON.stringify({messages:[{role:'user',content:'Explain fractions'}],learning:{level:'primary',language:'filipino'}})});
  const r=await POST(req);assert.equal(r.status,200);const j=await r.json();assert.match(j.reply,/Ang fraction/);assert.equal(j.learning.level,'primary');
  assert.equal(prepare({text:'What time is the library open?',learning:{level:'primary',language:'filipino'}}).intent.type,'library_info');
 });

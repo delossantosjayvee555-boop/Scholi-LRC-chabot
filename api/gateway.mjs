@@ -2,6 +2,7 @@
  * Vercel (without Next.js) does not send two-part addresses such as /api/catalog/search to api/[...path].mjs.
  * vercel.json rewrites them here, and this file restores the original address for the main handler.
  */
+import {account,guardChat} from '../lib/chat-access.mjs';
 import * as main from './[...path].mjs';
 import visuals from '../lib/pilot/visuals.mjs';
 import visualAdmin from '../lib/pilot/visual-admin.mjs';
@@ -46,10 +47,15 @@ async function adapt(request, handler) {
 }
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
+ if(p==='/api/chat/account')return account(r);
+ if(method==='POST'&&['/api/ask','/api/deep-research'].includes(p)){
+   const denied=await guardChat(r);
+   if(denied)return denied;
+ }
  if(p==='/api/library/discover')return Response.json({error:'Library discovery temporarily unavailable'},{status:503});
  if(p==='/api/read/cover-admin'){const {coverAdmin}=await import('../lib/read/cover-admin.mjs');return coverAdmin(r);}
  if(p.startsWith('/api/read/')){const x=readApi(r);if(x)return x;}
- if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.POST):Response.json({error:'Use POST'},{status:405});}
+ if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.internalChat):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);
  if(p==='/api/videos')return videos(r);
  if(p==='/api/shelf')return shelf(r);
