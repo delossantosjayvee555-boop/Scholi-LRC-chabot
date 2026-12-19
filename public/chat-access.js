@@ -3,13 +3,22 @@
  const gate=el('chatGate'),form=el('chatLogin'),status=el('chatStatus'),email=el('chatEmail'),code=el('chatCode'),report=el('chatReport');
  let expiry,active='',offset=0,busy=false;
  async function api(body){
-  const r=await fetch('/api/chat/account',{cache:'no-store',signal:AbortSignal.timeout(35000),...(body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})});
+  const r=await fetch('/api/chat/account',{cache:'no-store',signal:AbortSignal.timeout(35000),headers:{...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
   const j=await r.json();
   if(j.signin&&active)location.reload();
   if(!r.ok)throw Error(j.error||'Please try again.');
   return j;
  }
  function open(j){
+  if(window.scholiOwnerView){
+   if(!j.privateView){if(active)location.reload();else el('ownerWaiting').querySelector('p').textContent='Your owner session is inactive.';return}
+   active=j.email;
+   el('ownerWaiting').hidden=true;
+   document.documentElement.classList.remove('chat-locked');
+   clearTimeout(expiry);
+   expiry=setTimeout(()=>location.reload(),j.ttl*1000);
+   return;
+  }
   if(!j.email){if(active)location.reload();else status.textContent='';return}
   if(active&&active!==j.email){location.reload();return}
   el('chatAllowance').textContent=j.limit==null?(j.used??0)+' requests today':Math.max(0,j.limit-j.used)+' of '+j.limit+' left today · Resets at midnight in Manila';
@@ -121,10 +130,14 @@
  el('chatPrev').onclick=()=>draw(offset-50);
  el('chatNext').onclick=()=>draw(offset+50);
  gate.oncancel=e=>e.preventDefault();
- gate.showModal();
- const check=()=>api().then(open).catch(()=>{status.textContent='Could not check your session. Please retry.'});
+ if(window.scholiOwnerView)el('ownerWaiting').hidden=false;
+ else gate.showModal();
+ const check=()=>api().then(open).catch(()=>{if(window.scholiOwnerView){if(active)location.reload();else el('ownerWaiting').querySelector('p').textContent='Unable to check owner access.';return}status.textContent='Could not check your session. Please retry.'});
  window.addEventListener('chat-request',check);
- check();
+ if(window.scholiOwnerView&&window.scholiOwnerPass){
+  const pass=window.scholiOwnerPass;delete window.scholiOwnerPass;
+  api({action:'launch',pass}).then(check).catch(()=>{el('ownerWaiting').querySelector('p').textContent='Owner link expired. Open a new session.'});
+ }else check();
  document.addEventListener('visibilitychange',()=>{if(active&&!document.hidden)check()});
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 })();

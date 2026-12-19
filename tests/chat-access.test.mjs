@@ -43,3 +43,19 @@ test('verification sets an opaque cookie, usage excludes messages, logout revoke
  await account(req('chat/account',{action:'logout'},{cookie}));
  assert.equal((await guardChat(prompt)).status,401);
 });
+test('owner link alone grants nothing and owner chat never debits individual usage',async t=>{
+ const headers={'x-scholi-view':'owner'};
+ assert.equal((await guardChat(req('ask',{},headers))).status,401);
+ let valid=true;
+ t.mock.method(globalThis,'fetch',async(url,o)=>{
+  assert.equal(url,'https://scholinexus.com/api/platform');
+  const b=JSON.parse(o.body);
+  assert.equal(b.action,'checkOwnerPass');
+  return Response.json({ok:valid,valid,ttl:60,session:'b'.repeat(64)});
+ });
+ const r=await account(req('chat/account',{action:'launch',pass:'a'.repeat(64)},headers));
+ headers.cookie=r.headers.get('set-cookie').split(';')[0];
+ assert.equal(await guardChat(req('ask',{},headers)),null);
+ valid=false;
+ assert.equal((await guardChat(req('ask',{},headers))).status,401);
+});
