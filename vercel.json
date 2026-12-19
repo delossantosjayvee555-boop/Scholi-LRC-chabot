@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/metadata/refresh",
+      "schedule": "15 3 * * *"
+    },
+    {
       "path": "/api/top/cron",
       "schedule": "0 10 * * *"
     },
@@ -12,6 +16,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "rewrites": [
+    {
+      "source": "/api/metadata/refresh",
+      "destination": "/api/metadata?refresh=1"
+    },
     {
       "source": "/api/read/catalog",
       "destination": "/api/gateway?__p=read/catalog"

@@ -1,3 +1,6 @@
+import {indexedMetadata,refreshCollection} from '../lib/research/collection.mjs';
+import {names,published,field,crossrefWarning} from '../lib/research/bibliography.mjs';
+import {suspect,together,freshness,indexRecords} from '../lib/research/discovery.mjs';
 /**
  * ScholiNexus metadata discovery and librarian curation.
  * Route: POST /api/metadata
@@ -48,13 +51,11 @@ function stripJats(s) {
 }
 
 function normalizeCrossref(x) {
-  const year = x.published?.['date-parts']?.[0]?.[0] || x.issued?.['date-parts']?.[0]?.[0] || null;
   return {
     title: clean(x.title?.[0], 500),
-    authors: (x.author || []).slice(0, 30).map((a) => ({ family: clean(a.family, 120), given: clean(a.given, 120), name: clean(a.name, 180) })),
-    year,
+    authors:names(x.author),...published(x),retracted:crossrefWarning(x),
     container_title: clean(x['container-title']?.[0], 300),
-    publisher: clean(x.publisher, 200),
+    publisher: field(x.publisher),
     volume: clean(x.volume, 40), issue: clean(x.issue, 40), pages: clean(x.page, 80),
     doi: normDoi(x.DOI), url: clean(x.URL, 1000), type: clean(x.type, 100),
     source: 'Crossref', open_access: false, abstract: stripJats(x.abstract),
@@ -66,10 +67,9 @@ function normalizeOpenAlex(x) {
   const doi = normDoi(x.doi);
   return {
     title: clean(x.title, 500),
-    authors: (x.authorships || []).slice(0, 30).map((a) => ({ name: clean(a.author?.display_name, 180) })),
-    year: x.publication_year || null,
+    authors:names(x.authorships),...published(x),retracted:x.is_retracted===true,
     container_title: clean(x.primary_location?.source?.display_name, 300),
-    publisher: '',
+    publisher: field(x.primary_location?.source?.host_organization_name),
     volume: clean(x.biblio?.volume, 40), issue: clean(x.biblio?.issue, 40),
     pages: [x.biblio?.first_page, x.biblio?.last_page].filter(Boolean).join('-'),
     doi, url: doi ? `https://doi.org/${doi}` : clean(x.id, 1000),
@@ -80,9 +80,11 @@ function normalizeOpenAlex(x) {
 }
 
 async function getJson(url, label) {
+  return together(globalThis.fetch,String(url),async()=>{
   const r = await guardedFetch(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error(`${label} returned ${r.status}`);
   return r.json();
+  });
 }
 
 async function searchCrossref(q, limit) {
@@ -98,7 +100,7 @@ async function searchOpenAlex(q, limit) {
   const u = new URL('https://api.openalex.org/works');
   u.searchParams.set('search', q);
   u.searchParams.set('per-page', String(limit));
-  u.searchParams.set('select', 'id,doi,title,publication_year,authorships,primary_location,best_oa_location,biblio,type,open_access');
+  u.searchParams.set('select', 'id,doi,title,publication_year,publication_date,is_retracted,authorships,primary_location,best_oa_location,biblio,type,open_access');
   const j = await getJson(u, 'OpenAlex');
   return (j.results || []).map(normalizeOpenAlex).filter((x) => x.title);
 }
@@ -108,10 +110,16 @@ const titleKey = (x) => `${String(x.title).toLowerCase().replace(/[^a-z0-9]+/g, 
 /** Merge duplicates by DOI, then by normalized title+year; keep the richest fields from either source. */
 function dedupe(records) {
   const byDoi = new Map(), byTitle = new Map(), out = [];
+  const withdrawn=new Set(records.filter(suspect).map(r=>r.doi).filter(Boolean));
   for (const r of records) {
+    if(suspect(r)||withdrawn.has(r.doi))continue;
     const hit = (r.doi && byDoi.get(r.doi)) || byTitle.get(titleKey(r));
-    if (hit) {
+    if (hit&&(!hit.doi||!r.doi||hit.doi===r.doi)) {
       for (const k of ['abstract', 'full_text_url', 'volume', 'issue', 'pages', 'publisher', 'container_title', 'doi']) if (!hit[k] && r[k]) hit[k] = r[k];
+      if(!hit.authors.length)hit.authors=r.authors;
+      if(!hit.year||hit.year===r.year&&r.publicationDate?.length>hit.publicationDate?.length){
+        hit.year=r.year;hit.publicationDate=r.publicationDate;
+      }
       if (r.open_access) { hit.open_access = true; hit.oa_status = hit.oa_status || r.oa_status; }
       hit.source = hit.source.includes(r.source) ? hit.source : `${hit.source} + ${r.source}`;
       if (hit.doi) byDoi.set(hit.doi, hit);
@@ -135,7 +143,7 @@ function toRow(x) {
   return {
     title: clean(x.title, 500), authors,
     publication_year: Number.isInteger(year) && year > 1000 && year < 2100 ? year : null,
-    container_title: clean(x.container_title, 300) || null, publisher: clean(x.publisher, 200) || null,
+    container_title: clean(x.container_title, 300) || null, publisher: field(x.publisher) || null,
     doi: doi || null, source_url: clean(x.full_text_url || x.url, 1000) || null,
     resource_type: clean(x.type, 100) || null, abstract: clean(x.abstract, 8000) || null,
     plain_language_summary: clean(x.plain_language_summary, 2000) || null,
@@ -184,6 +192,12 @@ async function abstractIndex(title, text) {
 }
 
 export default async function handler(req, res) {
+  if(req.method==='GET'&&req.query?.refresh==='1'){
+    const secret=process.env.CRON_SECRET;
+    if(!secret||!safeEqual(req.headers?.authorization,'Bearer '+secret))return send(res,403,{ok:false});
+    try{return send(res,200,{ok:true,...await refreshCollection()});}
+    catch{return send(res,503,{ok:false,error:'Collection refresh failed. Previous checkpoint retained.'});}
+  }
   if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return send(res, 405, { ok: false, error: 'Use POST.' }); }
   if (rateLimited(req)) return send(res, 429, { ok: false, error: 'Too many requests. Please wait one minute.' });
   let b = req.body;
@@ -194,9 +208,14 @@ export default async function handler(req, res) {
   if (action === 'search' || action === 'harvest') {
     if (q.length < 3) return send(res, 400, { ok: false, error: 'Enter at least three characters.' });
     const limit = Math.max(1, Math.min(15, Number(b.limit) || 8));
-    const [cr, oa] = await Promise.allSettled([searchCrossref(q, limit), searchOpenAlex(q, limit)]);
-    if (cr.status === 'rejected' && oa.status === 'rejected') return send(res, 502, { ok: false, error: 'Both metadata providers are unavailable right now. Try again shortly.' });
-    const records = dedupe([...(cr.status === 'fulfilled' ? cr.value : []), ...(oa.status === 'fulfilled' ? oa.value : [])]);
+    const [cr, oa, local] = await Promise.allSettled([searchCrossref(q, limit), searchOpenAlex(q, limit),indexedMetadata(q)]);
+    const saved=local.status==='fulfilled'?local.value:[];
+    if (!saved.length&&cr.status === 'rejected' && oa.status === 'rejected') return send(res, 502, { ok: false, error: 'Both metadata providers are unavailable right now. Try again shortly.' });
+    const records = dedupe([...(cr.status === 'fulfilled' ? cr.value : []), ...(oa.status === 'fulfilled' ? oa.value : []),...saved]);
+    const ordered=indexRecords(records)(q,records.length);
+    const rank=new Map(ordered.map((r,i)=>[r,i]));
+    records.sort((a,b)=>(rank.get(a)??Infinity)-(rank.get(b)??Infinity));
+    for(const record of records)record.freshness=freshness(record);
     return send(res, 200, {
       ok: true, query: q, records,
       providers: { crossref: cr.status === 'fulfilled' ? 'ok' : `failed: ${clean(cr.reason?.message, 120)}`, openalex: oa.status === 'fulfilled' ? 'ok' : `failed: ${clean(oa.reason?.message, 120)}` },
