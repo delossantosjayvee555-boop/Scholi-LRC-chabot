@@ -31,3 +31,22 @@ export async function getChapters(q, { fetchImpl = globalThis.fetch, storage = (
   })();
   const out = await task; if (out) mem.set(k, out); return out;
 }
+
+// ---- Books: chapter records from /api/read/book-chapters (chapter DOIs that open the publisher's own chapter page) ----
+const BKEY = 'scholi-bookch:v1:';
+export const bookKey = q => String(q.isbn ? 'i' + String(q.isbn).replace(/[^0-9xX]/g, '') : q.doi ? 'd' + String(q.doi).toLowerCase().replace(/[^a-z0-9]+/g, '-') : '').slice(0, 80);
+
+/** q: { isbn?, doi? } -> { chapters[], first, latest } or null when it cannot be loaded. Cached on this device like story chapters. */
+export async function getBookChapters(q, { fetchImpl = globalThis.fetch, storage = (() => { try { return globalThis.localStorage; } catch { return null; } })(), now = Date.now() } = {}) {
+  const k = bookKey(q); if (!k) return null;
+  if (mem.has(BKEY + k)) return mem.get(BKEY + k);
+  try { const v = JSON.parse(storage?.getItem(BKEY + k)); if (v && now - v.at < CH_TTL) { mem.set(BKEY + k, v.data); return v.data; } } catch { /* no cache */ }
+  const p = new URLSearchParams(); for (const f of ['isbn', 'doi']) if (q[f]) p.set(f, q[f]);
+  try {
+    const r = await fetchImpl('/api/read/book-chapters?' + p, { credentials: 'same-origin' }); if (!r.ok) return null;
+    const j = await r.json(); const data = { chapters: Array.isArray(j.chapters) ? j.chapters.filter(c => c && Number.isFinite(c.n) && /^https:\/\//.test(c.url)) : [] };
+    data.first = data.chapters[0] || null; data.latest = data.chapters[data.chapters.length - 1] || null;
+    try { storage?.setItem(BKEY + k, JSON.stringify({ at: now, data })); } catch { /* quota */ }
+    mem.set(BKEY + k, data); return data;
+  } catch { return null; }
+}
