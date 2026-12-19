@@ -30,7 +30,7 @@ async function sources(q){
 }
 export async function handle(req){
  const u=new URL(req.url),origin=req.headers.get('origin'),route=u.searchParams.get('route');
- if(origin&&origin!==u.origin)return reply({error:'Please use the app directly.'},403);
+ if(origin&&origin!==u.origin&&origin!=='https://chat.scholinexus.com')return reply({error:'Please use the app directly.'},403);
  if(!['account','chat','research','vision','book'].includes(route))return reply({error:'Unavailable.'},404);
  if(req.method!=='POST'&&route!=='account')return reply({error:'Use POST.'},405);
  try{

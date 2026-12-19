@@ -8,3 +8,11 @@ test('individual service rejects unauthenticated and unrecognized operations',as
   assert.equal(res.status,['admin','catalog'].includes(route)?404:401);
  }
 });
+import middleware from '../middleware.js';
+test('a school promotion never restores school files on the public hostname',()=>{
+ for(const path of ['/','/api/chat/account','/catalog.html','/api/catalog/search?q=history']){
+  assert.equal(middleware(new Request('https://scholi-nexus.vercel.app'+path)),undefined);
+  const r=middleware(new Request('https://chat.scholinexus.com'+path));
+  assert.equal(r.headers.get('x-middleware-rewrite'),'https://scholi-individual-chat.vercel.app'+path);
+ }
+});
