@@ -82,7 +82,7 @@
   }
 
   function toHtmlDoc(el, title) {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escXml(title)}</title><style>body{font:16px/1.6 'Times New Roman',Tinos,Times,serif;max-width:850px;margin:30px auto;padding:0 20px;color:#15233d}h1,h2,h3{color:#0b2a5b}a{color:#164b77}.pill{border:1px solid #ccd;border-radius:99px;padding:1px 8px;font-size:.8em}.apa-ref{padding-left:.5in;text-indent:-.5in;line-height:2;overflow-wrap:anywhere}table{border-collapse:collapse}th,td{border:1px solid #ccd;padding:6px 9px;text-align:left}</style></head><body><h1>${escXml(title)}</h1><p><small>Exported from ScholiNexus on ${stamp()}. AI-assisted content must be verified against original sources.</small></p>${stripped(el).innerHTML}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escXml(title)}</title><style>body{font:16px/1.6 'Times New Roman',Tinos,Times,serif;max-width:850px;margin:30px auto;padding:0 20px;color:#15233d}h1,h2,h3{color:#0b2a5b}a{color:#164b77}.pill{border:1px solid #ccd;border-radius:99px;padding:1px 8px;font-size:.8em}.apa-ref{padding-left:.5in;text-indent:-.5in;line-height:2;overflow-wrap:anywhere}table{border-collapse:collapse}th,td{border:1px solid #ccd;padding:6px 9px;text-align:left}@page{size:letter;margin:1in}@media print{body{margin:0;padding:0;font:12pt/1.5 'Times New Roman',Times,serif;overflow-wrap:anywhere}p{margin:0 0 6pt}h1,h2,h3,h4{break-after:avoid;margin:12pt 0 6pt}h1{font-size:18pt}h2{font-size:15pt}h3{font-size:13pt}h4{font-size:12pt}}</style></head><body><h1>${escXml(title)}</h1><p><small>Exported from ScholiNexus on ${stamp()}. AI-assisted content must be verified against original sources.</small></p>${stripped(el).innerHTML}</body></html>`;
   }
 
   /* ---------- Native .docx (OOXML in a store-only ZIP) ---------- */
@@ -112,7 +112,7 @@
       const props = (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '');
       return String(r.t).split('\n').map((line, k) => `${k ? '<w:r><w:br/></w:r>' : ''}<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}<w:t xml:space="preserve">${escXml(line)}</w:t></w:r>`).join('');
     }).join('');
-    const spacing = b.type === 'ref' ? '<w:spacing w:after="0" w:line="480" w:lineRule="auto"/><w:ind w:left="720" w:hanging="720"/>' : `<w:spacing w:after="120"/>${num}`;
+    const spacing = b.type === 'ref' ? '<w:spacing w:after="0" w:line="480" w:lineRule="auto"/><w:ind w:left="720" w:hanging="720"/>' : `<w:spacing w:after="120" w:line="360" w:lineRule="auto"/>${num}`;
     return `<w:p><w:pPr>${style}${spacing}</w:pPr>${runs}</w:p>`;
   }
 

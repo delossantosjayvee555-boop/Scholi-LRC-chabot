@@ -20,7 +20,7 @@ const features = (w) => { const f = w.slice(); for (let i = 0; i + 1 < w.length;
  *  @param sources    [{text}] comparison sources (already filtered)
  *  @param isTaken    (tokenIndex) => true when a word is excluded or already matched
  *  @returns {matches:[{from,to,src,score}], stats} where from/to are draft token indices (to exclusive) */
-export function fuzzySentenceMatches(draftText, tokens, sources, isTaken, { minWords = 8, maxWords = 120, threshold = 80, numPerm = 64, lshThreshold = 0.3, maxPairs = 6000, budgetMs = 1500, stop = new Set(), now = Date.now } = {}) {
+export function fuzzySentenceMatches(draftText, tokens, sources, isTaken, { minWords = 8, maxWords = 120, threshold = 80, numPerm = 64, lshThreshold = 0.3, maxPairs = 6000, budgetMs = 1500, excluded = ()=>false, stop = new Set(), now = Date.now } = {}) {
   const started = now(), stats = { sentencesChecked: 0, candidates: 0, verified: 0, truncated: false };
   const matches = [], spans = sentenceSpans(draftText);
   // map each draft sentence to its token range (tokens are in order)
@@ -32,27 +32,34 @@ export function fuzzySentenceMatches(draftText, tokens, sources, isTaken, { minW
     ti = tj;
   }
   const meaningful = (w) => w.filter((x) => !stop.has(x)).length / w.length >= 0.4;
-  const queries = dsent.filter((s) => meaningful(s.words)).map((s) => ({ ...s, mh: MinHash.from(features(s.words), numPerm), text: s.words.join(' ') }));
-  let pairs = 0; const done = new Set();
-  sources.forEach((src, si) => {
-    if (stats.truncated) return;
-    const lsh = new MinHashLSH({ threshold: lshThreshold, numPerm }), store = [];
-    for (const sp of sentenceSpans(String(src.text || '').slice(0, 60000))) {
-      const w = normWords(sp.text); if (w.length < minWords || w.length > maxWords) continue;
-      const k = store.length; store.push(w.join(' ')); lsh.insert(k, MinHash.from(features(w), numPerm));
+  // Index the draft once. Stream references and retain the strongest verified match.
+  const index = new MinHashLSH({threshold:lshThreshold,numPerm});
+  const best = new Map(), seen = new Set();
+  for (const q of dsent) {
+    if (now()-started > budgetMs) { stats.truncated=true; break; }
+    if (q.words.some((_,i)=>excluded(q.from+i)) || !meaningful(q.words) || q.words.every((_,i)=>isTaken(q.from+i))) continue;
+    q.text=q.words.join(' ');
+    index.insert(q,MinHash.from(features(q.words),numPerm));
+  }
+  stats.sentencesChecked=index.size;
+  if (!index.size) return {matches,stats};
+  scan: for (const [src,source] of sources.entries()) {
+    for (const sp of sentenceSpans(String(source.text||'').slice(0,60000))) {
+      if (now()-started > budgetMs) { stats.truncated=true; break scan; }
+      const w=normWords(sp.text), text=w.join(' ');
+      if (w.length<minWords-1 || w.length>maxWords || seen.has(text)) continue;
+      seen.add(text);
+      const candidates=index.query(MinHash.from(features(w),numPerm));
+      stats.candidates+=candidates.length;
+      for (const q of candidates) {
+        if (stats.verified>=maxPairs || now()-started>budgetMs) { stats.truncated=true; break scan; }
+        stats.verified++;
+        const score=Math.max(ratio(q.text,text),tokenSortRatio(q.text,text));
+        if (score>=threshold && score>(best.get(q)?.score||0))
+          best.set(q,{from:q.from,to:q.to,src,score,sourceStart:sp.a,sourceEnd:sp.b});
+      }
     }
-    if (!store.length) return;
-    for (const q of queries) {
-      if (done.has(q.from)) continue; // first matching source wins, as in the exact pass
-      if (now() - started > budgetMs || pairs > maxPairs) { stats.truncated = true; return; }
-      let free = 0; for (let k = q.from; k < q.to; k++) if (!isTaken(k)) free++;
-      if (free < (q.to - q.from) * 0.5) continue; // mostly handled already
-      stats.sentencesChecked++;
-      const cands = lsh.query(q.mh); stats.candidates += cands.length;
-      let best = 0;
-      for (const c of cands.slice(0, 8)) { pairs++; stats.verified++; const v = Math.max(ratio(q.text, store[c]), tokenSortRatio(q.text, store[c])); if (v > best) best = v; }
-      if (best >= threshold) { done.add(q.from); matches.push({ from: q.from, to: q.to, src: si, score: Math.round(best * 10) / 10 }); }
-    }
-  });
-  return { matches, stats };
+  }
+  for (const m of best.values()) matches.push({...m,score:Math.round(m.score*10)/10});
+  return {matches,stats};
 }
