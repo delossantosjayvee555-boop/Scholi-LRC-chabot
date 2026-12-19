@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const visualRequest=/\b(?:diagram|concept map|mind map|flowchart|table|chart|graph|plot)\b/i;
- function supplied(question){const p=root.ScholiPresentation?.suppliedChart(question);return p?{reply:'Here is the chart using the data you supplied. The values are not independently sourced.',references:[],answerStatus:'User-provided data · local chart',presentation:p,local:true}:null;}
+ function supplied(question){const p=root.ScholiPresentation?.suppliedChart(question);return p?{reply:p.summary+' These values come from the data you supplied and are not independently sourced.',references:[],answerStatus:'User-provided data · local chart',presentation:p,local:true}:null;}
  function enrich(question,result){
   if(!result||!result.local)return result;
   if(result.savedMetadata?.length){

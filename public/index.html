@@ -725,7 +725,7 @@ async function send(text, already) {
   if (cmd) return runDeep(/^framework$/i.test(cmd[1]) ? "framework" : "deep", cmd[2].trim());
   const home=window.ScholiHomeRetrieval;
   const route=home?.plan(text)||{mode:"normal",query:text,original:text};
-  const options={level:window.ScholiAcademic?.inferAcademicLevel(text)||"standard",language:$("study-language").value,online:navigator.onLine,noAI:$("no-ai").checked};
+  const options={level:window.ScholiAcademic?.inferAcademicLevel(text)||"standard",language:window.ScholiFollowupContext?.questionLanguage?.(text)||$("study-language").value,online:navigator.onLine,noAI:$("no-ai").checked};
   const visualFollow=/^(?:please\s+)?(?:(?:show(?: me)?|draw|make|give(?: me)?|create)\s+(?:a\s+)?)(diagram|concept map|mind map|flowchart|summary table|table)(?:\s+(?:of it|for it|of this|for this))?[.!?]*$/i.exec(text);
   if(localLessonTopic&&visualFollow&&route.mode==="normal"){route.query=localLessonTopic+" with a "+visualFollow[1];options.noAI=true;}
   if(localLessonTopic&&window.ScholiFollowupContext?.contextualFollowUp(text)&&!visualFollow&&route.mode==="normal")route.contextTopic=localLessonTopic;
@@ -748,8 +748,28 @@ async function send(text, already) {
     else {
       const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
       try {
-        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
-        try{j=await res.json();}catch{j={};}
+        res=await fetch("/api/ask", { method:"POST",headers:{"content-type":"application/json",accept:typeof TextDecoderStream==="function"?"application/x-ndjson":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal});
+        if(res.headers.get("content-type")?.includes("application/x-ndjson")){
+          const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
+          let buffer="";
+          for(;;){
+            const {value,done}=await reader.read();
+            if(done)break;
+            const lines=(buffer+value).split("\n");
+            buffer=lines.pop();
+            for(const line of lines){
+              const event=JSON.parse(line);
+              if(event.error)throw Error(event.error);
+              if(event.answer)j=event.answer;
+              if(typeof event.preview==="string"){
+                const bubble=typing.querySelector(".bub");
+                bubble.style.whiteSpace="pre-wrap";
+                bubble.textContent=event.preview?"Draft · checking answer…\n"+event.preview:"Trying another provider…";
+              }
+            }
+          }
+          if(!j)throw Error("Incomplete answer");
+        }else try{j=await res.json();}catch{j={};}
         if(res.ok && j.deviceTutor && !j.references?.length && window.LanguageModel){
           const device=await import("/device-tutor.mjs").catch(()=>null);
           const answer=await device?.respond(window.LanguageModel,text,deviceHistory.length?deviceHistory:publicHistory,options);
