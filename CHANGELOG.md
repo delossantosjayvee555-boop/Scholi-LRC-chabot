@@ -3,7 +3,7 @@
 
 
 ## Direct official chapters (2026-12-19)
-- Every comic story (manga, manhwa, manhua, webtoon) can now open the **exact chapter** on the publisher's own site instead of the series page: homepage "Stories to read next" button, Collection Hall panel (button plus "All chapters" picker) and the SCHOLI READ reading tracker ("Read chapter N" / "Continue: chapter N").
+- Every comic story (manga, manhwa, manhua, webtoon) can now open the **exact chapter** on the publisher's own site instead of the series page: homepage "Stories to read next" button, the **Browse all stories** story page (button plus "All chapters" picker), Collection Hall panel (button plus "All chapters" picker) and the SCHOLI READ reading tracker ("Read chapter N" / "Continue: chapter N").
 - New route `GET /api/read/chapters` (`lib/read/official-chapters.mjs`): finds the story on MangaDex (AniList id, or exact title plus a matching author) and returns only chapters MangaDex lists with an external publisher URL, on an allow-list of publisher hosts (MANGA Plus, WEBTOON, VIZ, Comikey, Kodansha, Tappytoon, ...). Fan-uploaded chapters, unknown hosts, http links and unmatched stories are never returned. Safe and suggestive ratings only. Nothing is hosted or copied.
 - Browser helper `public/scholi-chapters.mjs` caches results on the device for 12 hours; if anything fails, the old title-page link stays.
 - `vercel.json` rewrite added for `/api/read/chapters`. Tests: `tests/read-official-chapters.test.mjs` (7).
