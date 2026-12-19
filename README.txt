@@ -1,11 +1,16 @@
-Homepage showcase fix: scrollbar + shelf and "Why read it" fit together
-Only one file changes: public/scholi-stories.css  (copy files/public/scholi-stories.css over the repo file)
-Built on the Collection Hall + AniList version (the current repo state after the previous zip).
-No build step needed. Nothing is pushed or committed.
+Direct official chapters for SCHOLI READ, Browse all stories and the homepage shelf
+Copy files/ over the repo (it builds on the Collection Hall + AniList zip and the homepage showcase fix, so apply those first).
+public/scholi-read.html is already rebuilt. Needs no new environment variables.
 
-What changed (desktop, 900px wide and up)
-- The centre card used to clip the story shelf on shorter screens with nothing to scroll. It now scrolls, with a gold scrollbar you can see and drag.
-- The "Why read it" line sits right under the story title and is no longer cut to two lines or hidden on short screens (up to five lines).
-- On screens up to 860px tall the shelf is a little larger so covers and the reason are readable together. At about 1366x768 the shelf and the reason show together without scrolling; at about 1280x650 you scroll down a little.
-- Cursor cues: open hand on the shelf, closed hand while turning it, pointer on the front cover and the buttons.
-- Phones, tablets and the chat view are unchanged.
+What it does
+- Story button opens the exact chapter on the publisher's own site: "Read chapter 1 · MANGA Plus", then "Continue · ch N" as the reader's chapter counter moves.
+- Collection Hall panel: the same button plus an "All chapters" picker. SCHOLI READ tracker: same.
+- Chapters come from MangaDex's listing of publisher (external) chapters, matched to the story by AniList id or by exact title + author. Only https links on an allow-list of publisher hosts. Fan uploads are never used. Nothing is hosted or copied.
+- If a story has no official chapters or cannot be matched confidently, nothing changes: its button still opens the publisher title page.
+- New server route /api/read/chapters (vercel.json rewrite included). 12-hour cache in the browser, 1 hour at the edge.
+
+Check on the live site after deploying (could not be tested against live MangaDex from here)
+- Open the homepage shelf, select One Piece or Tower of God: the button should change to "Read chapter 1 · <publisher>" within a second or two.
+- Not every series has publisher chapters listed on MangaDex. Those keep the title-page link.
+To add a publisher host, edit PUBLISHERS in lib/read/official-chapters.mjs.
+Tests: npm test = 953 pass, same 3 older failures as before.
