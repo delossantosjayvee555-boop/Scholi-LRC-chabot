@@ -1,0 +1,15 @@
+{
+ "buildCommand":"npm run build","outputDirectory":"public",
+ "rewrites":[
+  {"source":"/api/chat/account","destination":"/api/service?route=account"},
+  {"source":"/api/ask","destination":"/api/service?route=chat"},
+  {"source":"/api/deep-research","destination":"/api/service?route=research"},
+  {"source":"/api/vision","destination":"/api/service?route=vision"},
+  {"source":"/api/book","destination":"/api/service?route=book"}
+ ],
+ "headers":[{"source":"/(.*)","headers":[
+  {"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"},
+  {"key":"Referrer-Policy","value":"no-referrer"},
+  {"key":"X-Content-Type-Options","value":"nosniff"}
+ ]}]
+}

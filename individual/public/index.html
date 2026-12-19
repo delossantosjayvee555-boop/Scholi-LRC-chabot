@@ -1,0 +1,56 @@
+<!doctype html><html lang="en" class="chat-locked"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCHOLI Nexus · Individual chat</title>
+<link rel="icon" href="/favicon.svg"><script src="/entry.js"></script>
+<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/chat-access.css"></head>
+<body>
+<header><a href="https://scholinexus.com/" class="logo"><img src="/favicon.svg" width="42" height="42" alt="">ScholiNexus</a><span>Individual</span><a class="school" href="https://scholinexus.com/#loginSection">School access ↗</a></header>
+<div id="chatBar" hidden><span id="chatIdentity"></span><span id="chatAllowance" role="status"></span><button id="chatUsage" hidden>Chat usage</button><button id="chatExit">Sign out</button></div>
+<main>
+<nav aria-label="Workspace">
+<button id="fresh">＋ New conversation</button>
+<h3>Workspace</h3>
+<button data-mode="chat">✦ &nbsp; Assistant</button>
+<button data-mode="research">⌕ &nbsp; Research</button>
+<button data-mode="teacher">▤ &nbsp; Teacher toolkit</button>
+<button data-mode="librarian">▥ &nbsp; Librarian toolkit</button>
+<button data-mode="lens">◉ &nbsp; Scholi Lens</button>
+<div class="note">Your personal workspace uses public sources and material you provide.<br><br><a href="/privacy.html">Privacy</a> · <a href="mailto:delossantosjayvee555@gmail.com">Support</a></div>
+</nav>
+<section class="desk">
+<div id="intro"><img src="/favicon.svg" alt="" width="74" height="74"><h1 id="title">What would you like to learn?</h1><p id="subtitle"></p><div id="examples"></div></div>
+<section id="log" role="log" aria-live="polite" aria-label="Conversation"></section>
+<form id="compose">
+<div id="settings"><select aria-label="Choose a tool" id="tool" hidden></select>
+<label id="upload" hidden>＋ Add photo<input id="photo" type="file" accept="image/png,image/jpeg,image/webp" capture="environment"></label>
+<img id="preview" alt="Selected photo" width="54" hidden><button type="button" id="remove" hidden>Remove</button></div>
+<textarea id="question" rows="3" maxlength="8000" aria-label="Message"></textarea>
+<div class="actions"><small id="state" role="status"></small><button id="send" type="submit">Send ↑</button></div>
+</form>
+<small class="tip">Check important details. Leave personal and student records out of your prompts.</small>
+</section></main>
+<div id="ownerWaiting" hidden><p role="status">Checking Super Admin access…</p><a href="https://scholinexus.com/?owner=1&amp;chat=1#loginSection">Open through Super Admin →</a></div>
+<dialog id="chatGate"  aria-labelledby="chatTitle">
+<div id="chatBrand"><canvas id="chatSphere" aria-hidden="true"></canvas><img src="/favicon.svg" width="108" height="108" alt=""><strong>SCHOLI NEXUS</strong><span>The Intelligent Learning Ecosystem</span></div>
+<form id="chatLogin">
+<img src="/favicon.svg" width="64" height="64" alt="">
+<strong>SCHOLINEXUS</strong>
+<h2 id="chatTitle">Sign in to chat</h2>
+<p>Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.</p>
+<label>Email address<input type="email" autocomplete="email" id="chatEmail" maxlength="254" required placeholder="you@example.com"></label>
+<label id="chatConsent"><input type="checkbox" id="chatAdult" required><span>I’m an adult using my own email. I accept the <a href="https://scholinexus.com/terms.html" target="_blank" rel="noopener">terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>. The owner can view and export my verified email, sign-in dates, last chat time and usage counts to manage access.</span></label>
+<label id="chatStep" hidden>One-time code<input id="chatCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" disabled required></label>
+<button id="chatSubmit">Email me a code</button>
+<button type="button" id="chatSwitch">I already have a code</button>
+<button type="button" hidden id="chatResend">Resend code</button>
+<p role="status" id="chatStatus">Checking your session…</p>
+<small>Session lasts one hour · <a href="mailto:delossantosjayvee555@gmail.com">Contact support</a><br><a href="https://scholinexus.com/#loginSection">Use school access</a></small>
+</form>
+</dialog>
+<dialog id="chatReport" aria-labelledby="reportHeading"><button id="chatClose">Close</button><h2 id="reportHeading">Chat usage</h2><p id="chatTotal" role="status"></p><div id="chatChart" aria-label="Daily chat requests for the last 14 days"></div>
+<label>Find an account<input type="search" id="chatSearch" placeholder="Search email addresses"></label>
+<button id="chatExport">Export filtered CSV</button>
+<p id="chatFeedback" role="status"></p><div id="chatRows"></div><button id="chatPrev">Previous</button> <button id="chatNext">Next</button></dialog>
+<script src="/chat-access.js" defer></script>
+<script src="/chat-sphere.js" defer></script>
+<script defer src="/ean.js"></script><script defer src="/scan.js"></script><script defer src="/app.js"></script>
+</body></html>
