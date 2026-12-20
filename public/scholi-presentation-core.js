@@ -40,7 +40,7 @@ function evidenceChart(spec,claims,refs,text){
   if(rows.some(x=>!x)||new Set(rows.map(x=>x.label.toLowerCase())).size!==rows.length)return null;
   return {kind:'chart',title,unit,chartType:/\bline\b/i.test(text)?'line':'bar',rows,notice:'Values from cited passages. Check the original sources for definitions and comparability.'};
 }
-function enrichAnswer(result,requestedChart,requestedSuggestions){
+function enrichCore(result,requestedChart,requestedSuggestions){
   const q=result.text||'',refs=result.references||[],claims=result.claims||[];
   if(['catalog','library_info','practice'].includes(result.intent?.type)||result.status==='Conversational response')return result;
   // Ask new, open-ended questions rather than asserting new facts. Keep prior-topic context.
@@ -87,6 +87,46 @@ function enrichAnswer(result,requestedChart,requestedSuggestions){
   }
   return resultWithExtras;
 }
+
+/* ---- Answer layout: one predictable shape for every knowledge answer.
+   Reorders and labels text that is already in the reply and adds no facts. ---- */
+const KNOWLEDGE_INTENTS=new Set(['definition','explanation','comparison','procedure','research']);
+const SECTION_NAMES={en:{example:'Example',limits:'Limits and caveats',why:'Why it matters',how:'How it works',detail:'Key details'},fil:{example:'Halimbawa',limits:'Mga limitasyon',why:'Kahalagahan',how:'Paano ito gumagana',detail:'Mahahalagang detalye'}};
+const SECTION_CUES=[['example',/\b(?:for example|for instance|such as|e\.g\.|halimbawa)\b/i],['limits',/\b(?:however|limitations?|not all|may not|can vary|depends on|caveats?|gayunpaman|limitasyon)\b/i],['why',/\b(?:important|matters|significance|benefits?|used (?:to|for|in)|helps? (?:us|people|learners|to)|mahalaga|kahalagahan)\b/i],['how',/\b(?:because|causes?|process|works? by|results? in|leads? to|steps?|mechanism|dahil|proseso)\b/i]];
+const isTrailing=p=>/^(?:Source|Sources|Pinagkunan|References?)\s*:/i.test(p)||/\?\s*$/.test(p);
+function restructureReply(reply,filipino=false){
+  const text=String(reply||'').trim();
+  if(!text||/^\s*#{1,6}\s/m.test(text)||text.includes('| ---')||/^\s*(?:[-*•]|\d+[.)])\s/m.test(text))return null;
+  const cut=text.search(/\n\n>\s/),body=cut>=0?text.slice(0,cut):text,tail=cut>=0?text.slice(cut):'';
+  const paragraphs=body.split(/\n\n+/).map(x=>x.trim()).filter(Boolean);
+  if(paragraphs.length<3)return null;
+  const [lead,...rest]=paragraphs,names=SECTION_NAMES[filipino?'fil':'en'],groups=[],trailing=[];
+  for(const p of rest){
+    if(isTrailing(p)){trailing.push(p);continue}
+    const key=(SECTION_CUES.find(([,re])=>re.test(p))||['detail'])[0],last=groups[groups.length-1];
+    if(last&&last.key===key)last.body.push(p);else groups.push({key,body:[p]});
+  }
+  if(!groups.length)return null;
+  return lead+'\n\n'+groups.map(g=>'## '+names[g.key]+'\n'+g.body.join('\n\n')).join('\n\n')+(trailing.length?'\n\n'+trailing.join('\n\n'):'')+tail;
+}
+const CONFIDENCE_TEXT={
+  en:{strong:['Strong support',n=>'Backed by '+n+' cited sources. Open a reference to confirm the details.'],moderate:['Partly supported',()=>'Backed by one cited source or reviewed teaching notes. Open the reference to confirm.'],general:['General knowledge',()=>'Not tied to a cited source. Check a reference before using it in schoolwork.'],limited:['Limited',()=>'Not enough supporting material was found, or some helpers were unavailable, so this answer may be incomplete. Try rewording or try again in a minute.']},
+  fil:{strong:['Matibay ang suporta',n=>'Batay sa '+n+' binanggit na sanggunian. Buksan ang sanggunian para tiyakin ang detalye.'],moderate:['Bahagyang may suporta',()=>'Batay sa isang sanggunian o sinuring tala sa pagtuturo. Buksan ang sanggunian para tiyakin.'],general:['Pangkalahatang kaalaman',()=>'Walang tiyak na sanggunian. Magsuri ng sanggunian bago gamitin sa takdang-aralin.'],limited:['Limitado',()=>'Kulang ang nakitang suportang materyal, o may ilang katulong na hindi available, kaya maaaring kulang ang sagot. Subukang baguhin ang tanong o ulitin mamaya.']}
+};
+function answerConfidence(result){
+  const refs=(result?.references||[]).length,status=String(result?.status||''),text=CONFIDENCE_TEXT[result?.learning?.language==='filipino'?'fil':'en'];
+  const level=/AI temporarily unavailable|AI synthesis unavailable|could not produce a reliable|insufficient supporting evidence/i.test(status)?'limited':refs>=2?'strong':refs===1||/curated|reviewed/i.test(status)?'moderate':'general';
+  return {level,label:text[level][0],why:text[level][1](refs)};
+}
+function withLayout(result){
+  if(!result||typeof result.reply!=='string'||!result.reply)return result;
+  const type=result.intent?.type,status=String(result.status||'');
+  if(['catalog','library_info','practice'].includes(type)||/^(?:Conversational response|User-provided data|institutional|Practical guidance)/i.test(status))return result;
+  if(!(result.general===true||KNOWLEDGE_INTENTS.has(type)||(result.references||[]).length))return result;
+  const reply=restructureReply(result.reply,result.learning?.language==='filipino');
+  return {...result,...(reply?{reply}:{}),confidence:answerConfidence(result)};
+}
+function enrichAnswer(result,requestedChart,requestedSuggestions){return withLayout(enrichCore(result,requestedChart,requestedSuggestions))}
 
 root.ScholiPresentation={suppliedChart,enrichAnswer};
 })(typeof window==="undefined"?globalThis:window);

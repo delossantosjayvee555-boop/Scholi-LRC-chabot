@@ -78,6 +78,12 @@
    if(records.length)menu.append(button('BibTeX',()=>X.download('scholi-references.bib',X.toBibtex(records),'application/x-bibtex')),button('RIS',()=>X.download('scholi-references.ris',X.toRis(records),'application/x-research-info-systems')),button('CSV',()=>X.download('scholi-references.csv',X.toCsv(records),'text/csv;charset=utf-8')));
    tools.append(menu);
   }
+  if(j.confidence&&typeof j.confidence.label==='string'&&typeof j.confidence.why==='string'){
+   const fil=j.learning?.language==='filipino',level=String(j.confidence.level||'general').replace(/[^a-z]/g,''),box=el('section','','scholi-confidence scholi-conf-'+level);
+   box.setAttribute('aria-label',fil?'Gaano katiyak ito?':'How sure is this?');
+   box.append(el('span',fil?'Gaano katiyak ito?':'How sure is this?','scholi-conf-title'),el('strong',j.confidence.label,'scholi-conf-label'),el('span',j.confidence.why,'scholi-conf-why'));
+   bub.append(box);
+  }
   bub.append(tools);
   try{visual(j.presentation,bub);if(j.visualNote)bub.append(el("p",j.visualNote,"scholi-visual-note small"));}catch{/* Sharing remains available if an optional visual fails. */}
   if(Array.isArray(j.suggestions)&&j.suggestions.length&&typeof ask==='function'){
@@ -85,5 +91,6 @@
    j.suggestions.slice(0,3).forEach(q=>{if(typeof q==='string'&&q.length<260)section.append(button(q,()=>ask(q)));});bub.append(section);
   }
  }
- root.ScholiResponse={attach,copyText,placeVisual};
+ if(root.document&&root.document.head&&!root.document.head.querySelector('style[data-scholi-confidence]')){const st=root.document.createElement('style');st.setAttribute('data-scholi-confidence','');st.textContent='.scholi-confidence{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:10px 0 4px;padding:9px 12px;border-radius:12px;border:1px solid #d3dcf1;background:#f4f7fd;font-size:.88em;line-height:1.45}.scholi-conf-title{font-weight:800;font-size:.78em;letter-spacing:.07em;text-transform:uppercase;color:#244266}.scholi-conf-label{border-radius:999px;padding:1px 11px;background:#e7effd;color:#194a98}.scholi-conf-strong .scholi-conf-label{background:#dcf5e7;color:#0b5d33}.scholi-conf-moderate .scholi-conf-label{background:#fff1d0;color:#7a4b00}.scholi-conf-limited .scholi-conf-label{background:#fde4e1;color:#8c2b20}.scholi-conf-why{flex:1 1 220px;color:#3d4c70}';root.document.head.appendChild(st);}
+root.ScholiResponse={attach,copyText,placeVisual};
 })(typeof self!=='undefined'?self:globalThis);
