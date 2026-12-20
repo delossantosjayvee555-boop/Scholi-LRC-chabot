@@ -3,13 +3,16 @@
 (() => {
   const root = document.documentElement;
   if (!root.classList.contains('chat-locked')) return;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let reduce=motion.matches;
   const cv = document.createElement('canvas');
   cv.id = 'chatFx'; cv.setAttribute('aria-hidden', 'true');
   document.body.prepend(cv);
   const g = cv.getContext('2d');
+  if (!g) { cv.remove(); return; }
   const small = matchMedia('(max-width:860px)').matches;
-  const N = small ? 120 : 210, DUST = small ? 45 : 90, GA = Math.PI * (3 - Math.sqrt(5));
+  const lite = root.classList.contains('lite');
+  const N = lite ? 54 : small ? 76 : 178, DUST = lite ? 18 : small ? 30 : 70, GA = Math.PI * (3 - Math.sqrt(5));
   const P = [], E = [], dust = [], pulses = [];
   for (let i = 0; i < N; i++) {
     const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), a = GA * i;
@@ -24,14 +27,18 @@
   for (let i = 0; i < DUST; i++) dust.push({x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random(), s: .0002 + Math.random() * .0006});
   let W, H, D, R, cx, cy, mx = 0, my = 0, tx = 0, ty = 0, ry = 0, raf = 0, last = 0;
   function size() {
-    D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    D = Math.min(devicePixelRatio || 1, small ? 1.35 : 1.75); W = innerWidth; H = innerHeight;
     cv.width = W * D; cv.height = H * D;
     cx = W * (small ? .5 : .5); cy = H * .5; R = Math.min(W, H) * (small ? .5 : .46);
-    if (reduce) frame(0);
+    if (reduce && !document.hidden) frame(0);
   }
   addEventListener('resize', size);
-  addEventListener('pointermove', e => { tx = e.clientX / W - .5; ty = e.clientY / H - .5; }, {passive: true});
+  const pointer=e=>{if(W&&H){tx=e.clientX/W-.5;ty=e.clientY/H-.5}};
+  addEventListener('pointermove',pointer,{passive:true});
   function frame(t) {
+    raf=0;
+    if(!root.classList.contains('chat-locked')||document.hidden)return;
+    if(!reduce&&last&&t-last<32){raf=requestAnimationFrame(frame);return;}
     const dt = Math.min(48, t - last || 16); last = t;
     mx += (tx - mx) * .04; my += (ty - my) * .04;
     if (!reduce) ry += dt * .000055 * 16;
@@ -75,10 +82,21 @@
     }
     if (!reduce) raf = requestAnimationFrame(frame);
   }
-  function run() { cancelAnimationFrame(raf); if (!reduce && !document.hidden) raf = requestAnimationFrame(frame); }
+  function run() {
+    cancelAnimationFrame(raf);raf=0;last=0;
+    if(!root.classList.contains('chat-locked')||document.hidden)return;
+    if(reduce)frame(0);else raf=requestAnimationFrame(frame);
+  }
+  const preference=()=>{reduce=motion.matches;run()};
   document.addEventListener('visibilitychange', run);
-  new MutationObserver(() => {
-    if (!root.classList.contains('chat-locked')) { cancelAnimationFrame(raf); removeEventListener('resize', size); cv.remove(); }
-  }).observe(root, {attributes: true, attributeFilter: ['class']});
+  motion.addEventListener?.('change',preference);
+  const observer=new MutationObserver(() => {
+    if (!root.classList.contains('chat-locked')) {
+      cancelAnimationFrame(raf);removeEventListener('resize',size);removeEventListener('pointermove',pointer);
+      document.removeEventListener('visibilitychange',run);motion.removeEventListener?.('change',preference);
+      observer.disconnect();cv.remove();
+    }
+  });
+  observer.observe(root, {attributes: true, attributeFilter: ['class']});
   size(); run();
 })();

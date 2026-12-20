@@ -1,3 +1,4 @@
+import {protectNodeRoute} from '../lib/feature-routes.mjs';
 /** Browse the library catalog by title, author or call number. Prices are never returned. */
 import { readFileSync } from 'node:fs';
 
@@ -50,8 +51,11 @@ export function browse(params) {
   return { ok: true, by, total: list.length, page, pages, keys, collections, items, asof: data.asof };
 }
 
-export default function handler(req, res) {
+function handler(req, res) {
   const send = (status, body) => { res.statusCode = status; res.setHeader('content-type', 'application/json; charset=utf-8'); res.setHeader('cache-control', status === 200 ? 'public, s-maxage=300' : 'no-store'); res.end(JSON.stringify(body)); };
   if (req.method !== 'GET') return send(405, { ok: false, error: 'Use GET.' });
   try { return send(200, browse(new URL(req.url, 'http://localhost').searchParams)); } catch { return send(500, { ok: false, error: 'The catalog could not be loaded.' }); }
 }
+
+
+export default function protectedHandler(req,res){return protectNodeRoute('/api/browse',handler,req,res);}

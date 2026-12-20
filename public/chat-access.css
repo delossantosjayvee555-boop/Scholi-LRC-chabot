@@ -77,7 +77,7 @@
 #chatStatus{color:var(--gx-teal);font-weight:500}
 #chatInvite:not([hidden]){display:flex;gap:10px;align-items:center;margin:0;padding:10px 14px;border-radius:12px;background:rgba(242,195,91,.12);border:1px solid rgba(242,195,91,.35);color:#ffe7ae;font-size:13px}
 #chatBrand{background:linear-gradient(160deg,rgba(6,15,36,.55),rgba(12,50,70,.35));color:var(--gx-gold)}
-#chatBrand canvas{display:none}
+#chatBrand canvas{display:block}
 #chatBrand img{filter:drop-shadow(0 10px 28px rgba(242,195,91,.4))}
 #chatBrand strong{font:700 14px var(--gx-head);letter-spacing:.3em}
 #chatBrand span{font:400 14px var(--gx-body);color:#cfe0ff;letter-spacing:.04em}
@@ -86,15 +86,68 @@
 #chatIdentity{margin-right:auto;font-weight:600;color:#fff}
 #chatPlan{font:700 10.5px var(--gx-head);letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border-radius:999px;color:#1b1400;background:linear-gradient(135deg,#f6d27a,#e1a93a)}
 #chatPlan[data-plan=free]{color:#dbe7ff;background:rgba(255,255,255,.1);border:1px solid rgba(160,190,255,.3)}
-#chatMeter{width:86px;height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
-#chatMeter i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--gx-teal),var(--gx-blue));transition:width .6s cubic-bezier(.2,.8,.2,1)}
-#chatMeter[data-low] i{background:linear-gradient(90deg,#f2c35b,#ef6a4d)}
 #chatBar button{font:600 13px var(--gx-body);padding:8px 14px;border-radius:10px;border:1px solid rgba(160,190,255,.35);color:#e6efff;background:rgba(255,255,255,.07);transition:background .2s}
 #chatBar button:hover{background:rgba(255,255,255,.15)}
 #chatBar #chatExit{background:linear-gradient(135deg,#c13f55,#8f2440);border-color:transparent;color:#fff}
 #chatUpgrade:not([hidden]){display:inline-flex;font:600 13px var(--gx-body);padding:8px 14px;border-radius:10px;color:#1b1400;text-decoration:none;background:linear-gradient(135deg,#f6d27a,#e1a93a)}
-@media(prefers-reduced-motion:reduce){#chatGate{animation:none}#chatMeter i{transition:none}}
-@media(max-width:560px){#chatMeter{display:none}}
+@media(prefers-reduced-motion:reduce){#chatGate{animation:none}}
 /* Admin usage report keeps a light, readable surface */
 #chatReport{font-family:var(--gx-body)}
 #chatReport h2{font-family:var(--gx-head)}
+
+
+/* The original knowledge globe embraces the owl, independent of the backdrop.
+   Keep the logo legible and the fallback halo visible even without canvas. */
+#chatBrand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;overflow:hidden;padding:24px clamp(14px,3vw,34px);position:relative;background:radial-gradient(ellipse at 50% 43%,rgba(20,63,108,.34),transparent 70%),linear-gradient(150deg,rgba(6,15,36,.46),rgba(12,50,70,.32))}
+#chatOrbStage{position:relative;isolation:isolate;display:grid;place-items:center;flex:none;width:min(100%,370px);aspect-ratio:1}
+#chatOrbStage::before,#chatOrbStage::after{content:"";position:absolute;pointer-events:none;border-radius:50%;z-index:0}
+#chatOrbStage::before{inset:13%;border:1px solid rgba(111,208,255,.44);background:radial-gradient(circle at 33% 26%,rgba(98,180,245,.14),transparent 46%),radial-gradient(circle,rgba(12,31,63,.12) 35%,rgba(34,120,158,.17) 92%,rgba(81,211,245,.29));box-shadow:0 0 26px rgba(53,167,255,.24),inset 0 0 26px rgba(90,207,255,.23)}
+#chatOrbStage::after{inset:6% 4%;border:1px solid rgba(242,195,91,.24);transform:rotate(-28deg) scaleY(.53)}
+#chatBrand #chatSphere{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#chatBrand #chatOrbStage img{position:relative;inset:auto;transform:none;width:31%;height:auto;aspect-ratio:1;z-index:2;filter:drop-shadow(0 0 9px rgba(97,204,255,.42)) drop-shadow(0 0 17px rgba(242,195,91,.4))}
+#chatBrand strong,#chatBrand span{position:static;text-align:center;margin:0}
+#chatBrand strong{letter-spacing:.24em}
+#chatBrand span{color:#cfe0ff;letter-spacing:.025em}
+#chatLogin>img,#chatLogin>strong{display:none}
+@media(max-width:860px){
+ #chatGate[open]{display:grid;grid-template-columns:minmax(0,1fr);width:min(440px,94vw)}
+ #chatBrand{padding:8px 16px 12px;gap:3px}
+ #chatOrbStage{width:clamp(130px,36vw,178px)}
+ #chatBrand strong{font-size:12px}
+ #chatBrand span{font-size:11px}
+ #chatLogin{padding:22px clamp(20px,5vw,36px)}
+}
+@media(max-width:400px) and (max-height:650px){
+ #chatOrbStage{width:118px}
+ #chatLogin{gap:11px;padding-block:18px}
+}
+@media(prefers-reduced-motion:reduce){
+ #chatOrbStage::before,#chatOrbStage::after{animation:none}
+}
+
+/* Faster, responsive sign-in; keep the premium glass card and existing owl orb. */
+#chatGate[open]{animation:gxIn .26s cubic-bezier(.2,.8,.2,1) both}
+#chatGate[open].out{animation:gxGateOut .18s ease-in both}
+@keyframes gxGateOut{to{opacity:0;transform:translateY(-8px) scale(.99)}}
+#chatLogin.busy #chatSubmit{position:relative;color:transparent}
+#chatLogin.busy #chatSubmit::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border:3px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:gxSpinner .7s linear infinite}
+@keyframes gxSpinner{to{transform:rotate(360deg)}}
+#chatLogin #chatRetry{justify-self:stretch}
+#chatBar #chatExit:disabled{cursor:wait;opacity:.75}
+@media(max-width:860px){
+ #chatGate,#chatReport{max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain}
+ #chatGate[open]{width:min(520px,calc(100vw - 20px))}
+ #chatBrand{min-height:0;padding:8px 14px;gap:3px}
+ #chatOrbStage{width:clamp(100px,min(36vw,20dvh),162px)}
+ #chatLogin{padding:clamp(16px,4vw,28px);padding-bottom:max(clamp(16px,4vw,28px),env(safe-area-inset-bottom));gap:11px}
+ #chatLogin button{min-height:44px}
+ #chatLogin input:not([type=checkbox]){font-size:16px;padding:11px 13px}
+}
+@media(max-width:860px) and (max-height:560px){
+ #chatOrbStage{width:94px}
+ #chatLogin{gap:9px;padding-block:14px}
+ #chatBrand span{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #chatGate[open],#chatGate[open].out,#chatLogin.busy #chatSubmit::after{animation:none}
+}

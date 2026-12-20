@@ -9,7 +9,7 @@ if(window.scholiOwnerView&&location.hash.startsWith('#pass=')){
 }
 </script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0b2a5b">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -270,6 +270,45 @@ body.chatting #hero{max-height:0}
 </head>
 <body>
 <script>document.documentElement.classList.add('chat-locked')</script>
+<div id="ownerWaiting" hidden><p role="status">Checking Super Admin access…</p><a href="https://scholinexus.com/?owner=1&amp;chat=1#loginSection">Open through Super Admin →</a></div>
+<dialog id="chatGate"  aria-labelledby="chatTitle">
+<div id="chatBrand"><div id="chatOrbStage"><canvas id="chatSphere" aria-hidden="true"></canvas><img src="/favicon.svg" width="108" height="108" alt=""></div><strong>SCHOLI NEXUS</strong><span>The Intelligent Learning Ecosystem</span></div>
+<form id="chatLogin">
+<img src="/favicon.svg" width="64" height="64" alt="">
+<strong>SCHOLINEXUS</strong>
+<h2 id="chatTitle">Sign in to SCHOLI</h2>
+<p id="chatInvite" role="note" hidden></p>
+<button type="button" id="chatDismissInvite" hidden>Continue without school invitation</button>
+<p id="chatIntro">Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.</p>
+<label>Email address<input type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" id="chatEmail" maxlength="254" required placeholder="you@example.com"></label>
+<label id="chatConsent"><input type="checkbox" id="chatAdult" required><span>I’m an adult using my own email. I accept the <a href="https://scholinexus.com/terms.html" target="_blank" rel="noopener">terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>. The owner can view and export my verified email, sign-in dates, last chat time and usage counts to manage access.</span></label>
+<label id="chatPasswordField" hidden>Password<input id="chatPassword" type="password" autocomplete="current-password" maxlength="128" disabled required></label>
+<label id="chatConfirmField" hidden>Confirm password<input id="chatConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" disabled required></label>
+<label id="chatSchoolField" hidden><input id="chatSchool" type="checkbox" disabled> Sign in to my enrolled school workspace</label>
+<label id="chatStep" hidden>One-time code<input id="chatCode" inputmode="numeric" enterkeyhint="go" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" disabled required></label>
+<button id="chatSubmit" disabled>Email me a code</button>
+<button type="button" id="chatSwitch" disabled>I already have a code</button>
+<a id="chatForgotPassword" href="https://scholinexus.com/recover.html" hidden>Forgot password?</a>
+<button type="button" hidden id="chatResend">Resend code</button>
+<p role="status" id="chatStatus">Checking your session…</p>
+<button type="button" id="chatRetry" hidden>Retry session check</button>
+<small>Session lasts one hour · <a href="mailto:delossantosjayvee555@gmail.com">Contact support</a><br><a href="https://scholinexus.com/#loginSection">Use school access</a></small>
+</form>
+</dialog>
+<dialog id="chatReport" aria-labelledby="reportHeading"><button id="chatClose">Close</button><h2 id="reportHeading">Chat usage</h2><p id="chatTotal" role="status"></p><div id="chatChart" aria-label="Daily chat requests for the last 14 days"></div>
+<label>Find an account<input type="search" id="chatSearch" placeholder="Search email addresses"></label>
+<button id="chatExport">Export filtered CSV</button>
+<p id="chatFeedback" role="status"></p><div id="chatRows"></div><button id="chatPrev">Previous</button> <button id="chatNext">Next</button></dialog>
+<script>
+/* Start the read-only account check before the heavier chatbot scripts.
+   The owner launch deliberately keeps its separate authenticated pathway. */
+if (!window.scholiOwnerView) {
+  try { document.getElementById('chatGate').showModal(); } catch {}
+  window.scholiProbe = fetch('/api/chat/account', {
+    cache:'no-store', credentials:'same-origin', signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(35000):undefined
+  }).then(r=>r.ok?r.json():null).catch(()=>null);
+} else document.getElementById('ownerWaiting').hidden=false;
+</script>
 <a class="skip" href="#q">Skip to the question box</a>
 <header>
   <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="ScholiNexus owl logo"><use href="#owl"/></svg>
@@ -277,7 +316,7 @@ body.chatting #hero{max-height:0}
   <div class="tools"><a class="pill-btn" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer" title="Open Microsoft Teams">Teams</a><button id="fxBtn" type="button" aria-pressed="false" title="Change the background scenery">✨<span>Display</span></button><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
   <div id="clock" aria-label="Current time in the Philippines"><time id="clockTime">--:--</time><span id="clockDate"></span></div>
 </header>
-<div id="chatBar" hidden><span id="chatIdentity"></span><span id="chatPlan" data-plan="free"></span><span id="chatAllowance" role="status"></span><span id="chatMeter" aria-hidden="true"><i></i></span><a id="chatUpgrade" hidden href="mailto:delossantosjayvee555@gmail.com?subject=SCHOLI%20subscription">Subscribe</a><button id="chatUsage" hidden>Chat usage</button><button id="chatExit">Sign out</button></div>
+<div id="chatBar" hidden><span id="chatIdentity"></span><span id="chatPlan" data-plan="free"></span><a id="chatUpgrade" hidden href="https://scholinexus.com/#loginSection">Subscribe</a><button id="chatUsage" hidden>Chat usage</button><button id="chatExit">Sign out</button></div>
 <nav class="desk-access" aria-label="Library help and staff">
   <button type="button" id="patronLive" disabled>Live chat with a librarian</button>
   <button type="button" id="staffDesk" aria-haspopup="dialog">Librarian dashboard</button>
@@ -321,7 +360,7 @@ body.chatting #hero{max-height:0}
         <button type="button" class="pill-btn" id="backChat">Back to chat →</button>
       </div>
       <div class="tabpan" role="tabpanel" id="pan-lib" aria-labelledby="tab-lib"><div class="tiles-grid"><button type="button" class="tile" data-q="find"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M9 8h7"/></svg></span><b>Find a book</b><small>Search by topic or idea</small></button><button type="button" class="tile" data-q="borrow"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><b>Borrowing rules</b><small>How many, how long</small></button><button type="button" class="tile" data-q="hours"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><b>Library hours</b><small>Open days and times</small></button><button type="button" class="tile" data-q="suggest"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><b>Suggest a book</b><small>Tell the librarian</small></button><button type="button" class="tile" data-q="teachers"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.500 6-3v-4.500M22 9v6"/></svg></span><b>For teachers</b><small>Lists and reservations</small></button><button type="button" class="tile" data-q="librarian"><span class=badge><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.500 7.500L12 13l8.500-5.500"/></svg></span><b>Ask the librarian</b><small>Email and location</small></button><button type="button" class="tile" data-q="guide"><span class="badge" aria-hidden="true">📖</span><b>Library questions</b><small>Browse answers by category</small></button><button type="button" class="tile" data-q="destiny"><span class="badge" aria-hidden="true">🔎</span><b>Follett Destiny</b><small>Open the catalog and learn how to search</small></button><button type="button" class="tile" data-q="resources"><span class="badge" aria-hidden="true">🌐</span><b>Online resources</b><small>Explore digital collections and learning tools</small></button></div></div>
-      <div class="tabpan" role="tabpanel" id="pan-learn" aria-labelledby="tab-learn" hidden><div class="tiles-grid four"><a class="tile" href="/discover.html"><span class="badge" aria-hidden="true">🔎</span><b>Smart Discovery &amp; Research</b><small>AI OPAC, book picks, literature matrix, research evaluator</small></a><a class="tile" href="/study-studio.html"><span class="badge"><img src="/study-studio.svg" alt="" width="28" height="28"></span><b>SCHOLI Study Studio</b><small>Private learning, document intelligence and research workspace</small></a><a class="tile" href="/librarian-catalog.html"><span class="badge" aria-hidden="true">📚</span><b>Copy Cataloging</b><small>ISBN lookup and MARC records</small></a><a class="tile" href="/research-toolkit.html"><span class="badge" aria-hidden="true">📑</span><b>Research Toolkit</b><small>Filipiniana search, thesis chapter guides, outline builder, RRL basket and synthesis matrix</small></a><a class="tile" href="/research-hub.html?scope=philippines"><span class="badge" aria-hidden="true">🇵🇭</span><b>Filipiniana Repositories</b><small>Philippine journals, archives, university and government research; all sources available in Research Hub</small></a><a class="tile" href="/toolkit.html"><span class="badge" aria-hidden="true">🧰</span><b>Librarian Toolkit</b><small>Abstracting, indexing, DDC, Cutter, MARC 21 and more</small></a><a class="tile" href="/academic.html"><span class="badge" aria-hidden="true">🎓</span><b>Study &amp; Research</b><small>Subject help, open access, RRL and APA 7</small></a><a class="tile" href="/writing.html"><span class="badge" aria-hidden="true">✍️</span><b>Writing &amp; Academic Integrity</b><small>Similarity, paraphrasing, summarization and research gaps</small></a><a class="tile" href="/library-studio.html"><span class="badge" aria-hidden="true">🎨</span><b>Visual Learning Studio</b><small>Images, metadata and librarian skills</small></a><a class="tile" href="#" data-cmd="/deep-research "><span class="badge" aria-hidden="true">🔬</span><b>Deep Research</b><small>Multi-source brief with library and web sources. Or type /deep-research</small></a><a class="tile" href="/framework.html"><span class="badge" aria-hidden="true">🧩</span><b>Framework Canvas</b><small>Map variables and concepts, then export. Or type /framework</small></a><a class="tile" href="/arcade.html"><span class="badge" aria-hidden="true">🕹️</span><b>Learning Arcade</b><small>Educational games, leaderboards and live rooms</small></a></div></div>
+      <div class="tabpan" role="tabpanel" id="pan-learn" aria-labelledby="tab-learn" hidden><div class="tiles-grid four"><a class="tile" href="/discover.html"><span class="badge" aria-hidden="true">🔎</span><b>Smart Discovery &amp; Research</b><small>AI OPAC, book picks, literature matrix, research evaluator</small></a><a class="tile" href="/study-studio.html"><span class="badge"><img src="/study-studio.svg" alt="" width="28" height="28"></span><b>SCHOLI Study Studio</b><small>Private learning, document intelligence and research workspace</small></a><a class="tile" href="/librarian-catalog.html"><span class="badge" aria-hidden="true">📚</span><b>Copy Cataloging</b><small>ISBN lookup and MARC records</small></a><a class="tile" href="/research-toolkit.html"><span class="badge" aria-hidden="true">📑</span><b>Research Toolkit</b><small>Filipiniana search, thesis chapter guides, outline builder, RRL basket and synthesis matrix</small></a><a class="tile" href="/research-hub.html?scope=philippines"><span class="badge" aria-hidden="true">🇵🇭</span><b>Filipiniana Repositories</b><small>Philippine journals, archives, university and government research; all sources available in Research Hub</small></a><a class="tile" href="/toolkit.html"><span class="badge" aria-hidden="true">🧰</span><b>Librarian Toolkit</b><small>Abstracting, indexing, DDC, Cutter, MARC 21 and more</small></a><a class="tile" href="/academic.html"><span class="badge" aria-hidden="true">🎓</span><b>Study &amp; Research</b><small>Subject help, open access, RRL and APA 7</small></a><a class="tile" href="/writing.html"><span class="badge" aria-hidden="true">✍️</span><b>Writing &amp; Academic Integrity</b><small>Similarity, paraphrasing, summarization and research gaps</small></a><button type="button" class="tile" id="anatomyLab" aria-haspopup="dialog"><span class="badge" aria-hidden="true">🫁</span><b>3D Anatomy Lab</b><small>Rotate, zoom and explore the human body</small></button><a class="tile" href="/library-studio.html"><span class="badge" aria-hidden="true">🎨</span><b>Visual Learning Studio</b><small>Images, metadata and librarian skills</small></a><a class="tile" href="#" data-cmd="/deep-research "><span class="badge" aria-hidden="true">🔬</span><b>Deep Research</b><small>Multi-source brief with library and web sources. Or type /deep-research</small></a><a class="tile" href="/framework.html"><span class="badge" aria-hidden="true">🧩</span><b>Framework Canvas</b><small>Map variables and concepts, then export. Or type /framework</small></a><a class="tile" href="/arcade.html"><span class="badge" aria-hidden="true">🕹️</span><b>Learning Arcade</b><small>Educational games, leaderboards and live rooms</small></a></div></div>
       <div class="tabpan" role="tabpanel" id="pan-teach" aria-labelledby="tab-teach" hidden><div class="tiles-grid"><a class="tile" href="/teacher-toolkit.html"><span class="badge" aria-hidden="true">📘</span><b>Curriculum Toolkit</b><small>Curriculum maps and lesson resources</small></a><a class="tile" href="/teacher.html"><span class="badge" aria-hidden="true">🍎</span><b>Teacher's Toolkit</b><small>Lesson plans, tests, TOS, worksheets, classroom tools</small></a><a class="tile" href="/reservation.html"><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg></span><b>Reserve a library section</b><small>For teachers: check dates and send a request</small></a><a class="tile" href="/reservation-card.html"><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/></svg></span><b>Reservation QR card</b><small>Scan or share the reservation dashboard</small></a><a class="tile" href="/reading-list.html"><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg></span><b>Teachers' professional reading list</b><small>127 titles grouped by subject area</small></a></div><nav class="areas" aria-label="Reading list by subject area"><span>By subject:</span><a class="pill-btn" href="/reading-list.html?area=English%20Area">English</a><a class="pill-btn" href="/reading-list.html?area=Araling%20Panlipunan%20Area">Araling Panlipunan</a><a class="pill-btn" href="/reading-list.html?area=CLE%20Area">CLE</a><a class="pill-btn" href="/reading-list.html?area=EPP%20Area">EPP</a><a class="pill-btn" href="/reading-list.html?area=Filipino%20Area">Filipino</a><a class="pill-btn" href="/reading-list.html?area=Science%20Area">Science</a><a class="pill-btn" href="/reading-list.html?area=Mathematics%20Area">Mathematics</a><a class="pill-btn" href="/reading-list.html?area=Computer%20Science%20Area">Computer Science</a><a class="pill-btn" href="/reading-list.html?area=General%20Education%20Area">General Education</a></nav></div>
     </div>
   </aside>
@@ -430,7 +469,7 @@ body.chatting #hero{max-height:0}
 <script src="/scholi-learning.js"></script>
 <script src="/scholi-response.js"></script>
 <link rel="stylesheet" href="/scholi-learning.css">
-<link rel="stylesheet" href="/scholi-layout.css?v=16"><link rel="stylesheet" href="/scholi-effects.css"><link rel="stylesheet" href="/scholi-mobile.css"><link rel="stylesheet" href="/scholi-top.css?v=reserve1">
+<link rel="stylesheet" href="/scholi-layout.css?v=16"><link rel="stylesheet" href="/scholi-effects.css"><link rel="stylesheet" href="/scholi-mobile.css"><link rel="stylesheet" href="/scholi-top.css?v=reserve1"><link rel="stylesheet" href="/scholi-chat-focus.css?v=1">
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -878,6 +917,7 @@ async function send(text, already) {
       if (window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
       if (options.online && window.ScholiCompanion) ScholiCompanion.attach(row, text);
       if (options.online && route.mode === "normal" && !j.guideId && !j.books && !j.book) {
+        window.ScholiAnatomy?.attach(row,text);
         window.ScholiVideos?.attach?.(row, text, {intent:j.intent, audience:AUD, context:route.contextTopic});
       }
       if(!j.local) addFeedback(row, j.intent || "", text);
@@ -1236,32 +1276,10 @@ function deepLink() {
 <script>if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelectorAll("#owl animate, #owl animateTransform").forEach((a) => a.remove());</script>
 <script src="/scholi-showcase.js?v=reserve1"></script><script src="/scholi-fx.js?v=2" defer></script><script src="/scholi-top.js?v=fx2" defer></script><script src="/scholi-quote.js" defer></script><script src="/scholi-home.js"></script><script src="/scholi-mobile.js" defer></script>
 <script src="/scholi-dialog.js" defer></script><script src="/scholi-lens.js" defer></script>
+<script src="/anatomy-launch.js" defer></script>
 <script src="/scholi-videos.js" defer></script>
 <script src="/scholi-read-launcher.js" defer></script>
 <script src="/scholi-nexus-collection.js" defer></script>
-<div id="ownerWaiting" hidden><p role="status">Checking Super Admin access…</p><a href="https://scholinexus.com/?owner=1&amp;chat=1#loginSection">Open through Super Admin →</a></div>
-<dialog id="chatGate"  aria-labelledby="chatTitle">
-<div id="chatBrand"><canvas id="chatSphere" aria-hidden="true"></canvas><img src="/favicon.svg" width="108" height="108" alt=""><strong>SCHOLI NEXUS</strong><span>The Intelligent Learning Ecosystem</span></div>
-<form id="chatLogin">
-<img src="/favicon.svg" width="64" height="64" alt="">
-<strong>SCHOLINEXUS</strong>
-<h2 id="chatTitle">Sign in to SCHOLI</h2>
-<p id="chatInvite" role="note" hidden></p>
-<p>Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.</p>
-<label>Email address<input type="email" autocomplete="email" id="chatEmail" maxlength="254" required placeholder="you@example.com"></label>
-<label id="chatConsent"><input type="checkbox" id="chatAdult" required><span>I’m an adult using my own email. I accept the <a href="https://scholinexus.com/terms.html" target="_blank" rel="noopener">terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>. The owner can view and export my verified email, sign-in dates, last chat time and usage counts to manage access.</span></label>
-<label id="chatStep" hidden>One-time code<input id="chatCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" disabled required></label>
-<button id="chatSubmit">Email me a code</button>
-<button type="button" id="chatSwitch">I already have a code</button>
-<button type="button" hidden id="chatResend">Resend code</button>
-<p role="status" id="chatStatus">Checking your session…</p>
-<small>Session lasts one hour · <a href="mailto:delossantosjayvee555@gmail.com">Contact support</a><br><a href="https://scholinexus.com/#loginSection">Use school access</a></small>
-</form>
-</dialog>
-<dialog id="chatReport" aria-labelledby="reportHeading"><button id="chatClose">Close</button><h2 id="reportHeading">Chat usage</h2><p id="chatTotal" role="status"></p><div id="chatChart" aria-label="Daily chat requests for the last 14 days"></div>
-<label>Find an account<input type="search" id="chatSearch" placeholder="Search email addresses"></label>
-<button id="chatExport">Export filtered CSV</button>
-<p id="chatFeedback" role="status"></p><div id="chatRows"></div><button id="chatPrev">Previous</button> <button id="chatNext">Next</button></dialog>
 <script src="/gate-fx.js" defer></script>
 <script src="/glass-break.js" defer></script>
 <script src="/chat-access.js" defer></script>

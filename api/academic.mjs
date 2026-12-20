@@ -1,3 +1,4 @@
+import {protectNodeRoute} from '../lib/feature-routes.mjs';
 import {validateReference} from '../lib/research/academic-review.mjs';
 /**
  * ScholiNexus Academic & Research API
@@ -85,6 +86,9 @@ if(action==='rrl'){
  return {...result,query:topic,year_range:{from,to},limitations:'Only the displayed passages were screened. Missing fields may appear elsewhere in the paper. Verify each extraction and comparison before citing.'};
 }
 throw new Error('Unknown action. Supported actions: ddc, curriculum, resources, search, apa, fetch, rrl.')}
-export default async function handler(req,res){if(req.method==='OPTIONS'){res.setHeader('access-control-allow-methods','POST, OPTIONS');res.setHeader('access-control-allow-headers','content-type');return res.status(204).end()}if(req.method!=='POST')return json(res,405,{error:'method_not_allowed'});if(rateLimited(req))return json(res,429,{error:'Too many requests. Please wait one minute and try again.'});let raw='';try{if(typeof req.body==='object'&&req.body)raw=JSON.stringify(req.body);else if(typeof req.body==='string')raw=req.body;else{for await(const c of req)raw+=c.toString();}if(raw.length>MAX_BODY)return json(res,413,{error:'request_too_large'});const body=JSON.parse(raw||'{}');const data=await main(body);return json(res,200,{ok:true,...data})}catch(e){return json(res,400,{ok:false,error:clean(e.message,500)})}}
+async function handler(req,res){if(req.method==='OPTIONS'){res.setHeader('access-control-allow-methods','POST, OPTIONS');res.setHeader('access-control-allow-headers','content-type');return res.status(204).end()}if(req.method!=='POST')return json(res,405,{error:'method_not_allowed'});if(rateLimited(req))return json(res,429,{error:'Too many requests. Please wait one minute and try again.'});let raw='';try{if(typeof req.body==='object'&&req.body)raw=JSON.stringify(req.body);else if(typeof req.body==='string')raw=req.body;else{for await(const c of req)raw+=c.toString();}if(raw.length>MAX_BODY)return json(res,413,{error:'request_too_large'});const body=JSON.parse(raw||'{}');const data=await main(body);return json(res,200,{ok:true,...data})}catch(e){return json(res,400,{ok:false,error:clean(e.message,500)})}}
 // Export pure helpers for local tests; Vercel uses the default handler.
 export const __test={apaAuthors,apaReference,classify,ddcAnswer,safeUrl,DDC,apaReference};
+
+
+export default function protectedHandler(req,res){return protectNodeRoute('/api/academic',handler,req,res);}

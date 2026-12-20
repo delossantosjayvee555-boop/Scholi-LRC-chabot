@@ -1,3 +1,4 @@
+import {protectNodeRoute} from '../lib/feature-routes.mjs';
 /** Backup and restore of the shared ScholiNexus database (Upstash Redis). Librarian PIN required. */
 import { createAdminGate } from '../lib/security/admin-gate.mjs';
 export const config = { maxDuration: 60 };
@@ -41,7 +42,7 @@ async function main(body) {
   throw new Error('Unknown action.');
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
   const auth = await gate(req, process.env.ADMIN_PIN || '');
   if (!auth.ok) return send(res, auth.status, { ok: false, error: auth.error });
@@ -52,3 +53,6 @@ export default async function handler(req, res) {
     return send(res, 200, { ok: true, ...(await main(body || {})) });
   } catch (e) { return send(res, 400, { ok: false, error: String(e.message).slice(0, 300) }); }
 }
+
+
+export default function protectedHandler(req,res){return protectNodeRoute('/api/backup',handler,req,res);}

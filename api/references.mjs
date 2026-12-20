@@ -1,3 +1,4 @@
+import {protectNodeRoute} from '../lib/feature-routes.mjs';
 /**
  * ScholiNexus APA 7 references.
  * Route: POST /api/references  { question, statements: [] }
@@ -32,7 +33,7 @@ function rateLimited(req, max = Number(process.env.REFERENCES_RATE_PER_MIN) || 2
   return false;
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
   if (rateLimited(req)) return send(res, 429, { ok: false, error: 'Many references are being prepared right now. Please wait a minute and try again.' });
   let input;
@@ -57,3 +58,6 @@ export default async function handler(req, res) {
     return send(res, 502, { ok: false, error: 'References could not be prepared. Please try again.' });
   }
 }
+
+
+export default function protectedHandler(req,res){return protectNodeRoute('/api/references',handler,req,res);}
