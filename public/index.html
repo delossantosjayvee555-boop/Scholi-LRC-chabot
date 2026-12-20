@@ -1247,12 +1247,17 @@ function deepLink() {
 <strong>SCHOLINEXUS</strong>
 <h2 id="chatTitle">Sign in to SCHOLI</h2>
 <p id="chatInvite" role="note" hidden></p>
-<p>Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.</p>
+<button type="button" id="chatDismissInvite" hidden>Continue without school invitation</button>
+<p id="chatIntro">Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.</p>
 <label>Email address<input type="email" autocomplete="email" id="chatEmail" maxlength="254" required placeholder="you@example.com"></label>
 <label id="chatConsent"><input type="checkbox" id="chatAdult" required><span>I’m an adult using my own email. I accept the <a href="https://scholinexus.com/terms.html" target="_blank" rel="noopener">terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>. The owner can view and export my verified email, sign-in dates, last chat time and usage counts to manage access.</span></label>
+<label id="chatPasswordField" hidden>Password<input id="chatPassword" type="password" autocomplete="current-password" maxlength="128" disabled required></label>
+<label id="chatConfirmField" hidden>Confirm password<input id="chatConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" disabled required></label>
+<label id="chatSchoolField" hidden><input id="chatSchool" type="checkbox" disabled> Sign in to my enrolled school workspace</label>
 <label id="chatStep" hidden>One-time code<input id="chatCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" disabled required></label>
-<button id="chatSubmit">Email me a code</button>
+<button id="chatSubmit" disabled>Email me a code</button>
 <button type="button" id="chatSwitch">I already have a code</button>
+<a id="chatForgotPassword" href="https://scholinexus.com/recover.html" hidden>Forgot password?</a>
 <button type="button" hidden id="chatResend">Resend code</button>
 <p role="status" id="chatStatus">Checking your session…</p>
 <small>Session lasts one hour · <a href="mailto:delossantosjayvee555@gmail.com">Contact support</a><br><a href="https://scholinexus.com/#loginSection">Use school access</a></small>
