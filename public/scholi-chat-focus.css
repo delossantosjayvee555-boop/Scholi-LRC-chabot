@@ -1,0 +1,53 @@
+/* Compact conversation presentation only. Home, school dashboards and the
+   tool launchers stay available. Small viewports may scroll rather than clip. */
+html body.chatting:not(.tv) main#main { padding-block: 5px; gap: 10px; }
+html body.chatting:not(.tv) #stage { padding: 8px 10px; gap: 7px; }
+html body.chatting:not(.tv) #chatcard { min-height: 160px; }
+html body.chatting:not(.tv) .chathead { padding: 5px 10px; font-size: .85em; }
+html body.chatting:not(.tv) #log { padding: 10px clamp(9px,1.6vw,18px); gap: 10px; }
+html body.chatting:not(.tv) header { padding-block: 5px; gap: 9px; }
+html body.chatting:not(.tv) header .logo { width: 38px; height: 38px; }
+html body.chatting:not(.tv) #chatBar:not([hidden]) { padding: 4px clamp(10px,3%,24px); gap: 6px; }
+html body.chatting:not(.tv) nav.desk-access { padding-block: 3px; }
+html body.chatting:not(.tv) #dock { padding: 3px 0; }
+html body.chatting:not(.tv) #dock #quick {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 7px; padding: 0 0 5px;
+  scrollbar-width: thin;
+}
+html body.chatting:not(.tv) #dock #quick > * { flex: 0 0 auto; }
+html body.chatting:not(.tv) #dock #quick .chip { padding: 4px 12px; font-size: 13px; }
+html body.chatting:not(.tv) #dock #f { gap: 6px; }
+html body.chatting:not(.tv) #dock #q { min-width: 0; font-size: 16px; }
+html body.chatting:not(.tv) #dock .under { margin-top: 3px; }
+html body.chatting:not(.tv) #dock .scholi-study-settings {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; align-items: center;
+  white-space: nowrap; gap: 5px 10px; padding: 3px 0;
+  scrollbar-width: thin; font-size: 12px;
+}
+html body.chatting:not(.tv) #dock .scholi-study-settings > * { flex: 0 0 auto; }
+html body.chatting:not(.tv) #dock .scholi-study-settings label { flex-direction: row; align-items: center; font-size: 12px; gap: 4px; }
+html body.chatting:not(.tv) #dock .scholi-study-settings select { width: auto; min-height: 32px; font-size: 13px; }
+html body.chatting:not(.tv) #dock .hint { margin-top: 3px; font-size: 11px; line-height: 1.35; }
+@media(min-width:1100px) {
+ html body.chatting:not(.tv) main#main { grid-template-columns:clamp(205px,15vw,270px) minmax(0,1020px) clamp(215px,19vw,310px); }
+}
+@media(max-width:899px) {
+ html body.chatting:not(.tv) { min-height:100dvh; height:auto; overflow-y:auto; }
+ html body.chatting:not(.tv) main#main { flex:1 0 auto; height:auto; min-height:max(390px,calc(100dvh - 150px)); }
+ html body.chatting:not(.tv) #stage { min-height: 370px; flex:1; }
+ html body.chatting:not(.tv) #dock .scholi-study-settings a { display:inline-flex; }
+ html body.chatting:not(.tv) #chatAllowance { white-space:normal; }
+}
+@media(pointer:coarse) {
+ html body.chatting:not(.tv) #dock #quick .chip,
+ html body.chatting:not(.tv) #dock .scholi-study-settings :is(button,select,a),
+ html body.chatting:not(.tv) #dock :is(#lensBtn,#catBtn,#send),
+ html body.chatting:not(.tv) #chatBar button { min-height:44px; }
+ html body.chatting:not(.tv) #dock #q { font-size:16px; }
+}
+@media(max-height:560px) and (orientation:landscape) {
+ html body.chatting:not(.tv) { height:auto; overflow-y:auto; }
+ html body.chatting:not(.tv) main#main { height:auto; min-height:440px; grid-template-rows:auto; }
+ html body.chatting:not(.tv) #stage { min-height:390px; }
+ html body.chatting:not(.tv) #dock .hint { display:flex; }
+}

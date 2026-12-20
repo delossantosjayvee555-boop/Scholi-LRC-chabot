@@ -128,3 +128,30 @@
 @media(prefers-reduced-motion:reduce){
  #chatOrbStage::before,#chatOrbStage::after{animation:none}
 }
+
+/* Faster, responsive sign-in; keep the premium glass card and existing owl orb. */
+#chatGate[open]{animation:gxIn .26s cubic-bezier(.2,.8,.2,1) both}
+#chatGate[open].out{animation:gxGateOut .18s ease-in both}
+@keyframes gxGateOut{to{opacity:0;transform:translateY(-8px) scale(.99)}}
+#chatLogin.busy #chatSubmit{position:relative;color:transparent}
+#chatLogin.busy #chatSubmit::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border:3px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:gxSpinner .7s linear infinite}
+@keyframes gxSpinner{to{transform:rotate(360deg)}}
+#chatLogin #chatRetry{justify-self:stretch}
+#chatBar #chatExit:disabled{cursor:wait;opacity:.75}
+@media(max-width:860px){
+ #chatGate,#chatReport{max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain}
+ #chatGate[open]{width:min(520px,calc(100vw - 20px))}
+ #chatBrand{min-height:0;padding:8px 14px;gap:3px}
+ #chatOrbStage{width:clamp(100px,min(36vw,20dvh),162px)}
+ #chatLogin{padding:clamp(16px,4vw,28px);padding-bottom:max(clamp(16px,4vw,28px),env(safe-area-inset-bottom));gap:11px}
+ #chatLogin button{min-height:44px}
+ #chatLogin input:not([type=checkbox]){font-size:16px;padding:11px 13px}
+}
+@media(max-width:860px) and (max-height:560px){
+ #chatOrbStage{width:94px}
+ #chatLogin{gap:9px;padding-block:14px}
+ #chatBrand span{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #chatGate[open],#chatGate[open].out,#chatLogin.busy #chatSubmit::after{animation:none}
+}
