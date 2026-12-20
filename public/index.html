@@ -9,7 +9,7 @@ if(window.scholiOwnerView&&location.hash.startsWith('#pass=')){
 }
 </script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0b2a5b">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -270,6 +270,45 @@ body.chatting #hero{max-height:0}
 </head>
 <body>
 <script>document.documentElement.classList.add('chat-locked')</script>
+<div id="ownerWaiting" hidden><p role="status">Checking Super Admin access…</p><a href="https://scholinexus.com/?owner=1&amp;chat=1#loginSection">Open through Super Admin →</a></div>
+<dialog id="chatGate"  aria-labelledby="chatTitle">
+<div id="chatBrand"><div id="chatOrbStage"><canvas id="chatSphere" aria-hidden="true"></canvas><img src="/favicon.svg" width="108" height="108" alt=""></div><strong>SCHOLI NEXUS</strong><span>The Intelligent Learning Ecosystem</span></div>
+<form id="chatLogin">
+<img src="/favicon.svg" width="64" height="64" alt="">
+<strong>SCHOLINEXUS</strong>
+<h2 id="chatTitle">Sign in to SCHOLI</h2>
+<p id="chatInvite" role="note" hidden></p>
+<button type="button" id="chatDismissInvite" hidden>Continue without school invitation</button>
+<p id="chatIntro">Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.</p>
+<label>Email address<input type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" id="chatEmail" maxlength="254" required placeholder="you@example.com"></label>
+<label id="chatConsent"><input type="checkbox" id="chatAdult" required><span>I’m an adult using my own email. I accept the <a href="https://scholinexus.com/terms.html" target="_blank" rel="noopener">terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>. The owner can view and export my verified email, sign-in dates, last chat time and usage counts to manage access.</span></label>
+<label id="chatPasswordField" hidden>Password<input id="chatPassword" type="password" autocomplete="current-password" maxlength="128" disabled required></label>
+<label id="chatConfirmField" hidden>Confirm password<input id="chatConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" disabled required></label>
+<label id="chatSchoolField" hidden><input id="chatSchool" type="checkbox" disabled> Sign in to my enrolled school workspace</label>
+<label id="chatStep" hidden>One-time code<input id="chatCode" inputmode="numeric" enterkeyhint="go" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" disabled required></label>
+<button id="chatSubmit" disabled>Email me a code</button>
+<button type="button" id="chatSwitch" disabled>I already have a code</button>
+<a id="chatForgotPassword" href="https://scholinexus.com/recover.html" hidden>Forgot password?</a>
+<button type="button" hidden id="chatResend">Resend code</button>
+<p role="status" id="chatStatus">Checking your session…</p>
+<button type="button" id="chatRetry" hidden>Retry session check</button>
+<small>Session lasts one hour · <a href="mailto:delossantosjayvee555@gmail.com">Contact support</a><br><a href="https://scholinexus.com/#loginSection">Use school access</a></small>
+</form>
+</dialog>
+<dialog id="chatReport" aria-labelledby="reportHeading"><button id="chatClose">Close</button><h2 id="reportHeading">Chat usage</h2><p id="chatTotal" role="status"></p><div id="chatChart" aria-label="Daily chat requests for the last 14 days"></div>
+<label>Find an account<input type="search" id="chatSearch" placeholder="Search email addresses"></label>
+<button id="chatExport">Export filtered CSV</button>
+<p id="chatFeedback" role="status"></p><div id="chatRows"></div><button id="chatPrev">Previous</button> <button id="chatNext">Next</button></dialog>
+<script>
+/* Start the read-only account check before the heavier chatbot scripts.
+   The owner launch deliberately keeps its separate authenticated pathway. */
+if (!window.scholiOwnerView) {
+  try { document.getElementById('chatGate').showModal(); } catch {}
+  window.scholiProbe = fetch('/api/chat/account', {
+    cache:'no-store', credentials:'same-origin', signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(35000):undefined
+  }).then(r=>r.ok?r.json():null).catch(()=>null);
+} else document.getElementById('ownerWaiting').hidden=false;
+</script>
 <a class="skip" href="#q">Skip to the question box</a>
 <header>
   <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="ScholiNexus owl logo"><use href="#owl"/></svg>
@@ -430,7 +469,7 @@ body.chatting #hero{max-height:0}
 <script src="/scholi-learning.js"></script>
 <script src="/scholi-response.js"></script>
 <link rel="stylesheet" href="/scholi-learning.css">
-<link rel="stylesheet" href="/scholi-layout.css?v=16"><link rel="stylesheet" href="/scholi-effects.css"><link rel="stylesheet" href="/scholi-mobile.css"><link rel="stylesheet" href="/scholi-top.css?v=reserve1">
+<link rel="stylesheet" href="/scholi-layout.css?v=16"><link rel="stylesheet" href="/scholi-effects.css"><link rel="stylesheet" href="/scholi-mobile.css"><link rel="stylesheet" href="/scholi-top.css?v=reserve1"><link rel="stylesheet" href="/scholi-chat-focus.css?v=1">
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -1239,34 +1278,6 @@ function deepLink() {
 <script src="/scholi-videos.js" defer></script>
 <script src="/scholi-read-launcher.js" defer></script>
 <script src="/scholi-nexus-collection.js" defer></script>
-<div id="ownerWaiting" hidden><p role="status">Checking Super Admin access…</p><a href="https://scholinexus.com/?owner=1&amp;chat=1#loginSection">Open through Super Admin →</a></div>
-<dialog id="chatGate"  aria-labelledby="chatTitle">
-<div id="chatBrand"><div id="chatOrbStage"><canvas id="chatSphere" aria-hidden="true"></canvas><img src="/favicon.svg" width="108" height="108" alt=""></div><strong>SCHOLI NEXUS</strong><span>The Intelligent Learning Ecosystem</span></div>
-<form id="chatLogin">
-<img src="/favicon.svg" width="64" height="64" alt="">
-<strong>SCHOLINEXUS</strong>
-<h2 id="chatTitle">Sign in to SCHOLI</h2>
-<p id="chatInvite" role="note" hidden></p>
-<button type="button" id="chatDismissInvite" hidden>Continue without school invitation</button>
-<p id="chatIntro">Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.</p>
-<label>Email address<input type="email" autocomplete="email" id="chatEmail" maxlength="254" required placeholder="you@example.com"></label>
-<label id="chatConsent"><input type="checkbox" id="chatAdult" required><span>I’m an adult using my own email. I accept the <a href="https://scholinexus.com/terms.html" target="_blank" rel="noopener">terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>. The owner can view and export my verified email, sign-in dates, last chat time and usage counts to manage access.</span></label>
-<label id="chatPasswordField" hidden>Password<input id="chatPassword" type="password" autocomplete="current-password" maxlength="128" disabled required></label>
-<label id="chatConfirmField" hidden>Confirm password<input id="chatConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" disabled required></label>
-<label id="chatSchoolField" hidden><input id="chatSchool" type="checkbox" disabled> Sign in to my enrolled school workspace</label>
-<label id="chatStep" hidden>One-time code<input id="chatCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" disabled required></label>
-<button id="chatSubmit" disabled>Email me a code</button>
-<button type="button" id="chatSwitch">I already have a code</button>
-<a id="chatForgotPassword" href="https://scholinexus.com/recover.html" hidden>Forgot password?</a>
-<button type="button" hidden id="chatResend">Resend code</button>
-<p role="status" id="chatStatus">Checking your session…</p>
-<small>Session lasts one hour · <a href="mailto:delossantosjayvee555@gmail.com">Contact support</a><br><a href="https://scholinexus.com/#loginSection">Use school access</a></small>
-</form>
-</dialog>
-<dialog id="chatReport" aria-labelledby="reportHeading"><button id="chatClose">Close</button><h2 id="reportHeading">Chat usage</h2><p id="chatTotal" role="status"></p><div id="chatChart" aria-label="Daily chat requests for the last 14 days"></div>
-<label>Find an account<input type="search" id="chatSearch" placeholder="Search email addresses"></label>
-<button id="chatExport">Export filtered CSV</button>
-<p id="chatFeedback" role="status"></p><div id="chatRows"></div><button id="chatPrev">Previous</button> <button id="chatNext">Next</button></dialog>
 <script src="/gate-fx.js" defer></script>
 <script src="/glass-break.js" defer></script>
 <script src="/chat-access.js" defer></script>

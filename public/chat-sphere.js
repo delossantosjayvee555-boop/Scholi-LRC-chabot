@@ -12,7 +12,8 @@
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const compact = matchMedia('(max-width:860px)').matches;
-  const N = compact ? 105 : 178;
+  const lite = document.documentElement?.classList.contains('lite') ?? false;
+  const N = lite ? 66 : compact ? 86 : 178;
   const TAU = Math.PI * 2, GA = Math.PI * (3 - Math.sqrt(5));
   const points = [], edges = [], seen = new Set();
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

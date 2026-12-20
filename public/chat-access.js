@@ -1,7 +1,7 @@
 (()=>{
  const el=id=>document.getElementById(id);
- const gate=el('chatGate'),form=el('chatLogin'),status=el('chatStatus'),email=el('chatEmail'),code=el('chatCode'),report=el('chatReport');
- let expiry,active='',offset=0,busy=false,fresh=false,passwordMode=false,schoolAccess=false,formMode='legacy',codeStep=false,configured=false;
+ const gate=el('chatGate'),form=el('chatLogin'),submitBtn=el('chatSubmit'),status=el('chatStatus'),email=el('chatEmail'),code=el('chatCode'),report=el('chatReport');
+ let expiry,checking,active='',offset=0,busy=false,fresh=false,passwordMode=false,schoolAccess=false,formMode='legacy',codeStep=false,configured=false;
  const password=el('chatPassword'),confirmPassword=el('chatConfirmPassword'),consent=el('chatAdult'),schoolChoice=el('chatSchool');
  // School or individual access links look like /?invite=TOKEN. Keep the token for this tab only and remove it from the address bar.
  try{const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1)),t=q.get('invite')||h.get('invite');
@@ -10,7 +10,7 @@
  if(invite()){const n=el('chatInvite');if(n){n.textContent='You are joining with a school access link. Register or sign in to activate it.';n.hidden=false;el('chatDismissInvite').hidden=false}}
  el('chatDismissInvite').onclick=()=>{try{sessionStorage.removeItem('scholi-invite')}catch{}schoolChoice.checked=false;el('chatInvite').hidden=true;el('chatDismissInvite').hidden=true;if(configured)renderMode(formMode,codeStep);};
  async function api(body){
-  const r=await fetch('/api/chat/account',{cache:'no-store',signal:AbortSignal.timeout(35000),headers:{...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+  const r=await fetch('/api/chat/account',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(35000):undefined,headers:{...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
   const j=await r.json();
   if(j.signin&&active)location.reload();
   if(!r.ok)throw Error(j.error||'Please try again.');
@@ -26,7 +26,7 @@
    expiry=setTimeout(()=>location.reload(),j.ttl*1000);
    return;
   }
-  if(!j.email){if(active)location.reload();else if(!configured){configured=true;passwordMode=j.passwordAuth===true;schoolAccess=j.schoolAccess===true;renderMode(passwordMode?'login':'legacy',false,{focus:false});}return}
+  if(!j.email){if(active)location.reload();else if(!configured){configured=true;passwordMode=j.passwordAuth===true;schoolAccess=j.schoolAccess===true;el('chatRetry').hidden=true;el('chatSwitch').disabled=false;renderMode(passwordMode?'login':'legacy',false,{focus:false});}return}
   if(active&&active!==j.email){location.reload();return}
   el('chatAllowance').textContent=j.limit==null?(j.used??0)+' requests today':Math.max(0,j.limit-j.used)+' of '+j.limit+' left today · Resets at midnight in Manila';
   const plan=el('chatPlan'),meter=el('chatMeter'),upgrade=el('chatUpgrade');
@@ -40,12 +40,17 @@
   if(active)return;
   active=j.email;
   const hit=el('chatSubmit').getBoundingClientRect();
-  gate.close();form.reset();
-  document.documentElement.classList.remove('chat-locked');
-  // Glass-break reveal: always after a fresh sign-in, once per tab when an existing session is resumed.
-  try{if(fresh||!sessionStorage.getItem('scholi-glass')){sessionStorage.setItem('scholi-glass','1');window.scholiGlassBreak?.({x:hit.left+hit.width/2,y:hit.top+hit.height/2})}}catch{window.scholiGlassBreak?.()}
-  el('chatBar').hidden=false;el('chatIdentity').textContent=active;
-  el('chatUsage').hidden=!j.owner;
+  const reveal=()=>{
+   if(gate.open)gate.close();
+   gate.classList.remove('out');form.reset();
+   document.documentElement.classList.remove('chat-locked');
+   // Retain the established glass-break effect after a successful server-verified sign-in.
+   try{if(fresh||!sessionStorage.getItem('scholi-glass')){sessionStorage.setItem('scholi-glass','1');window.scholiGlassBreak?.({x:hit.left+hit.width/2,y:hit.top+hit.height/2})}}catch{window.scholiGlassBreak?.()}
+   el('chatBar').hidden=false;el('chatIdentity').textContent=active;
+   el('chatUsage').hidden=!j.owner;
+  };
+  if(!gate.open||matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();
+  else{gate.classList.add('out');setTimeout(reveal,180)}
  }
  function field(id,input,visible){el(id).hidden=!visible;input.disabled=!visible}
  function renderMode(mode,nextCode=false,{focus=true}={}){
@@ -70,23 +75,32 @@
   status.textContent='';
   if(focus)(nextCode?code:email).focus();
  }
+ function setBusy(value){
+  busy=value;
+  form.classList.toggle('busy',value);form.setAttribute('aria-busy',String(value));
+  for(const id of ['chatSwitch','chatResend','chatDismissInvite','chatRetry'])el(id).disabled=value;
+  submitBtn.disabled=value||!configured||!!active;
+ }
+ const completeSnapshot=j=>typeof j?.email==='string'&&Number.isFinite(j.ttl)&&
+  Object.hasOwn(j,'limit')&&Number.isFinite(j.used)&&Array.isArray(j.features)&&typeof j.phase9==='boolean';
  async function submit(resend=false){
-  if(busy)return;
+  if(busy||!configured||active)return;
   const login=formMode==='login',registration=formMode==='register',verify=codeStep&&!resend;
   if(verify&&registration&&password.value!==confirmPassword.value){confirmPassword.setCustomValidity('Passwords do not match.');confirmPassword.reportValidity();return}
-  busy=true;form.inert=true;status.textContent=login?'Signing in…':verify?'Verifying…':'Sending code…';
+  setBusy(true);status.textContent=login?'Signing in…':verify?'Verifying…':'Sending code…';
   try{
    const action=login?'loginPassword':registration?(verify?'registerVerify':'registerSend'):(verify?'verify':'send');
-   await api({action,email:email.value,accepted:consent.checked,...(verify?{code:code.value}:{}),...(login||verify&&registration?{password:password.value}:{}),...((login||verify)&&invite()?{invite:invite()}:{}),...(login&&schoolChoice.checked&&schoolAccess&&!invite()?{school:true}:{})});
-   if(login||verify){try{sessionStorage.removeItem('scholi-invite')}catch{}fresh=true;open(await api())}
+   const result=await api({action,email:email.value,accepted:consent.checked,...(verify?{code:code.value}:{}),...(login||verify&&registration?{password:password.value}:{}),...((login||verify)&&invite()?{invite:invite()}:{}),...(login&&schoolChoice.checked&&schoolAccess&&!invite()?{school:true}:{})});
+   if(login||verify){try{sessionStorage.removeItem('scholi-invite')}catch{}fresh=true;open(completeSnapshot(result)?result:await api())}
    else{renderMode(formMode,true);status.textContent='Check your inbox or spam folder for the code.'}
   }catch(e){status.textContent=e.message}
-  finally{busy=false;form.inert=false;if(codeStep&&gate.open)code.focus()}
+  finally{setBusy(false)}
  }
  confirmPassword.oninput=()=>confirmPassword.setCustomValidity('');
  password.oninput=()=>confirmPassword.setCustomValidity('');
  form.onsubmit=e=>{e.preventDefault();submit()};
  el('chatSwitch').onclick=()=>{
+  if(!configured||busy||active)return;
   if(!passwordMode){if(codeStep||form.reportValidity())renderMode('legacy',!codeStep);return}
   if(formMode==='login')renderMode('register');
   else if(codeStep)renderMode('register');
@@ -94,8 +108,10 @@
  };
  el('chatResend').onclick=()=>{if(consent.reportValidity()&&email.reportValidity())submit(true)};
  el('chatExit').onclick=async()=>{
-  try{await api({action:'logout'});localStorage.setItem('scholi-signout',String(Date.now()));location.replace('/')}
-  catch{if(await api().then(j=>!j.email).catch(()=>false))location.replace('/');else alert('Sign-out could not be confirmed. Please try again.')}
+  const exit=el('chatExit');if(exit.disabled)return;
+  exit.disabled=true;exit.textContent='Signing out…';exit.setAttribute('aria-busy','true');
+  try{await api({action:'logout'});try{localStorage.setItem('scholi-signout',String(Date.now()))}catch{}location.replace('/')}
+  catch{if(await api().then(j=>!j.email).catch(()=>false))location.replace('/');else{exit.disabled=false;exit.textContent='Sign out';exit.removeAttribute('aria-busy');alert('Sign-out could not be confirmed. Please try again.')}}
  };
  // Keep tools visible; guide restricted users to the existing subscription portal.
  const pages={'/study-studio.html':'study_studio','/documents.html':'study_studio','/research-toolkit.html':'research_toolkit','/research-hub.html':'research_toolkit','/academic.html':'search','/framework.html':'framework','/writing.html':'academic_writing','/teacher-toolkit.html':'teacher_toolkit','/teacher.html':'teacher_toolkit','/video-library.html':'video_library','/library-studio.html':'librarian_toolkit','/librarian-catalog.html':'librarian_dashboard','/catalog.html':'library_catalog','/arcade.html':'arcade','/scholi-read.html':'read_studio','/reservation.html':'reservation','/reading-list.html':'reading_list','/film.html':'showcase_films'};
@@ -179,8 +195,18 @@
  el('chatNext').onclick=()=>draw(offset+50);
  gate.oncancel=e=>e.preventDefault();
  if(window.scholiOwnerView)el('ownerWaiting').hidden=false;
- else gate.showModal();
- const check=()=>api().then(open).catch(()=>{if(window.scholiOwnerView){if(active)location.reload();else el('ownerWaiting').querySelector('p').textContent='Unable to check owner access.';return}status.textContent='Could not check your session. Please retry.'});
+ else if(!gate.open)gate.showModal();
+ const check=()=>{
+  if(checking)return checking;
+  const probe=window.scholiProbe;window.scholiProbe=null;
+  checking=(probe?probe.then(j=>j&&!j.error?j:api()):api()).then(open).catch(()=>{
+   if(window.scholiOwnerView){if(active)location.reload();else el('ownerWaiting').querySelector('p').textContent='Unable to check owner access.';return}
+   status.textContent='Could not check your session. Please retry.';
+   if(!configured)el('chatRetry').hidden=false;
+  }).finally(()=>{checking=null;});
+  return checking;
+ };
+ el('chatRetry').onclick=()=>{el('chatRetry').hidden=true;status.textContent='Checking your session…';check()};
  window.addEventListener('chat-request',check);
  if(window.scholiOwnerView&&window.scholiOwnerPass){
   const pass=window.scholiOwnerPass;delete window.scholiOwnerPass;
