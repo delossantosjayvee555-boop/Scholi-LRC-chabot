@@ -36,7 +36,6 @@ html body.chatting:not(.tv) #dock .hint { margin-top: 3px; font-size: 11px; line
  html body.chatting:not(.tv) main#main { flex:1 0 auto; height:auto; min-height:max(390px,calc(100dvh - 150px)); }
  html body.chatting:not(.tv) #stage { min-height: 370px; flex:1; }
  html body.chatting:not(.tv) #dock .scholi-study-settings a { display:inline-flex; }
- html body.chatting:not(.tv) #chatAllowance { white-space:normal; }
 }
 @media(pointer:coarse) {
  html body.chatting:not(.tv) #dock #quick .chip,

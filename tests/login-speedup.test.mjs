@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {account} from '../lib/chat-access.mjs';
+import {account,guardChat} from '../lib/chat-access.mjs';
 
 const email='reader@example.org', password='correct-password-123';
 const read=n=>readFileSync(new URL('../public/'+n,import.meta.url),'utf8');
 const req=(body,cookie='')=>new Request('https://example.test/api/chat/account',{method:body?'POST':'GET',headers:{'content-type':'application/json',cookie},...(body?{body:JSON.stringify(body)}:{})});
-function storage(t,{integrated=false,suspend=false}={}){
+function storage(t,{integrated=false,suspend=false,quotaReached=false}={}){
  const old=process.env;
  process.env={...old,SCHOLI_PHASE9_PLATFORM:integrated?'on':'off',SCHOLI_CHAT_PASSWORD_AUTH:'on',UPSTASH_REDIS_REST_URL:'https://redis.invalid',UPSTASH_REDIS_REST_TOKEN:'fixture',SCHOLI_PLATFORM_ORIGIN:'https://platform.test'};
  t.after(()=>process.env=old);
@@ -32,6 +32,7 @@ function storage(t,{integrated=false,suspend=false}={}){
      if(c==='SET')data.set(k,a[0]);
      if(c==='GET')result=data.get(k)??null;
      if(c==='TTL')result=3600;
+     if(c==='EVAL')result=quotaReached?-1:1;
      if(c==='DEL')data.delete(k);
      return {result};
    }));
@@ -63,11 +64,15 @@ test('a suspension applied during verification is honored before issuing any ses
 });
 test('early gate preserves all existing registration, invitation, owner and plan controls',()=>{
  const h=read('index.html'), css=read('scholi-chat-focus.css');
- for(const id of ['chatGate','chatOrbStage','chatPassword','chatConfirmPassword','chatSchool','chatInvite','chatMeter','chatPlan','chatUpgrade','chatReport','staffDesk','chatRetry']){
+ for(const id of ['chatGate','chatOrbStage','chatPassword','chatConfirmPassword','chatSchool','chatInvite','chatPlan','chatUpgrade','chatReport','staffDesk','chatRetry']){
    assert.equal(h.split('id="'+id+'"').length,2,id);
  }
  assert.ok(h.indexOf('window.scholiProbe = fetch')<h.indexOf('<header>'));
  assert.match(h,/interactive-widget=resizes-content/);
+ assert.doesNotMatch(h,/id="chatAllowance"|id="chatMeter"/);
+ assert.doesNotMatch(read('chat-access.js'),/chatAllowance|chatMeter/);
+ assert.match(h,/id="chatUsage" hidden/);
+ assert.match(h,/id="chatExit"/);
  assert.match(h,/scholi-chat-focus\.css/);
  assert.match(h,/src="\/glass-break\.js"/);
  assert.doesNotMatch(css,/(?:#staffDesk|#scholi-read-launch|\.sv-open|header|nav\.desk-access)[^}]*display\s*:\s*none/);
@@ -112,10 +117,20 @@ test('browser consumes the early probe and uses complete sign-in response withou
  f.timers.find(x=>x.ms===180).cb();
  assert.equal(f.el('chatGate').open,false);assert.equal(f.el('chatBar').hidden,false);
  assert.equal(f.rootClasses.has('chat-locked'),false);assert.equal(f.broken(),1);
- assert.match(f.el('chatAllowance').textContent,/28 of 30/);
+ assert.equal(f.el('chatPlan').textContent,'Free');
+ assert.equal(f.el('chatUsage').hidden,true);
+ assert.equal(f.window.scholiAccess.plan,'free');
 });
 test('older API responses still fall back safely to the authenticated session check',async()=>{
  const f=frontend({legacyResponse:true});await flush();f.el('chatEmail').value=email;f.el('chatPassword').value=password;
  f.el('chatLogin').onsubmit({preventDefault(){}});await flush();await flush();
  assert.deepEqual(f.calls,['POST','GET']);assert.ok(f.timers.some(x=>x.ms===180));
+});
+
+test('daily limits still silently enforce normal requests and return a clear prompt only when reached',async t=>{
+ storage(t,{quotaReached:true});
+ const res=await account(req({action:'loginPassword',email,password}));assert.equal(res.status,200);
+ const cookie=res.headers.get('set-cookie').split(';')[0];
+ const denied=await guardChat(req(null,cookie));assert.equal(denied.status,429);
+ const j=await denied.json();assert.equal(j.quota,true);assert.match(j.message,/Daily question limit reached/);assert.match(j.message,/midnight in Manila/);
 });
