@@ -30,6 +30,28 @@ details{grid-column:1/-1;font-size:.88rem}summary{cursor:pointer;color:var(--blu
 </style>
 <link rel="stylesheet" href="/scholi-theme.css"><link rel="stylesheet" href="/scholi-nexus.css">
 <link rel="stylesheet" href="/scholi-pro.css">
+<style>
+/* Keep shared floating controls clear of catalog fields and records. */
+body{display:flex;flex-direction:column}
+body>header{order:-2}
+body>.nx-dock{position:static;order:-1;align-self:center;flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:100%;max-height:none;margin-top:10px}
+body>.sm-toggle{position:static;align-self:center;margin-bottom:16px}
+main{width:100%;margin:0 auto}
+.keys:not(.dewey){display:grid;grid-template-columns:repeat(14,minmax(0,1fr))}
+.keys:not(.dewey) button{min-width:0;padding-inline:2px}
+.keys button[data-k="None"]{grid-column:1/-1}
+article{grid-template-columns:minmax(0,2.4fr) minmax(0,1.4fr) minmax(0,1.3fr) 10rem}
+details{min-width:0}
+@media(max-width:800px){
+  .keys:not(.dewey){grid-template-columns:repeat(7,minmax(0,1fr))}
+  article{grid-template-columns:repeat(2,minmax(0,1fr))}
+  article>div:first-child,article>div:nth-child(4){grid-column:1/-1}
+  form{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #q{grid-column:1/-1}
+  #coll{min-width:0;width:100%}
+  .pager button{padding-inline:10px}
+}
+</style>
 <script src="/scholi-nexus.js"></script><script src="/scholi-motion.js" defer></script>
 <script defer src="/scholi-embed.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
