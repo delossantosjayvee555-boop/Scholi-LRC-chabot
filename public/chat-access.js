@@ -28,10 +28,8 @@
   }
   if(!j.email){if(active)location.reload();else if(!configured){configured=true;passwordMode=j.passwordAuth===true;schoolAccess=j.schoolAccess===true;el('chatRetry').hidden=true;el('chatSwitch').disabled=false;renderMode(passwordMode?'login':'legacy',false,{focus:false});}return}
   if(active&&active!==j.email){location.reload();return}
-  el('chatAllowance').textContent=j.limit==null?(j.used??0)+' requests today':Math.max(0,j.limit-j.used)+' of '+j.limit+' left today · Resets at midnight in Manila';
-  const plan=el('chatPlan'),meter=el('chatMeter'),upgrade=el('chatUpgrade');
+  const plan=el('chatPlan'),upgrade=el('chatUpgrade');
   if(plan){plan.textContent=j.planLabel||'Free';plan.dataset.plan=j.plan||'free'}
-  if(meter&&j.limit!=null){const left=Math.max(0,j.limit-j.used),pct=j.limit?Math.round(100*left/j.limit):0;meter.firstElementChild.style.width=pct+'%';meter.toggleAttribute('data-low',pct<=20);meter.hidden=false}else if(meter)meter.hidden=true;
   if(upgrade)upgrade.hidden=!(j.plan==='free'&&!j.owner);
   window.scholiAccess={plan:j.plan||'free',features:j.features||[],enforced:j.phase9===true,can:f=>j.phase9!==true||(j.features||[]).includes(f)};
   window.dispatchEvent(new CustomEvent('scholi-access',{detail:window.scholiAccess}));

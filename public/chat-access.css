@@ -86,15 +86,11 @@
 #chatIdentity{margin-right:auto;font-weight:600;color:#fff}
 #chatPlan{font:700 10.5px var(--gx-head);letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border-radius:999px;color:#1b1400;background:linear-gradient(135deg,#f6d27a,#e1a93a)}
 #chatPlan[data-plan=free]{color:#dbe7ff;background:rgba(255,255,255,.1);border:1px solid rgba(160,190,255,.3)}
-#chatMeter{width:86px;height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
-#chatMeter i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--gx-teal),var(--gx-blue));transition:width .6s cubic-bezier(.2,.8,.2,1)}
-#chatMeter[data-low] i{background:linear-gradient(90deg,#f2c35b,#ef6a4d)}
 #chatBar button{font:600 13px var(--gx-body);padding:8px 14px;border-radius:10px;border:1px solid rgba(160,190,255,.35);color:#e6efff;background:rgba(255,255,255,.07);transition:background .2s}
 #chatBar button:hover{background:rgba(255,255,255,.15)}
 #chatBar #chatExit{background:linear-gradient(135deg,#c13f55,#8f2440);border-color:transparent;color:#fff}
 #chatUpgrade:not([hidden]){display:inline-flex;font:600 13px var(--gx-body);padding:8px 14px;border-radius:10px;color:#1b1400;text-decoration:none;background:linear-gradient(135deg,#f6d27a,#e1a93a)}
-@media(prefers-reduced-motion:reduce){#chatGate{animation:none}#chatMeter i{transition:none}}
-@media(max-width:560px){#chatMeter{display:none}}
+@media(prefers-reduced-motion:reduce){#chatGate{animation:none}}
 /* Admin usage report keeps a light, readable surface */
 #chatReport{font-family:var(--gx-body)}
 #chatReport h2{font-family:var(--gx-head)}
