@@ -1,3 +1,4 @@
+import {protectNodeRoute} from '../lib/feature-routes.mjs';
 import {indexedMetadata,refreshCollection} from '../lib/research/collection.mjs';
 import {names,published,field,crossrefWarning} from '../lib/research/bibliography.mjs';
 import {suspect,together,freshness,indexRecords} from '../lib/research/discovery.mjs';
@@ -191,7 +192,7 @@ async function abstractIndex(title, text) {
   return parseJsonLoose(out.slice(out.indexOf('{'),out.lastIndexOf('}')+1));
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if(req.method==='GET'&&req.query?.refresh==='1'){
     const secret=process.env.CRON_SECRET;
     if(!secret||!safeEqual(req.headers?.authorization,'Bearer '+secret))return send(res,403,{ok:false});
@@ -244,3 +245,6 @@ export default async function handler(req, res) {
 }
 
 export const __test = { normalizeCrossref, normalizeOpenAlex, dedupe, toRow, stripJats, parseJsonLoose, normDoi, persist };
+
+
+export default function protectedHandler(req,res){return protectNodeRoute('/api/metadata',handler,req,res);}

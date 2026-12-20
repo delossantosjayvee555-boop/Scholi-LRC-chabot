@@ -3,8 +3,8 @@
  const gate=el('chatGate'),form=el('chatLogin'),status=el('chatStatus'),email=el('chatEmail'),code=el('chatCode'),report=el('chatReport');
  let expiry,active='',offset=0,busy=false,fresh=false;
  // School or individual access links look like /?invite=TOKEN. Keep the token for this tab only and remove it from the address bar.
- try{const q=new URLSearchParams(location.search),t=q.get('invite');
-  if(t){sessionStorage.setItem('scholi-invite',t.slice(0,400));q.delete('invite');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch{}
+ try{const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1)),t=q.get('invite')||h.get('invite');
+  if(t){sessionStorage.setItem('scholi-invite',t.slice(0,600));q.delete('invite');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+(h.has('invite')?'':location.hash))}}catch{}
  const invite=()=>{try{return sessionStorage.getItem('scholi-invite')||''}catch{return ''}};
  if(invite()){const n=el('chatInvite');if(n){n.textContent='You are joining with an access link. Sign in with your email to activate it.';n.hidden=false}}
  async function api(body){
@@ -31,7 +31,7 @@
   if(plan){plan.textContent=j.planLabel||'Free';plan.dataset.plan=j.plan||'free'}
   if(meter&&j.limit!=null){const left=Math.max(0,j.limit-j.used),pct=j.limit?Math.round(100*left/j.limit):0;meter.firstElementChild.style.width=pct+'%';meter.toggleAttribute('data-low',pct<=20);meter.hidden=false}else if(meter)meter.hidden=true;
   if(upgrade)upgrade.hidden=!(j.plan==='free'&&!j.owner);
-  window.scholiAccess={plan:j.plan||'free',features:j.features||[],can:f=>(j.features||[]).includes(f)};
+  window.scholiAccess={plan:j.plan||'free',features:j.features||[],enforced:j.phase9===true,can:f=>j.phase9!==true||(j.features||[]).includes(f)};
   window.dispatchEvent(new CustomEvent('scholi-access',{detail:window.scholiAccess}));
   clearTimeout(expiry);
   expiry=setTimeout(()=>location.reload(),Math.max(1,j.ttl??3600)*1000);
@@ -71,6 +71,14 @@
   try{await api({action:'logout'});localStorage.setItem('scholi-signout',String(Date.now()));location.replace('/')}
   catch{if(await api().then(j=>!j.email).catch(()=>false))location.replace('/');else alert('Sign-out could not be confirmed. Please try again.')}
  };
+ // Keep tools visible; guide restricted users to the existing subscription portal.
+ const pages={'/study-studio.html':'study_studio','/documents.html':'study_studio','/research-toolkit.html':'research_toolkit','/research-hub.html':'research_toolkit','/academic.html':'search','/framework.html':'framework','/writing.html':'academic_writing','/teacher-toolkit.html':'teacher_toolkit','/teacher.html':'teacher_toolkit','/video-library.html':'video_library','/library-studio.html':'librarian_toolkit','/librarian-catalog.html':'librarian_dashboard','/catalog.html':'library_catalog','/arcade.html':'arcade','/scholi-read.html':'read_studio','/reservation.html':'reservation','/reading-list.html':'reading_list','/film.html':'showcase_films'};
+ document.addEventListener('click',e=>{
+  const a=e.target.closest?.('a[href]');if(!a||!window.scholiAccess?.enforced)return;
+  const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;
+  const feature=pages[u.pathname];
+  if(feature&&!window.scholiAccess.can(feature)){e.preventDefault();alert('This feature is not included in your access plan. Use Subscribe or ask your school administrator.');}
+ });
  window.addEventListener('storage',e=>{if(e.key==='scholi-signout'&&active)location.reload()});
  let records=[],visible=[],defaultCap=null;
  const stamp=v=>v?new Date(Number(v)).toLocaleString():'—';

@@ -1,3 +1,4 @@
+import {protectNodeRoute} from '../lib/feature-routes.mjs';
 /**
  * ScholiNexus article requests: learners ask the librarian to email them academic articles, journals
  * or other research material. The librarian fulfils each request by hand (open-access links, or items
@@ -150,7 +151,7 @@ async function admin(body) {
   throw new Error('Unknown action.');
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
   const ip = trustedClientIp(req.headers, req.socket);
   try {
@@ -166,3 +167,6 @@ export default async function handler(req, res) {
 }
 
 export const __test = { TYPES, STATUSES, hits, fails };
+
+
+export default function protectedHandler(req,res){return protectNodeRoute('/api/requests',handler,req,res);}

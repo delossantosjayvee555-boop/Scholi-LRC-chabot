@@ -1,3 +1,4 @@
+import {protectNodeRoute} from '../lib/feature-routes.mjs';
 /** ScholiNexus educational image generation. Requires OPENAI_API_KEY. */
 import { hasAI } from '../lib/ai.mjs';
 import { aiText } from '../lib/ai-text.mjs';
@@ -40,7 +41,7 @@ const buckets=new Map();
 function limited(req){const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();const now=Date.now();const recent=(buckets.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=(Number(process.env.IMAGE_RATE_PER_MIN)||12))return true;recent.push(now);buckets.set(ip,recent);return false;}
 function send(res,status,data){res.statusCode=status;res.setHeader('content-type','application/json; charset=utf-8');res.setHeader('cache-control','no-store');res.setHeader('x-content-type-options','nosniff');res.end(JSON.stringify(data));}
 function clean(v,n=MAX){return String(v??'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n)}
-export default async function handler(req,res){
+async function handler(req,res){
  if(req.method==='GET')return send(res,200,{ok:true,...await generationStatus()});
  if(req.method!=='POST'){res.setHeader('allow','GET, POST');return send(res,405,{ok:false,error:'Use POST.'});}
  if(limited(req))return send(res,429,{ok:false,error:'Image generation limit reached. Please wait one minute before trying again.'});
@@ -54,3 +55,6 @@ export default async function handler(req,res){
  try{const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'content-type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_IMAGE_MODEL||'gpt-image-1',prompt:composed,size:ratio,n:1,quality:'medium'}) ,signal:AbortSignal.timeout(52000)});const j=await r.json().catch(()=>({}));if(!r.ok)return send(res,r.status===429?429:502,{ok:false,error:r.status===429?'Image provider is busy. Please try later.':'Image provider could not complete the request.'});const item=j.data?.[0];if(!item?.b64_json)return send(res,502,{ok:false,error:'The image provider returned no image data.'});return send(res,200,{ok:true,mime:'image/png',image_data:item.b64_json,revised_prompt:item.revised_prompt||composed,notice:'AI-generated educational illustration. Verify labels and factual details before classroom use.'});}
  catch(e){return send(res,504,{ok:false,error:'Image generation timed out or could not connect. Please try again.'})}
 }
+
+
+export default function protectedHandler(req,res){return protectNodeRoute('/api/images',handler,req,res);}

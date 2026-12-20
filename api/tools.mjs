@@ -1,3 +1,4 @@
+import {protectNodeRoute} from '../lib/feature-routes.mjs';
 /**
  * ScholiNexus discovery, research and cataloging tools.
  * Route: POST /api/tools  { action, ... }
@@ -28,7 +29,7 @@ function rateLimited(req, max = Number(process.env.TOOLS_RATE_PER_MIN) || 300) {
   return false;
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
   if (rateLimited(req)) return send(res, 429, { ok: false, error: 'ScholiNexus is busy. Please wait a minute and try again.' });
   let body;
@@ -47,3 +48,6 @@ export default async function handler(req, res) {
     return send(res, known ? 400 : 502, { ok: false, error: known ? e.message.slice(0, 300) : 'The tool did not finish. Please try again.' });
   }
 }
+
+
+export default function protectedHandler(req,res){return protectNodeRoute('/api/tools',handler,req,res);}
