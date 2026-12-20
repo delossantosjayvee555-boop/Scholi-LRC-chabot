@@ -56,3 +56,13 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}.panel input[type=pa
 #tools small{display:block;font-size:.81rem;font-weight:450;color:#33435e;line-height:1.35;margin-left:31px}
 :focus-visible{outline:3px solid #cf8200;outline-offset:2px}
 @media(max-width:850px){.mid{order:0}.panel{overflow-wrap:anywhere}#modes label{padding:7px 12px}header{padding:12px}.empty{margin:0}.card{overflow:auto}}
+
+/* v6: structured answers */
+.card h4.sec{margin:14px 0 4px;padding-bottom:3px;border-bottom:1px solid #dbe2f1;font:800 .78rem Manrope,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:#244266}
+.card h4.sec.doc{margin-top:6px;font-size:.95rem;text-transform:none;letter-spacing:0;color:var(--navy);border-bottom:2px solid var(--teal)}
+.card p{margin:.45em 0;line-height:1.6}
+mark{background:#fff0a8;color:inherit;border-radius:3px;padding:0 2px}
+.conf{display:inline-block;border-radius:99px;padding:1px 10px;font-weight:800;font-size:.82rem;margin-right:6px}
+.conf.strong{background:#dcf5e7;color:#0b5d33}.conf.moderate{background:#fff1d0;color:#7a4b00}.conf.weak{background:#fde4e1;color:#8c2b20}
+.qz{padding:6px 0;border-bottom:1px dashed #dbe2f1}.qz button.right{background:#0b7a4b}.qz button.wrong{background:#9aa3b8;text-decoration:line-through}
+.qscore{font-weight:800;color:#244266}

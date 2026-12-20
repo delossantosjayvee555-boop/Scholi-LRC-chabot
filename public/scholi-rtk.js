@@ -218,14 +218,41 @@
     const goals = [...new Set(D.TEST_CHOOSER.map((t) => t.goal))];
     $('qkOut').innerHTML = `<div class="rtk-qk">
       <section><h3>Sample size (Slovin's formula)</h3><p class="small">n = N ÷ (1 + N × e²). Use only for a survey of a finite population, and justify the margin of error.</p><div class="row"><div class="f"><label for="sN">Population (N)</label><input id="sN" inputmode="numeric" value="500"></div><div class="f"><label for="sE">Margin of error (e)</label><select id="sE"><option value="0.05">0.05 (95%)</option><option value="0.03">0.03</option><option value="0.1">0.10 (90%)</option></select></div></div><p>Required sample: <span class="rtk-answer" id="sAns" aria-live="polite">—</span> respondents</p></section>
+      <section><h3>Likert mean to verbal meaning</h3><p class="small">Type a weighted mean to get its descriptor from the tables below.</p><div class="row"><div class="f"><label for="lkM">Mean</label><input id="lkM" inputmode="decimal" placeholder="e.g. 3.87"></div><div class="f"><label for="lkS">Scale</label><select id="lkS"><option value="5">5-point</option><option value="4">4-point</option></select></div></div><p>Interpretation: <span class="rtk-answer" id="lkOut" aria-live="polite">—</span></p></section>
+      <section><h3>Sample size (Cochran, for proportions)</h3><p class="small">n0 = z² × p(1 − p) ÷ e². Add a population size to apply the finite-population correction. Use p = 0.5 when unsure.</p><div class="row"><div class="f"><label for="chZ">Confidence</label><select id="chZ"><option value="1.645">90%</option><option value="1.96" selected>95%</option><option value="2.576">99%</option></select></div><div class="f"><label for="chP">Proportion (p)</label><input id="chP" inputmode="decimal" value="0.5"></div><div class="f"><label for="chE">Margin of error (e)</label><input id="chE" inputmode="decimal" value="0.05"></div><div class="f"><label for="chN">Population (optional)</label><input id="chN" inputmode="numeric" placeholder="e.g. 1200"></div></div><p>Required sample: <span class="rtk-answer" id="chOut" aria-live="polite">—</span></p></section>
+      <section><h3>Effect size (Cohen's d)</h3><p class="small">Compares two groups using their means, standard deviations and sizes. Report it beside the p-value.</p><div class="row"><div class="f"><label for="cdM1">Mean, group 1</label><input id="cdM1" inputmode="decimal"></div><div class="f"><label for="cdS1">SD, group 1</label><input id="cdS1" inputmode="decimal"></div><div class="f"><label for="cdN1">n, group 1</label><input id="cdN1" inputmode="numeric"></div></div><div class="row"><div class="f"><label for="cdM2">Mean, group 2</label><input id="cdM2" inputmode="decimal"></div><div class="f"><label for="cdS2">SD, group 2</label><input id="cdS2" inputmode="decimal"></div><div class="f"><label for="cdN2">n, group 2</label><input id="cdN2" inputmode="numeric"></div></div><p><span class="rtk-answer" id="cdOut" aria-live="polite">Enter both groups to see the effect size.</span></p></section>
       <section><h3>Choosing a statistical test</h3><div class="f"><label for="tG">What do you want to do?</label><select id="tG">${goals.map((g) => `<option>${esc(g)}</option>`).join('')}</select></div><ul id="tList"></ul><p class="small">Check the test's assumptions and report an effect size as well as the p-value.</p></section>
       <section><h3>Likert mean interpretation</h3><p class="small">5-point scale</p>${table(D.LIKERT_5)}<p class="small">4-point scale</p>${table(D.LIKERT_4)}<p class="small">State your scale and descriptors in Chapter 3.</p></section>
       <section><h3>Reliability (Cronbach's alpha)</h3>${table(D.ALPHA_SCALE)}<p class="small">Report alpha from your own pilot sample, not only from the source of an adapted instrument.</p></section>
       <section><h3>Ethics checklist (Philippine context)</h3><ul>${D.ETHICS_CHECKLIST.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="small">Requirements differ by institution. Confirm with your ethics committee and current DepEd or CHED guidance.</p></section>
       <section><h3>APA 7th Edition patterns</h3><dl>${D.APA_PATTERNS.map((p) => `<dt><b>${esc(p.type)}</b></dt><dd class="rtk-frame">${esc(p.pattern)}</dd>`).join('')}</dl></section></div>`;
     const calc = () => { const n = Number($('sN').value.replace(/\D/g, '')), e = Number($('sE').value); $('sAns').textContent = n > 0 ? Math.ceil(n / (1 + n * e * e)) : '—'; };
-    $('sN').oninput = calc; $('sE').onchange = calc; calc();
+    $('sN').oninput = calc; $('sE').onchange = calc; calc(); quickCalcs();
     const tl = () => { $('tList').innerHTML = D.TEST_CHOOSER.filter((t) => t.goal === $('tG').value).map((t) => `<li><b>${esc(t.test)}</b><br><span class="small">${esc(t.data)}</span></li>`).join(''); }; $('tG').onchange = tl; tl();
+  }
+
+  function quickCalcs() {
+    const num = (id) => Number(String($(id).value).replace(/,/g, ''));
+    const lk = () => {
+      const four = $('lkS').value === '4', rows = four ? D.LIKERT_4 : D.LIKERT_5, max = four ? 4 : 5, m = num('lkM');
+      if (!$('lkM').value.trim()) { $('lkOut').textContent = '—'; return; }
+      if (!(m >= 1 && m <= max)) { $('lkOut').textContent = 'Enter a mean between 1 and ' + max + '.'; return; }
+      const row = rows.find(([r]) => m >= parseFloat(r) - 0.005); $('lkOut').textContent = row ? row[1] : '—';
+    };
+    const ch = () => {
+      const z = Number($('chZ').value), p = num('chP'), e = num('chE'), N = num('chN');
+      if (!(p > 0 && p < 1 && e > 0 && e < 1)) { $('chOut').textContent = 'Use p and e between 0 and 1, such as 0.5 and 0.05.'; return; }
+      const n0 = (z * z * p * (1 - p)) / (e * e);
+      $('chOut').textContent = N > 0 ? Math.ceil(n0 / (1 + (n0 - 1) / N)) + ' respondents (adjusted for N = ' + N + '; ' + Math.ceil(n0) + ' without adjustment)' : Math.ceil(n0) + ' respondents';
+    };
+    const cd = () => {
+      const m1 = num('cdM1'), s1 = num('cdS1'), n1 = num('cdN1'), m2 = num('cdM2'), s2 = num('cdS2'), n2 = num('cdN2');
+      if (!(s1 > 0 && s2 > 0 && n1 > 1 && n2 > 1)) { $('cdOut').textContent = 'Enter both SDs above 0 and both group sizes above 1.'; return; }
+      const sp = Math.sqrt(((n1 - 1) * s1 * s1 + (n2 - 1) * s2 * s2) / (n1 + n2 - 2)), d = (m1 - m2) / sp, a = Math.abs(d);
+      $('cdOut').textContent = 'd = ' + d.toFixed(2) + ', ' + (a < 0.2 ? 'negligible' : a < 0.5 ? 'small' : a < 0.8 ? 'medium' : 'large') + ' by Cohen\'s benchmarks. Pooled SD = ' + sp.toFixed(2) + '.';
+    };
+    [['lkM', lk], ['lkS', lk], ['chZ', ch], ['chP', ch], ['chE', ch], ['chN', ch], ['cdM1', cd], ['cdS1', cd], ['cdN1', cd], ['cdM2', cd], ['cdS2', cd], ['cdN2', cd]].forEach(([id, fn]) => { $(id).addEventListener('input', fn); $(id).addEventListener('change', fn); });
+    lk(); ch();
   }
 
   /* ---------- start ---------- */
