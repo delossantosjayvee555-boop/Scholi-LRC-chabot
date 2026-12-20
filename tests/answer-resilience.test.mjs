@@ -93,12 +93,13 @@ async function hostsFor(plan,terms,env={}){
   }finally{globalThis.fetch=realFetch;for(const k of Object.keys(env)){if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}}
   return seen;
 }
-test('light retrieval really skips DOAJ and Crossref, and research mode never does',async()=>{
+test('light retrieval retains DOAJ, OpenAlex and ERIC while skipping Crossref',async()=>{
   const heavy=await hostsFor({topics:[],scholar:'zebra migration patterns'},['zebra','migration']);
   assert.ok(heavy.some(h=>/doaj\.org$/.test(h)),'baseline calls DOAJ');
   assert.ok(heavy.some(h=>/crossref\.org$/.test(h)),'baseline calls Crossref');
   const light=await hostsFor({topics:[],scholar:'zebra migration patterns',light:true},['zebra','migration']);
-  assert.ok(!light.some(h=>/doaj\.org$|crossref\.org$/.test(h)),'light skips both: '+[...new Set(light)]);
+  assert.ok(light.some(h=>/doaj\.org$/.test(h)),'light retains DOAJ for open access evidence');
+  assert.ok(!light.some(h=>/crossref\.org$/.test(h)),'light skips Crossref: '+[...new Set(light)]);
   assert.ok(light.some(h=>/openalex\.org$/.test(h)),'light still asks OpenAlex');
   assert.ok(light.length<heavy.length);
 });
