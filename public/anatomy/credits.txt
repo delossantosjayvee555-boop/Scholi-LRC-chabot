@@ -1,0 +1,19 @@
+SCHOLI NEXUS • 3D Anatomy Lab — mesh credits
+
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution-Share Alike 2.1 Japan.
+https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+Original work: Mitsuhashi et al., BodyParts3D: 3D structure database for anatomical concepts, https://doi.org/10.1093/nar/gkn613
+
+Source copies:
+- OrganUI's skeleton.glb (BodyParts3D 3.0), https://github.com/organui/skeleton-3d/tree/main/public/models
+  OrganUI selected 242 meshes, welded and simplified them, centered, scaled, reoriented, recomputed normals, assigned colors and converted to GLB.
+- BodyParts3D 3.0 binary STL conversion by Kevin Mattheus Moerman
+  https://github.com/Kevin-Mattheus-Moerman/BodyParts3D/tree/main/assets/BodyParts3D_data
+- BodyParts3D 4.0, is_a OBJ 99, diaphragm FJ3131 and heart walls FJ2428, FJ2438 and FJ2439
+  https://github.com/jixiangying/anatomy/tree/main/isa_BP3D_4.0_obj_99
+
+Scholi adaptations: selected and grouped meshes, coordinate alignment, simplification,
+smoothing, quantization, binary repacking, illustrative coloring and respiratory deformation.
+All adapted model data in the five .bin files is shared under CC BY-SA 2.1 Japan.
+Illustrations may omit structures or contain anatomical inaccuracies. No endorsement is implied.
