@@ -1,7 +1,12 @@
 (()=>{
  const el=id=>document.getElementById(id);
  const gate=el('chatGate'),form=el('chatLogin'),status=el('chatStatus'),email=el('chatEmail'),code=el('chatCode'),report=el('chatReport');
- let expiry,active='',offset=0,busy=false;
+ let expiry,active='',offset=0,busy=false,fresh=false;
+ // School or individual access links look like /?invite=TOKEN. Keep the token for this tab only and remove it from the address bar.
+ try{const q=new URLSearchParams(location.search),t=q.get('invite');
+  if(t){sessionStorage.setItem('scholi-invite',t.slice(0,400));q.delete('invite');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch{}
+ const invite=()=>{try{return sessionStorage.getItem('scholi-invite')||''}catch{return ''}};
+ if(invite()){const n=el('chatInvite');if(n){n.textContent='You are joining with an access link. Sign in with your email to activate it.';n.hidden=false}}
  async function api(body){
   const r=await fetch('/api/chat/account',{cache:'no-store',signal:AbortSignal.timeout(35000),headers:{...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
   const j=await r.json();
@@ -22,12 +27,21 @@
   if(!j.email){if(active)location.reload();else status.textContent='';return}
   if(active&&active!==j.email){location.reload();return}
   el('chatAllowance').textContent=j.limit==null?(j.used??0)+' requests today':Math.max(0,j.limit-j.used)+' of '+j.limit+' left today · Resets at midnight in Manila';
+  const plan=el('chatPlan'),meter=el('chatMeter'),upgrade=el('chatUpgrade');
+  if(plan){plan.textContent=j.planLabel||'Free';plan.dataset.plan=j.plan||'free'}
+  if(meter&&j.limit!=null){const left=Math.max(0,j.limit-j.used),pct=j.limit?Math.round(100*left/j.limit):0;meter.firstElementChild.style.width=pct+'%';meter.toggleAttribute('data-low',pct<=20);meter.hidden=false}else if(meter)meter.hidden=true;
+  if(upgrade)upgrade.hidden=!(j.plan==='free'&&!j.owner);
+  window.scholiAccess={plan:j.plan||'free',features:j.features||[],can:f=>(j.features||[]).includes(f)};
+  window.dispatchEvent(new CustomEvent('scholi-access',{detail:window.scholiAccess}));
   clearTimeout(expiry);
   expiry=setTimeout(()=>location.reload(),Math.max(1,j.ttl??3600)*1000);
   if(active)return;
   active=j.email;
+  const hit=el('chatSubmit').getBoundingClientRect();
   gate.close();form.reset();
   document.documentElement.classList.remove('chat-locked');
+  // Glass-break reveal: always after a fresh sign-in, once per tab when an existing session is resumed.
+  try{if(fresh||!sessionStorage.getItem('scholi-glass')){sessionStorage.setItem('scholi-glass','1');window.scholiGlassBreak?.({x:hit.left+hit.width/2,y:hit.top+hit.height/2})}}catch{window.scholiGlassBreak?.()}
   el('chatBar').hidden=false;el('chatIdentity').textContent=active;
   el('chatUsage').hidden=!j.owner;
  }
@@ -44,8 +58,8 @@
   if(busy)return;
   busy=true;form.inert=true;status.textContent=verify?'Verifying…':'Sending code…';
   try{
-   const j=await api({action:verify?'verify':'send',email:email.value,accepted:el('chatAdult').checked,code:code.value});
-   if(verify)open(await api());
+   const j=await api({action:verify?'verify':'send',email:email.value,accepted:el('chatAdult').checked,code:code.value,...(verify&&invite()?{invite:invite()}:{})});
+   if(verify){try{sessionStorage.removeItem('scholi-invite')}catch{}fresh=true;open(await api())}
    else{step(true);status.textContent='Enter the code here, even if the email links to the main site. Check spam if needed.'}
   }catch(e){status.textContent=e.message}
   finally{busy=false;form.inert=false;if(!code.disabled&&gate.open)code.focus()}

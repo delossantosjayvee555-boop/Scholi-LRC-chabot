@@ -277,7 +277,7 @@ body.chatting #hero{max-height:0}
   <div class="tools"><a class="pill-btn" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer" title="Open Microsoft Teams">Teams</a><button id="fxBtn" type="button" aria-pressed="false" title="Change the background scenery">✨<span>Display</span></button><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
   <div id="clock" aria-label="Current time in the Philippines"><time id="clockTime">--:--</time><span id="clockDate"></span></div>
 </header>
-<div id="chatBar" hidden><span id="chatIdentity"></span><span id="chatAllowance" role="status"></span><button id="chatUsage" hidden>Chat usage</button><button id="chatExit">Sign out</button></div>
+<div id="chatBar" hidden><span id="chatIdentity"></span><span id="chatPlan" data-plan="free"></span><span id="chatAllowance" role="status"></span><span id="chatMeter" aria-hidden="true"><i></i></span><a id="chatUpgrade" hidden href="mailto:delossantosjayvee555@gmail.com?subject=SCHOLI%20subscription">Subscribe</a><button id="chatUsage" hidden>Chat usage</button><button id="chatExit">Sign out</button></div>
 <nav class="desk-access" aria-label="Library help and staff">
   <button type="button" id="patronLive" disabled>Live chat with a librarian</button>
   <button type="button" id="staffDesk" aria-haspopup="dialog">Librarian dashboard</button>
@@ -1245,7 +1245,8 @@ function deepLink() {
 <form id="chatLogin">
 <img src="/favicon.svg" width="64" height="64" alt="">
 <strong>SCHOLINEXUS</strong>
-<h2 id="chatTitle">Sign in to chat</h2>
+<h2 id="chatTitle">Sign in to SCHOLI</h2>
+<p id="chatInvite" role="note" hidden></p>
 <p>Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.</p>
 <label>Email address<input type="email" autocomplete="email" id="chatEmail" maxlength="254" required placeholder="you@example.com"></label>
 <label id="chatConsent"><input type="checkbox" id="chatAdult" required><span>I’m an adult using my own email. I accept the <a href="https://scholinexus.com/terms.html" target="_blank" rel="noopener">terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>. The owner can view and export my verified email, sign-in dates, last chat time and usage counts to manage access.</span></label>
@@ -1261,6 +1262,8 @@ function deepLink() {
 <label>Find an account<input type="search" id="chatSearch" placeholder="Search email addresses"></label>
 <button id="chatExport">Export filtered CSV</button>
 <p id="chatFeedback" role="status"></p><div id="chatRows"></div><button id="chatPrev">Previous</button> <button id="chatNext">Next</button></dialog>
+<script src="/gate-fx.js" defer></script>
+<script src="/glass-break.js" defer></script>
 <script src="/chat-access.js" defer></script>
 <script src="/chat-sphere.js" defer></script>
 </body>

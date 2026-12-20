@@ -1,0 +1,100 @@
+.chat-locked body>:not(#chatGate):not(#ownerWaiting){visibility:hidden!important}
+.chat-locked body{background:#0a2246!important;overflow:hidden}
+#chatGate,#chatReport{margin:auto;padding:0;border:0;border-radius:24px;width:min(440px,94vw);max-height:94dvh;background:#fff;color:#132c4c;font:16px/1.45 system-ui,sans-serif;box-shadow:0 24px 90px #04132b66}
+#chatGate::backdrop,#chatReport::backdrop{background:radial-gradient(ellipse at 20% 0,#156075,#0b2a5b 47%,#06152d)}
+#chatLogin,#chatReport[open]{display:grid;gap:14px;padding:clamp(20px,5vw,36px)}
+#chatLogin img,#chatLogin strong,#chatLogin small{justify-self:center;text-align:center}
+#chatLogin strong{font-size:13px;letter-spacing:.2em;color:#096568}
+#chatLogin h2,#chatLogin p,#chatReport h2{margin:0;color:inherit;line-height:1.38}
+#chatLogin h2{text-align:center;font-size:28px}
+#chatLogin a{color:#005e76;text-decoration:underline}
+#chatLogin input:not([type=checkbox]){box-sizing:border-box;display:block;width:100%;margin-top:6px;padding:13px;background:white;color:#123;border:1px solid #768799;border-radius:10px;font:inherit}
+#chatConsent{display:flex;gap:10px;font-size:14px}
+#chatConsent input{flex:none;width:18px;height:18px;accent-color:#016e70}
+#chatLogin button,#chatBar button,#chatReport button{font:600 15px system-ui;padding:11px 15px;border-radius:10px;border:1px solid #acbec8;color:#10345a;background:white;cursor:pointer}
+#chatLogin #chatSubmit,#chatBar #chatExit{background:#0b3565;color:white}
+#chatLogin button:disabled,#chatReport button:disabled{opacity:.55}
+#chatBar:not([hidden]){display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:8px 4%;background:#edf4fa;color:#11375d;font-size:14px}
+#chatIdentity,#chatRows{overflow-wrap:anywhere}
+#chatRows article{padding:14px 0;border-top:1px solid #ccc;font-size:14px}
+#chatStatus:empty,#chatGate [hidden],#chatBar [hidden],#chatBar[hidden]{display:none!important}
+#chatStatus{color:#015c62;font-weight:600}
+#chatBrand{display:none}
+#chatGate,#chatReport{font-family:system-ui,sans-serif}
+#chatGate *,#chatReport *{font-family:inherit}
+#chatReport{width:min(700px,94vw)}
+#chatReport input{color:#132c4c;background:white;border:1px solid #879aac;border-radius:8px;padding:10px;max-width:100%}
+#chatSearch{display:block;width:100%}
+#chatRows article{display:grid;gap:9px}
+#chatRows article div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#chatChart{display:flex;gap:3px;align-items:end;height:118px}
+#chatChart span{display:grid;text-align:center;flex:1;font:11px system-ui;min-width:0}
+#chatChart i{margin:4px 0;background:#087573;border-radius:4px}
+#chatTotal,#chatFeedback{margin:0}
+#chatFeedback:empty{display:none}
+@media(min-width:861px){
+#chatGate[open]{display:grid;grid-template-columns:1fr 1fr;width:min(960px,94vw)}
+#chatBrand{display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;background:linear-gradient(150deg,#072044,#103954);color:#f6c859;gap:8px}
+#chatBrand canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#chatBrand img{position:absolute;top:43%;transform:translateY(-50%);filter:drop-shadow(0 8px 22px #ffd95a55)}
+#chatBrand strong{margin-top:0;position:absolute;bottom:11%;letter-spacing:.18em}
+#chatBrand span{color:white;position:absolute;bottom:6%}
+#chatLogin>img,#chatLogin>strong{display:none}
+}
+
+#ownerWaiting:not([hidden]){position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#0a2246;color:white;font:18px system-ui;z-index:99999}
+#ownerWaiting a{color:#88efd6}
+
+/* SCHOLI NEXUS sign-in / sign-out — premium corporate theme. Fonts are self-hosted (CSP blocks third-party fonts). */
+@font-face{font-family:"Sora";font-weight:600;font-style:normal;font-display:swap;src:url(/fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Sora";font-weight:700;font-style:normal;font-display:swap;src:url(/fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:400;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format("woff2")}
+:root{--gx-navy:#060f24;--gx-ink:#0c1f3f;--gx-blue:#3b78ff;--gx-gold:#f2c35b;--gx-teal:#35d0c0;--gx-head:"Sora","Inter",system-ui,sans-serif;--gx-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+.chat-locked body>:not(#chatGate):not(#ownerWaiting):not(#chatFx){visibility:hidden!important}
+.chat-locked body{background:radial-gradient(1200px 700px at 15% -10%,#14357a 0,transparent 60%),radial-gradient(900px 600px at 95% 110%,#0b5a63 0,transparent 55%),#060f24!important;overflow:hidden}
+#chatFx{position:fixed;inset:0;width:100vw;height:100dvh;z-index:0;pointer-events:none;visibility:visible!important}
+#chatGate{z-index:1;background:rgba(255,255,255,.07);color:#eef4ff;border:1px solid rgba(255,255,255,.16);border-radius:22px;-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 30px 90px rgba(2,8,24,.6),inset 0 1px 0 rgba(255,255,255,.18);font:400 15px/1.55 var(--gx-body);animation:gxIn .7s cubic-bezier(.2,.8,.2,1) both}
+#chatGate::backdrop{background:transparent}
+@keyframes gxIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+#chatLogin{padding:clamp(22px,5vw,40px);gap:14px}
+#chatLogin strong{font:700 12px var(--gx-head);letter-spacing:.32em;color:var(--gx-gold)}
+#chatLogin h2{font:700 clamp(24px,4vw,30px)/1.2 var(--gx-head);letter-spacing:-.01em;color:#fff}
+#chatLogin p,#chatLogin label,#chatLogin small{color:#c4d3ee}
+#chatLogin label{font-size:13px;font-weight:500;letter-spacing:.02em}
+#chatLogin a{color:#9cc2ff;text-decoration-color:#9cc2ff66;text-underline-offset:3px}
+#chatLogin input:not([type=checkbox]){background:rgba(6,15,36,.55);color:#fff;border:1px solid rgba(160,190,255,.28);border-radius:12px;padding:14px 15px;font:500 16px var(--gx-body);transition:border-color .2s,box-shadow .2s}
+#chatLogin input::placeholder{color:#7f93b8}
+#chatLogin input:focus-visible{outline:none;border-color:var(--gx-blue);box-shadow:0 0 0 3px rgba(59,120,255,.35)}
+#chatConsent{color:#a9bbd9;font-size:13px}
+#chatConsent input{accent-color:var(--gx-blue)}
+#chatLogin button{font:600 15px var(--gx-body);letter-spacing:.01em;padding:13px 16px;border-radius:12px;border:1px solid rgba(160,190,255,.3);color:#dce8ff;background:rgba(255,255,255,.06);transition:transform .15s,background .2s,box-shadow .2s}
+#chatLogin button:hover:not(:disabled){background:rgba(255,255,255,.12)}
+#chatLogin #chatSubmit{border:0;color:#fff;background:linear-gradient(135deg,#3b78ff,#2447c9 60%,#1b8f93);box-shadow:0 10px 26px rgba(40,90,230,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+#chatLogin #chatSubmit:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 14px 32px rgba(40,90,230,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+#chatLogin button:focus-visible{outline:2px solid var(--gx-gold);outline-offset:2px}
+#chatStatus{color:var(--gx-teal);font-weight:500}
+#chatInvite:not([hidden]){display:flex;gap:10px;align-items:center;margin:0;padding:10px 14px;border-radius:12px;background:rgba(242,195,91,.12);border:1px solid rgba(242,195,91,.35);color:#ffe7ae;font-size:13px}
+#chatBrand{background:linear-gradient(160deg,rgba(6,15,36,.55),rgba(12,50,70,.35));color:var(--gx-gold)}
+#chatBrand canvas{display:none}
+#chatBrand img{filter:drop-shadow(0 10px 28px rgba(242,195,91,.4))}
+#chatBrand strong{font:700 14px var(--gx-head);letter-spacing:.3em}
+#chatBrand span{font:400 14px var(--gx-body);color:#cfe0ff;letter-spacing:.04em}
+/* Signed-in bar (sign out) */
+#chatBar:not([hidden]){position:sticky;top:0;z-index:50;gap:10px;padding:9px clamp(12px,4%,32px);background:rgba(6,15,36,.78);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(160,190,255,.18);color:#dbe7ff;font:500 13px var(--gx-body)}
+#chatIdentity{margin-right:auto;font-weight:600;color:#fff}
+#chatPlan{font:700 10.5px var(--gx-head);letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border-radius:999px;color:#1b1400;background:linear-gradient(135deg,#f6d27a,#e1a93a)}
+#chatPlan[data-plan=free]{color:#dbe7ff;background:rgba(255,255,255,.1);border:1px solid rgba(160,190,255,.3)}
+#chatMeter{width:86px;height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+#chatMeter i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--gx-teal),var(--gx-blue));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+#chatMeter[data-low] i{background:linear-gradient(90deg,#f2c35b,#ef6a4d)}
+#chatBar button{font:600 13px var(--gx-body);padding:8px 14px;border-radius:10px;border:1px solid rgba(160,190,255,.35);color:#e6efff;background:rgba(255,255,255,.07);transition:background .2s}
+#chatBar button:hover{background:rgba(255,255,255,.15)}
+#chatBar #chatExit{background:linear-gradient(135deg,#c13f55,#8f2440);border-color:transparent;color:#fff}
+#chatUpgrade:not([hidden]){display:inline-flex;font:600 13px var(--gx-body);padding:8px 14px;border-radius:10px;color:#1b1400;text-decoration:none;background:linear-gradient(135deg,#f6d27a,#e1a93a)}
+@media(prefers-reduced-motion:reduce){#chatGate{animation:none}#chatMeter i{transition:none}}
+@media(max-width:560px){#chatMeter{display:none}}
+/* Admin usage report keeps a light, readable surface */
+#chatReport{font-family:var(--gx-body)}
+#chatReport h2{font-family:var(--gx-head)}
