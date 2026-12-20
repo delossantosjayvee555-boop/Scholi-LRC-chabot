@@ -1,7 +1,14 @@
 (()=>{
  const el=id=>document.getElementById(id);
  const gate=el('chatGate'),form=el('chatLogin'),status=el('chatStatus'),email=el('chatEmail'),code=el('chatCode'),report=el('chatReport');
- let expiry,active='',offset=0,busy=false;
+ let expiry,active='',offset=0,busy=false,fresh=false,passwordMode=false,schoolAccess=false,formMode='legacy',codeStep=false,configured=false;
+ const password=el('chatPassword'),confirmPassword=el('chatConfirmPassword'),consent=el('chatAdult'),schoolChoice=el('chatSchool');
+ // School or individual access links look like /?invite=TOKEN. Keep the token for this tab only and remove it from the address bar.
+ try{const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1)),t=q.get('invite')||h.get('invite');
+  if(t){sessionStorage.setItem('scholi-invite',t.slice(0,600));q.delete('invite');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+(h.has('invite')?'':location.hash))}}catch{}
+ const invite=()=>{try{return sessionStorage.getItem('scholi-invite')||''}catch{return ''}};
+ if(invite()){const n=el('chatInvite');if(n){n.textContent='You are joining with a school access link. Register or sign in to activate it.';n.hidden=false;el('chatDismissInvite').hidden=false}}
+ el('chatDismissInvite').onclick=()=>{try{sessionStorage.removeItem('scholi-invite')}catch{}schoolChoice.checked=false;el('chatInvite').hidden=true;el('chatDismissInvite').hidden=true;if(configured)renderMode(formMode,codeStep);};
  async function api(body){
   const r=await fetch('/api/chat/account',{cache:'no-store',signal:AbortSignal.timeout(35000),headers:{...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{}),...(body?{'content-type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
   const j=await r.json();
@@ -19,44 +26,85 @@
    expiry=setTimeout(()=>location.reload(),j.ttl*1000);
    return;
   }
-  if(!j.email){if(active)location.reload();else status.textContent='';return}
+  if(!j.email){if(active)location.reload();else if(!configured){configured=true;passwordMode=j.passwordAuth===true;schoolAccess=j.schoolAccess===true;renderMode(passwordMode?'login':'legacy',false,{focus:false});}return}
   if(active&&active!==j.email){location.reload();return}
   el('chatAllowance').textContent=j.limit==null?(j.used??0)+' requests today':Math.max(0,j.limit-j.used)+' of '+j.limit+' left today · Resets at midnight in Manila';
+  const plan=el('chatPlan'),meter=el('chatMeter'),upgrade=el('chatUpgrade');
+  if(plan){plan.textContent=j.planLabel||'Free';plan.dataset.plan=j.plan||'free'}
+  if(meter&&j.limit!=null){const left=Math.max(0,j.limit-j.used),pct=j.limit?Math.round(100*left/j.limit):0;meter.firstElementChild.style.width=pct+'%';meter.toggleAttribute('data-low',pct<=20);meter.hidden=false}else if(meter)meter.hidden=true;
+  if(upgrade)upgrade.hidden=!(j.plan==='free'&&!j.owner);
+  window.scholiAccess={plan:j.plan||'free',features:j.features||[],enforced:j.phase9===true,can:f=>j.phase9!==true||(j.features||[]).includes(f)};
+  window.dispatchEvent(new CustomEvent('scholi-access',{detail:window.scholiAccess}));
   clearTimeout(expiry);
   expiry=setTimeout(()=>location.reload(),Math.max(1,j.ttl??3600)*1000);
   if(active)return;
   active=j.email;
+  const hit=el('chatSubmit').getBoundingClientRect();
   gate.close();form.reset();
   document.documentElement.classList.remove('chat-locked');
+  // Glass-break reveal: always after a fresh sign-in, once per tab when an existing session is resumed.
+  try{if(fresh||!sessionStorage.getItem('scholi-glass')){sessionStorage.setItem('scholi-glass','1');window.scholiGlassBreak?.({x:hit.left+hit.width/2,y:hit.top+hit.height/2})}}catch{window.scholiGlassBreak?.()}
   el('chatBar').hidden=false;el('chatIdentity').textContent=active;
   el('chatUsage').hidden=!j.owner;
  }
- function step(on){
-  code.value='';
-  el('chatStep').hidden=code.disabled=el('chatResend').hidden=!on;
-  email.readOnly=on;
-  el('chatSubmit').textContent=on?'Verify and start chatting':'Email me a code';
-  el('chatSwitch').textContent=on?'Change email':'I already have a code';
+ function field(id,input,visible){el(id).hidden=!visible;input.disabled=!visible}
+ function renderMode(mode,nextCode=false,{focus=true}={}){
+  formMode=mode;codeStep=nextCode;
+  const login=mode==='login',registration=mode==='register',legacy=!login&&!registration;
+  code.value='';password.value='';confirmPassword.value='';confirmPassword.setCustomValidity('');
+  email.readOnly=nextCode;
+  field('chatStep',code,nextCode);
+  field('chatPasswordField',password,login||registration&&nextCode);
+  field('chatConfirmField',confirmPassword,registration&&nextCode);
+  password.autocomplete=login?'current-password':'new-password';
+  password.minLength=login?1:12;
+  field('chatConsent',consent,!login);
+  field('chatSchoolField',schoolChoice,login&&schoolAccess&&!invite());
+  el('chatForgotPassword').hidden=legacy;
+  el('chatResend').hidden=!nextCode;
+  el('chatTitle').textContent=registration?'Register your SCHOLI account':'Sign in to SCHOLI';
+  el('chatIntro').textContent=registration?(nextCode?'Enter your email verification code and choose a password. You will use that password for future sign-ins.':'Verify your email once to create an account or set up your existing email-only account. Free users receive 30 questions daily.'):(login?'Welcome back. Sign in with your email and password. Free users receive 30 questions daily.':'Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.');
+  el('chatSubmit').textContent=login?'Sign in':nextCode?(registration?'Verify email and register':'Verify and start chatting'):'Email me a code';
+  el('chatSwitch').textContent=login?'Register account':registration?(nextCode?'Change email':'Already registered? Sign in'):(nextCode?'Change email':'I already have a code');
+  el('chatSubmit').disabled=false;
   status.textContent='';
-  (on?code:email).focus();
+  if(focus)(nextCode?code:email).focus();
  }
- async function submit(verify){
+ async function submit(resend=false){
   if(busy)return;
-  busy=true;form.inert=true;status.textContent=verify?'Verifying…':'Sending code…';
+  const login=formMode==='login',registration=formMode==='register',verify=codeStep&&!resend;
+  if(verify&&registration&&password.value!==confirmPassword.value){confirmPassword.setCustomValidity('Passwords do not match.');confirmPassword.reportValidity();return}
+  busy=true;form.inert=true;status.textContent=login?'Signing in…':verify?'Verifying…':'Sending code…';
   try{
-   const j=await api({action:verify?'verify':'send',email:email.value,accepted:el('chatAdult').checked,code:code.value});
-   if(verify)open(await api());
-   else{step(true);status.textContent='Enter the code here, even if the email links to the main site. Check spam if needed.'}
+   const action=login?'loginPassword':registration?(verify?'registerVerify':'registerSend'):(verify?'verify':'send');
+   await api({action,email:email.value,accepted:consent.checked,...(verify?{code:code.value}:{}),...(login||verify&&registration?{password:password.value}:{}),...((login||verify)&&invite()?{invite:invite()}:{}),...(login&&schoolChoice.checked&&schoolAccess&&!invite()?{school:true}:{})});
+   if(login||verify){try{sessionStorage.removeItem('scholi-invite')}catch{}fresh=true;open(await api())}
+   else{renderMode(formMode,true);status.textContent='Check your inbox or spam folder for the code.'}
   }catch(e){status.textContent=e.message}
-  finally{busy=false;form.inert=false;if(!code.disabled&&gate.open)code.focus()}
+  finally{busy=false;form.inert=false;if(codeStep&&gate.open)code.focus()}
  }
- form.onsubmit=e=>{e.preventDefault();submit(!code.disabled)};
- el('chatSwitch').onclick=()=>{if(!code.disabled||form.reportValidity())step(code.disabled)};
- el('chatResend').onclick=()=>{if(el('chatAdult').reportValidity())submit(false)};
+ confirmPassword.oninput=()=>confirmPassword.setCustomValidity('');
+ password.oninput=()=>confirmPassword.setCustomValidity('');
+ form.onsubmit=e=>{e.preventDefault();submit()};
+ el('chatSwitch').onclick=()=>{
+  if(!passwordMode){if(codeStep||form.reportValidity())renderMode('legacy',!codeStep);return}
+  if(formMode==='login')renderMode('register');
+  else if(codeStep)renderMode('register');
+  else renderMode('login');
+ };
+ el('chatResend').onclick=()=>{if(consent.reportValidity()&&email.reportValidity())submit(true)};
  el('chatExit').onclick=async()=>{
   try{await api({action:'logout'});localStorage.setItem('scholi-signout',String(Date.now()));location.replace('/')}
   catch{if(await api().then(j=>!j.email).catch(()=>false))location.replace('/');else alert('Sign-out could not be confirmed. Please try again.')}
  };
+ // Keep tools visible; guide restricted users to the existing subscription portal.
+ const pages={'/study-studio.html':'study_studio','/documents.html':'study_studio','/research-toolkit.html':'research_toolkit','/research-hub.html':'research_toolkit','/academic.html':'search','/framework.html':'framework','/writing.html':'academic_writing','/teacher-toolkit.html':'teacher_toolkit','/teacher.html':'teacher_toolkit','/video-library.html':'video_library','/library-studio.html':'librarian_toolkit','/librarian-catalog.html':'librarian_dashboard','/catalog.html':'library_catalog','/arcade.html':'arcade','/scholi-read.html':'read_studio','/reservation.html':'reservation','/reading-list.html':'reading_list','/film.html':'showcase_films'};
+ document.addEventListener('click',e=>{
+  const a=e.target.closest?.('a[href]');if(!a||!window.scholiAccess?.enforced)return;
+  const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;
+  const feature=pages[u.pathname];
+  if(feature&&!window.scholiAccess.can(feature)){e.preventDefault();alert('This feature is not included in your access plan. Use Subscribe or ask your school administrator.');}
+ });
  window.addEventListener('storage',e=>{if(e.key==='scholi-signout'&&active)location.reload()});
  let records=[],visible=[],defaultCap=null;
  const stamp=v=>v?new Date(Number(v)).toLocaleString():'—';
