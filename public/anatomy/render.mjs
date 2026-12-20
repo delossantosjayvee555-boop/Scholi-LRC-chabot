@@ -1,3 +1,4 @@
+import {hinge,paths,trace} from './motion.mjs';
 // Orthographic triangle renderer. Depth and selection share a buffer, including on
 // school devices where hardware graphics acceleration is disabled.
 const cache = new Map();
@@ -48,9 +49,9 @@ export function renderer(canvas){
     const {yaw,pitch,zoom,cx,cy,center,span,selected,breath}=view;
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(!width||!height||!parts.length)return;
-    const ratio=Math.min(fast?.85:Math.max(1.4,window.devicePixelRatio),Math.sqrt((fast?380000:1550000)/(width*height)));
+    const ratio=Math.min(fast?1.05:Math.max(1.4,window.devicePixelRatio),Math.sqrt((fast?460000:1550000)/(width*height)));
     const W=Math.round(width*ratio),H=Math.round(height*ratio);
-    if(W!==w||H!==h){
+    if(W!==w||H!==h||canvas.width!==W||canvas.height!==H){
       w=canvas.width=W;h=canvas.height=H;
       depth=new Float32Array(w*h);ids=new Uint8Array(w*h);light=new Float32Array(w*h);
       img=ctx.createImageData(w,h);
@@ -59,11 +60,15 @@ export function renderer(canvas){
     const sy=Math.sin(yaw),cyaw=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
     const scale=Math.min(w/span[0],h/span[1])*.87*zoom;
     const ox=w*(.5+cx),oy=h*(.5+cy);
+    const mtn=view.motion||{};
     const palette=[[0,0,0]];
     for(let m=0;m<parts.length;m++){
       const {id,points:p,indices:t,normals:n,screen:s}=parts[m];
       const color=colors[id];
-      palette.push(color.map(x=>selected===id?x*1.06:!selected?x:x*.82));
+      palette.push(color.map(x=>selected===id?x*1.13:!selected?x:x*.61));
+      const joint=hinge(id,mtn);
+      const sin=joint?Math.sin(joint[2]):0,cos=joint?Math.cos(joint[2]):1;
+      const cage=mtn.ribs&&['ribs','sternum','cartilage'].includes(id);
       const lung=id.endsWith('lung'),muscle=id==='diaphragm';
       for(let i=0,j=0;i<p.length;i+=3,j+=4){
         let x=p[i],y=p[i+1],z=p[i+2];
@@ -71,12 +76,34 @@ export function renderer(canvas){
           if(lung){x*=1+.033*breath;z*=1+.035*breath;y-=(556-y)*.054*breath}
           if(muscle)y-=Math.max(0,y-200)*.137*breath;
         }
+        if(joint){
+          const dy=y-joint[0],dz=z-joint[1];
+          y=joint[0]+dy*cos-dz*sin;z=joint[1]+dz*cos+dy*sin;
+        }
+        if(cage){x*=1+.036*mtn.ribs;y+=(z+110)*.065*mtn.ribs;z+=(z+110)*.038*mtn.ribs}
+        if(mtn.knee&&id==='patella'){y-=13*mtn.knee;z-=5*mtn.knee}
+        if(mtn.beat&&id==='ventricles'){
+          x+=(28-x)*.094*mtn.beat;y+=(419-y)*.089*mtn.beat;z+=(26-z)*.11*mtn.beat;
+        }
+        if(mtn.fill&&id==='bladder'){
+          x*=1+.18*mtn.fill;y+=(y+26)*.55*mtn.fill;z+=(z+13)*.23*mtn.fill;
+        }
+        if(mtn.swallow<.18&&id==='esophagus'){
+          const delta=(y-600+250*mtn.swallow/.18)/16;
+          if(Math.abs(delta)<3)x*=1+.45*Math.exp(-delta*delta);
+        }
+        if(mtn.mix&&id==='stomach'){
+          const k=mtn.mix*Math.sin((y-240)*.064-mtn.swallow*42);
+          x+=(x-44)*.067*k;z+=(z-25)*.06*k;
+        }
         x-=center[0];y-=center[1];z-=center[2];
         const front=z*cyaw-x*sy;
         s[j]=ox+(x*cyaw+z*sy)*scale;
         s[j+1]=oy-(y*cp-front*sp)*scale;
-        s[j+2]=(front*cp+y*sp)*scale;
-        const f=n[i+2]*cyaw-n[i]*sy,nx=n[i]*cyaw+n[i+2]*sy,ny=n[i+1]*cp-f*sp,nz=f*cp+n[i+1]*sp;
+        // Cutaway emphasis also writes the ID buffer, keeping hidden parts selectable.
+        s[j+2]=(front*cp+y*sp+(view.cutaway&&id===selected?2400:0))*scale;
+        const nz0=n[i+2]*cos+n[i+1]*sin,ny0=n[i+1]*cos-n[i+2]*sin;
+        const f=nz0*cyaw-n[i]*sy,nx=n[i]*cyaw+nz0*sy,ny=ny0*cp-f*sp,nz=f*cp+ny0*sp;
         const lit=(nz<0?-1:1)*(-nx*.42+ny*.59+nz*.68);
         s[j+3]=.44+.63*Math.max(0,lit)+.11*(1-Math.abs(nz))+.13*Math.max(0,lit)**14;
       }
@@ -119,6 +146,10 @@ export function renderer(canvas){
       rgba[k]=c[0]*value+gloss;rgba[k+1]=c[1]*value+gloss;rgba[k+2]=c[2]*value+gloss;rgba[k+3]=255;
     }
     ctx.putImageData(img,0,0);
+    if(view.routes)trace(ctx,paths(view.system,view.phase),([x,y,z])=>{
+      x-=center[0];y-=center[1];z-=center[2];
+      return [ox+(x*cyaw+z*sy)*scale,oy-(y*cp-(z*cyaw-x*sy)*sp)*scale];
+    },ratio);
   }
   function pick(x,y){
     if(!ids)return;
