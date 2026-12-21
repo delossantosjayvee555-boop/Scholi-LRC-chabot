@@ -14,7 +14,7 @@
   const setV = (v) => { try { localStorage.setItem(VKEY, JSON.stringify({ version: v })); } catch (e) { /* storage full or blocked */ } };
   const say = (t, bad) => { $('cloudResult').innerHTML = bad ? '<span class="err">' + esc(t) + '</span>' : esc(t); };
   async function call(path, opts) {
-    try { const r = await fetch(path, opts); return { status: r.status, j: await r.json().catch(() => ({})) }; }
+    try { const r = await fetch(path, { signal: AbortSignal.timeout(30000), ...opts }); return { status: r.status, j: await r.json().catch(() => ({})) }; }
     catch (e) { return { status: 0, j: { ok: false, error: 'Could not reach the server.' } }; }
   }
   const post = (body) => call(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

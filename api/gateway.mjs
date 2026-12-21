@@ -27,6 +27,7 @@ import {top} from '../lib/top/handler.mjs';
 import {videos} from '../lib/videos.mjs';
 import {shelf} from '../lib/shelf.mjs';
 import {videolib} from '../lib/videolib/handler.mjs';
+import {study} from '../lib/study.mjs';
 
 const readApi=readRoute(createReadApi({aiText,admit,busyResponse,sameOrigin,boundedJson}));
 export const config = { maxDuration: 60 };
@@ -48,7 +49,7 @@ async function adapt(request, handler) {
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
  if(p==='/api/chat/account')return account(r);
- if(method==='POST'&&['/api/ask','/api/deep-research'].includes(p)){
+ if(method==='POST'&&['/api/ask','/api/deep-research','/api/study'].includes(p)){
    const denied=await guardChat(r);
    if(denied)return denied;
  }
@@ -57,6 +58,7 @@ const run = (method) => async (request) => {
  if(p.startsWith('/api/read/')){const x=readApi(r);if(x)return x;}
  if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.internalChat):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);
+ if(p==='/api/study')return study(r);
  if(p==='/api/videos')return videos(r);
  if(p==='/api/shelf')return shelf(r);
  if(p.startsWith('/api/videolib/'))return videolib(r);

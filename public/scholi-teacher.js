@@ -7,10 +7,20 @@
   const KEY = 'scholi_teacher_v1';
   const blank = () => ({ classes: [], tasks: [], plans: [], bow: {}, names: {}, notes: [], drafts: {}, bank: [], reflections: [], resLists: [], seating: {}, bowMeta: {}, bowHistory: {}, exports: [] });
   let data = blank();
-  try { data = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* start fresh */ }
+  let damaged = false, stale = false, warned = false;
+  try { data = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); }
+  catch (e) { damaged = true; try { localStorage.setItem(KEY + '_corrupt', localStorage.getItem(KEY)); } catch (x) { /* blocked */ } }
+  const notice = (t) => { const p = document.createElement('p'); p.setAttribute('role', 'alert'); p.textContent = t; p.style.cssText = 'margin:0;padding:10px 16px;background:#fff3c4;color:#222;font-weight:600'; document.body.prepend(p); };
+  if (damaged) notice('Saved work could not be read. A copy was kept in this browser. Restore your latest backup file.');
+  window.addEventListener('storage', (e) => { if (!stale && (e.key === KEY || e.key === null)) { stale = true; notice('Your work changed in another tab. Saving is paused here so nothing gets overwritten. Copy any new typing, then reload this page.'); } });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-act=backup]')) try { localStorage.setItem(KEY + '_backup', Date.now()); } catch (x) { /* blocked */ } });
+  try { const size = (localStorage.getItem(KEY) || '').length, last = +localStorage.getItem(KEY + '_backup') || 0;
+    if (size > 1400000) notice('Your saved work is very large and may not fit in cloud saving. Download a backup and remove old items.');
+    else if (size > 3000 && Date.now() - last > 14 * 864e5) notice('Reminder: download a backup. None was made from this browser in the last 14 days.'); } catch (e) { /* blocked */ }
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
-    catch (e) { alert('This browser could not save (storage full or blocked). Download a backup now.'); return false; }
+    if (stale) return false;
+    try { localStorage.setItem(KEY, JSON.stringify(data)); warned = false; return true; }
+    catch (e) { if (!warned) { warned = true; alert('This browser could not save (storage full or blocked). Download a backup now.'); } return false; }
   };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -180,7 +190,7 @@
     for (const k of Object.keys(PARTS)) body.plan[k] = $('p_' + k).value;
     btn.disabled = true; btn.textContent = 'Checking…'; box.hidden = true;
     try {
-      const r = await fetch('/api/teacher/polish', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch('/api/teacher/polish', { signal: AbortSignal.timeout(45000), method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || 'Wording help is unavailable right now.');
       if (owner !== plan) return;
@@ -328,7 +338,7 @@
     },
     addTask() { const text = val('taskText'); if (!text) return; data.tasks.push({ id: uid(), text, due: val('taskDue'), done: false }); save(); $('taskText').value = ''; drawToday(); },
     backup() { keep(); X.download('scholi-teacher-backup-' + today() + '.json', JSON.stringify({ app: KEY, data }, null, 1), 'application/json'); },
-    wipe() { if (!confirm('Delete all your classes, plans, lists and notes from this device? This cannot be undone.')) return; try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } clearTimeout(timer); plan = null; location.reload(); },
+    wipe() { if (!confirm('Delete all your classes, plans, lists and notes from this device? This cannot be undone.')) return; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '_corrupt'); } catch (e) { /* ignore */ } clearTimeout(timer); plan = null; location.reload(); },
     newPlan() { keep(); openPlan(newPlan()); },
     copyPlan() { keep(); if (!hasContent(plan)) return; openPlan(newPlan({ ...plan, id: uid(), title: plan.title + ' (next)', date: '', reflection: '', versions: [], ai: plan.ai.slice(), updated: Date.now() })); keep(); },
     saveVersion() { keep(); if (!hasContent(plan)) return; const { versions, ...snap } = plan; plan.versions = [{ at: Date.now(), snap: JSON.parse(JSON.stringify(snap)) }, ...versions].slice(0, 5); save(); drawVersions(); },

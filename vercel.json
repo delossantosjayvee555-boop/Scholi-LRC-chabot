@@ -45,6 +45,10 @@
       "destination": "/api/gateway?__p=videos"
     },
     {
+      "source": "/api/study",
+      "destination": "/api/gateway?__p=study"
+    },
+    {
       "source": "/api/ask",
       "destination": "/api/gateway?__p=ask"
     },
