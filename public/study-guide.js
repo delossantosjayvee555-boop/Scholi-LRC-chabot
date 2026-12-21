@@ -159,7 +159,14 @@ function openGuide(d, initial='', first=0) {
       view.querySelector('small').textContent='Highlight saved in this session.';
     });
     action.onmousedown=e=>e.preventDefault();
-    view.append(heading,action,message,text);
+    const toggle=guideAction('Hide text',()=>{
+      text.hidden=!text.hidden;
+      action.hidden=message.hidden=text.hidden;
+      toggle.textContent=text.hidden?'Show text':'Hide text';
+      toggle.setAttribute('aria-expanded',String(!text.hidden));
+    },'toggleText');
+    toggle.setAttribute('aria-expanded','true');
+    view.append(heading,toggle,action,message,text);
     const target=text.querySelector('.chosen,.match');
     if(target)text.scrollTop=target.offsetTop-40;
     const related=el('div',null,'guideLinks'), keys=guideTerms(p.text);

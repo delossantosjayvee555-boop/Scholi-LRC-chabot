@@ -81,3 +81,8 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}.panel input[type=pa
 .guideText .chosen{border-bottom:3px solid #ba7400}
 @media(max-width:700px){.guideBody{display:block}.guideBody>div{padding:12px}.guidePages{max-height:15dvh}.guideText{max-height:40dvh}}
 .guidePicks{margin:10px 0}.guidePicks summary{cursor:pointer;color:#075c53;font-weight:650}.guidePicks button{display:block;text-align:left;background:white;color:#243752;font-size:.86rem;margin:6px 0;width:100%}
+.assistantHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.assistantHead h2{margin:0}
+#clearText,.card .removeResult,.guideBody .toggleText{font-size:.87rem;color:#334766;background:#eaf0f7;padding:7px 10px}
+.card .removeResult{float:right;margin:0 0 6px 8px}
+.guideBody .toggleText{margin:0 8px 6px 0}

@@ -52,6 +52,11 @@ const label=el('label',null,'chk'),ai=el('input');ai.type='checkbox';ai.id='aiAn
 label.append(ai,' AI answers: any language, follow-ups, general knowledge');
 $('#allowExt').closest('section').append(label,el('p','When ticked, your question, recent answers and selected passages are sent to the AI provider.','note'));
 
+function remember(card,entry){
+ memory.push(entry);
+ card.addEventListener('dismiss',()=>{memory=memory.filter(item=>item!==entry)},{once:true});
+}
+document.addEventListener('study-clear',()=>{memory=[];cache=null});
 async function answer(q){
  const c=card(q);if(!docs.length){c.append(el('p','Add a source first.'));return}
  const {S,concepts}=index();let ids=search(q);
@@ -60,19 +65,20 @@ async function answer(q){
   const history=memory.slice(-3);
   try{
    if(ids.length<3){const k=await api({mode:'terms',question:q,history,vocabulary:concepts});ids=search(q,k.split(/[,\n]/))}
+   if(!c.isConnected||generation!==sessionGeneration)return;
    const picked=ids.length?ids.flatMap(i=>[S[i-1],S[i],S[i+1]]).filter(Boolean):overview();
    const passages=[...new Set(picked)].map(x=>'['+x.at+'] '+x.s).join('\n').slice(0,9000);
    const reply=await api({mode:'answer',question:q,history,passages,level:$('#level').value});
-   if(generation!==sessionGeneration)return;
+   if(!c.isConnected||generation!==sessionGeneration)return;
    const p=el('p',reply);p.style.whiteSpace='pre-wrap';wait.replaceWith(p);c.append(el('span','AI answer · check it against your source','cite'));
-   memory.push({q,a:reply.slice(0,700)});
+   remember(c,{q,a:reply.slice(0,700)});
   }catch(e){wait.textContent=e.message}
   return;
  }
  if(!ids.length){c.append(el('p','No passage matches. Try a key concept ('+concepts.slice(0,5).join(', ')+') or tick “AI answers” for other languages.'));return}
  const top=ids.slice(0,4).sort((a,b)=>a-b).map(i=>S[i]);
  para(c,top);button(c,'Save note',()=>{notes.push(top.map(x=>x.s).join(' '));say('Saved to notes.')});
- memory.push({q,a:top.map(x=>x.s).join(' ').slice(0,700)});
+ remember(c,{q,a:top.map(x=>x.s).join(' ').slice(0,700)});
 }
 const original=$('#ask').onsubmit;
 $('#ask').onsubmit=e=>{if(mode()==='external')return original(e);e.preventDefault();const q=$('#q').value.trim();if(!q)return;$('#q').value='';answer(q);if(mode()==='combined')external(q)};

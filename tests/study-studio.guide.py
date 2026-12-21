@@ -40,9 +40,22 @@ with sync_playwright() as p:
   page.eval_on_selector('.guideText','e=>window.getSelection().selectAllChildren(e)')
   page.get_by_text('Highlight selection',exact=True).click()
   page.wait_for_selector('.guideText mark')
+  page.click('.toggleText')
+  assert not page.locator('.guideText').is_visible()
+  page.click('.toggleText')
+  assert page.locator('.guideText mark').is_visible()
   page.click('.guideLinks button')
   assert page.inner_text('#guideTitle')=='Ecology.pdf'
   page.click('.guideTop button')
+  for q in ['photosynthesis','chlorophyll']:
+   page.fill('#q',q)
+   page.press('#q','Enter')
+  page.locator('.removeResult').first.click()
+  assert page.locator('#chat .card').count()==1
+  page.fill('#q','draft')
+  page.click('#clearText')
+  assert not page.input_value('#q') and not page.inner_text('#chat')
+  assert page.locator('#sources li').count()==2
   page.select_option('#groups select','Science')
   assert page.locator('.guideOpen:visible').count()==1
   page.locator('.guideOpen').first.click()

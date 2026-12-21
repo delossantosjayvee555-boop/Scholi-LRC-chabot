@@ -142,7 +142,14 @@ $('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#drop').ondragover=e=>e.preventDefault();$('#drop').ondrop=e=>{e.preventDefault();addFiles(e.dataTransfer.files)};
 
 /* ---------- cards ---------- */
-function card(title,ext){const c=el('article',null,'card'+(ext?' ext':''));c.append(el('h3',title));$('#chat .empty')?.remove();$('#chat').append(c);c.scrollIntoView({block:'nearest'});return c}
+function card(title,ext){const c=el('article',null,'card'+(ext?' ext':''));const remove=el('button','Remove','removeResult');
+ remove.type='button';
+ remove.onclick=()=>{
+   c.dispatchEvent(new Event('dismiss'));
+   c.remove();
+   $('#q').focus();
+ };
+ c.append(remove,el('h3',title));$('#chat .empty')?.remove();$('#chat').append(c);c.scrollIntoView({block:'nearest'});return c}
 const button=(box,t,fn)=>{const b=el('button',t);b.type='button';b.onclick=fn;box.append(b);return b};
 function passage(c,x){const p=el('p',x.s+' ');p.append(el('span',x.d.name+' · '+x.at+(/OCR/.test(x.at)?' · machine-read, check':''),'cite'));c.append(p);
  button(c,'Save note',()=>{notes.push(x.s+' ('+x.d.name+', '+x.at+')');say('Saved to notes.')});
@@ -330,7 +337,15 @@ $('#psave').onclick=saveWs;$('#pload').onclick=loadWs;$('#perase').onclick=async
 /* ---------- timer and privacy ---------- */
 let left=1500,tick;$('#timer').onclick=()=>{if(tick){clearInterval(tick);tick=0}else tick=setInterval(()=>{if(--left<=0){clearInterval(tick);tick=0;left=1500;say('Focus session done. Take a 5 minute break.')}show()},1000);show()};
 const show=()=>$('#timer').textContent=(tick?'❚❚ ':'▶ ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-function wipe(msg){sessionGeneration++;reading=false;$('#toolSearch').value='';filterTools();pdfTask?.destroy();pdfTask=null;for(const id of ['pw','kOA','kCORE','file'])$('#'+id).value='';ocrWorker?.terminate();ocrWorker=null;docs=[];notes=[];refs=[];deck=[];stats={n:0,ok:0,miss:{}};idx=null;list();$('#chat').textContent='';$('#q').value='';window.speechSynthesis?.cancel();say(msg)}
+$('#clearText').onclick=()=>{
+ $('#chat').replaceChildren();
+ $('#q').value='';
+ document.dispatchEvent(new Event('study-clear'));
+ window.speechSynthesis?.cancel();
+ say('Text cleared. Sources, highlights and notes kept.');
+ $('#q').focus();
+};
+function wipe(msg){document.dispatchEvent(new Event('study-clear'));sessionGeneration++;reading=false;$('#toolSearch').value='';filterTools();pdfTask?.destroy();pdfTask=null;for(const id of ['pw','kOA','kCORE','file'])$('#'+id).value='';ocrWorker?.terminate();ocrWorker=null;docs=[];notes=[];refs=[];deck=[];stats={n:0,ok:0,miss:{}};idx=null;list();$('#chat').textContent='';$('#q').value='';window.speechSynthesis?.cancel();say(msg)}
 $('#wipe').onclick=()=>wipe('Session deleted from this tab.');
 let idle;const rest=()=>{clearTimeout(idle);idle=setTimeout(()=>wipe('Session cleared after 20 idle minutes.'),12e5)};['pointerdown','keydown'].forEach(e=>addEventListener(e,rest));rest();
 addEventListener('pagehide',()=>wipe(''));
