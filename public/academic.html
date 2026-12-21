@@ -182,6 +182,7 @@ footer strong{color:var(--navy)}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ScholiNexus">
 <script src="/scholi-install.js" defer></script>
+<link rel="stylesheet" href="/ddc-constellation.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -250,6 +251,7 @@ footer strong{color:var(--navy)}
   <div class="field"><label for="ddcTopic">Book subject or topic</label><input id="ddcTopic" placeholder="e.g., Philippine history, robotics, climate change"></div>
   <div class="chips" data-fill="ddcTopic"><small>Try:</small><button class="chip" type="button">Philippine history</button><button class="chip" type="button">Robotics</button><button class="chip" type="button">Climate change</button><button class="chip" type="button">Poetry</button></div>
   <div class="actions"><button class="primary" id="ddcGo">Explain and suggest DDC area</button></div>
+  <div id="ddcSky"></div>
   <div class="result" id="ddcOut"><h3>Ten main classes</h3><div class="classes" id="classList"></div></div>
 </section>
 
@@ -330,21 +332,20 @@ footer strong{color:var(--navy)}
   <div id="basketBody"></div>
 </section>
 
-<section class="panel tab hidden" id="request" role="tabpanel" aria-labelledby="t-request">
-  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-mail"/></svg></span><div><h2>Request articles by email</h2></div></div>
-  <p class="hint">Cannot find an article, or need the full text of something you saved? Send a request and the librarian will reply to your email with open-access links or items the library is allowed to share. Replies are not instant, and some paywalled articles cannot be shared.</p>
+<section class="panel tab hidden" id="request" role="tabpanel" aria-labelledby="t-request" data-to="gslibrary@ssam.edu.ph">
+  <div class="panel-head"><span class="badge"><svg class="ico"><use href="#i-mail"/></svg></span><div><h2>Get or request articles</h2></div></div>
+  <p class="hint">First search free articles you can open now. If you still need help, send your request straight to the library by Microsoft Teams or email. No approval is needed to send it.</p>
+  <div class="field"><label for="reqDetails">1. What do you need?</label><textarea id="reqDetails" maxlength="600" placeholder="Topic or article title, e.g. reading habits of grade school pupils"></textarea></div>
+  <div class="actions"><button class="primary" id="reqFind" type="button">Find free articles now</button></div>
+  <div id="reqOut" aria-live="polite" style="margin:16px 0"></div>
+  <h3>2. Still need it? Message the library</h3>
   <div class="grid">
     <div class="field"><label for="reqName">Your name</label><input id="reqName" autocomplete="name" maxlength="80"></div>
-    <div class="field"><label for="reqEmail">Your email</label><input id="reqEmail" type="email" autocomplete="email" maxlength="120" placeholder="name@school email"></div>
-    <div class="field"><label for="reqGrade">Grade and section</label><input id="reqGrade" maxlength="60" placeholder="e.g., Grade 6 - Hope"></div>
-    <div class="field"><label for="reqType">What kind of help?</label><select id="reqType"><option value="articles">Journal or research articles</option><option value="topic">Help finding research on a topic</option><option value="fulltext">Full text of sources I saved</option><option value="other">Other academic request</option></select></div>
+    <div class="field"><label for="reqGrade">Grade and section, or position</label><input id="reqGrade" maxlength="60"></div>
   </div>
-  <div class="field"><label for="reqDetails">What do you need?</label><textarea id="reqDetails" maxlength="1500" placeholder="Topic, subject area or journal you are looking for, and what it is for (for example: Grade 6 research project on reading habits)."></textarea></div>
   <label class="check"><input type="checkbox" id="reqBasket"><span id="reqBasketLbl">Include my basket</span></label>
-  <label class="check"><input type="checkbox" id="reqConsent"><span>I agree that the library may email me about this request. My details are used only to answer it and are deleted automatically after 90 days.</span></label>
-  <div class="hp" aria-hidden="true"><label>Leave this empty<input id="reqWebsite" tabindex="-1" autocomplete="off"></label></div>
-  <div class="actions"><button class="primary" id="reqGo" type="button">Send request to the librarian</button></div>
-  <div id="reqOut" aria-live="polite" style="margin-top:16px"></div>
+  <div class="actions"><button class="primary" id="reqTeams" type="button">Send on Teams</button> <button class="primary" id="reqMail" type="button">Send by email</button> <button class="chip" id="reqCopy" type="button">Copy message</button></div>
+  <p class="hint">Library: gslibrary@ssam.edu.ph. Some paywalled articles cannot be shared.</p>
 </section>
 
   </main>
@@ -427,7 +428,7 @@ document.querySelectorAll('.panel input:not([type=number])').forEach(i=>i.addEve
 /* ---------- Result renderers ---------- */
 function renderRefs(items){return items.map(x=>`<article class="item"><h3>${esc(x.title)}</h3><p>${esc((x.authors||[]).map(a=>a.family?`${a.family}${a.given?', '+a.given:''}`:a.name||'').filter(Boolean).join('; ')||'Author metadata unavailable')} · ${esc(x.year||'Year unavailable')}</p><p>${esc(x.journal||x.publisher||x.type||'Publication details unavailable')}</p><p><span class="pill">${esc(x.source||'Metadata')}</span>${x.open_access?'<span class="pill">Open access flagged</span>':''}</p><p><b>APA 7:</b> ${esc(x.apa7||'Not available')}</p>${x.doi?`<p><a target="_blank" rel="noopener" href="${esc(doiHref(x.doi))}">https://doi.org/${esc(x.doi)}</a></p>`:''}${x.url?`<p><a target="_blank" rel="noopener" href="${esc(safeHref(x.url))}">Open source record</a></p>`:''}<div class="item-actions"><button class="secondary" type="button" data-copy-apa="${encodeURIComponent(x.apa7||'')}">Copy APA 7 citation</button>${saveBtn(x)}</div></article>`).join('')}
 const classes=[['000','Computer science, information & general works'],['100','Philosophy & psychology'],['200','Religion'],['300','Social sciences'],['400','Language'],['500','Science'],['600','Technology'],['700','Arts & recreation'],['800','Literature'],['900','History & geography']];$('classList').innerHTML=classes.map(x=>`<div class="class"><b class="num">${x[0]}</b>${x[1]}</div>`).join('');
-$('ddcGo').onclick=async()=>{const el=$('ddcOut');busy(el);try{const x=await call({action:'ddc',topic:$('ddcTopic').value});el.innerHTML=`<div class="item"><h3>Preliminary classification</h3><p><b>${esc(x.classification.suggested_number||'No number suggested')} — ${esc(x.classification.topic)}</b></p><p class="muted">${esc(x.classification.note)}</p></div>${ScholiRender.markdown(x.explanation)}<h3>DDC main classes</h3><div class="classes">${x.main_classes.map(c=>`<div class="class"><b class="num">${c.number}</b>${esc(c.name)}<p class="muted">${esc(c.examples)}</p></div>`).join('')}</div>`}catch(e){fail(el,e)}};
+$('ddcGo').onclick=async()=>{const el=$('ddcOut');busy(el);try{const x=await call({action:'ddc',topic:$('ddcTopic').value});dispatchEvent(new CustomEvent('ddc',{detail:x.classification.suggested_number}));el.innerHTML=`<div class="item"><h3>Preliminary classification</h3><p><b>${esc(x.classification.suggested_number||'No number suggested')} — ${esc(x.classification.topic)}</b></p><p class="muted">${esc(x.classification.note)}</p></div>${ScholiRender.markdown(x.explanation)}<h3>DDC main classes</h3><div class="classes">${x.main_classes.map(c=>`<div class="class"><b class="num">${c.number}</b>${esc(c.name)}<p class="muted">${esc(c.examples)}</p></div>`).join('')}</div>`}catch(e){fail(el,e)}};
 $('currGo').onclick=async()=>{const el=$('currOut');busy(el);try{const x=await call({action:'curriculum',grade:$('grade').value,subject:$('subject').value,question:$('question').value});el.innerHTML=ScholiRender.markdown(x.answer)+`<div class="levels"><span>Explain at another level:</span><button class="chip" type="button" data-level="Grade 4">Simpler (Grade 4)</button><button class="chip" type="button" data-level="Junior High School">Junior High</button><button class="chip" type="button" data-level="College">College</button></div>`;ScholiFollow.mount(el,{feature:'Subject help',context:'Grade: '+$('grade').value+'\nSubject: '+$('subject').value+'\nQuestion: '+$('question').value+'\nAnswer: '+x.answer,starters:['Explain it more simply','Give me another example','Quiz me on this']})}catch(e){fail(el,e)}};
 function renderOpenAccess(items){return items.map(x=>`<article class="item"><h3>${esc(x.title)}</h3><p>${esc((x.authors||[]).map(a=>a.name||[a.family,a.given].filter(Boolean).join(', ')).filter(Boolean).join('; ')||'Author metadata unavailable')} · ${esc(x.year||'Year unavailable')}</p><p>${esc(x.journal||x.type||'Publication details unavailable')} · <span class="pill">Open-access indexed</span></p><p><b>APA 7:</b> ${esc(x.apa7||'Not available')}</p>${x.full_text_url?`<p><a target="_blank" rel="noopener" href="${esc(safeHref(x.full_text_url))}">Open possible full text</a></p>`:''}${x.url?`<p><a target="_blank" rel="noopener" href="${esc(safeHref(x.url))}">Open publication record</a></p>`:''}<div class="item-actions"><button class="secondary" type="button" data-copy-apa="${encodeURIComponent(x.apa7||'')}">Copy APA 7 citation</button>${saveBtn(x)}</div></article>`).join('')}
 $('resourcesGo').onclick=async()=>{const el=$('resourcesOut');busy(el,'Searching open-access research and Library of Congress digitized collections...');try{const x=await call({action:'resources',query:$('resourceQuery').value,limit:8});el._records=x.open_access||[];const links=Object.entries(x.discovery_links||{}).map(([k,v])=>`<a class="pill" target="_blank" rel="noopener" href="${esc(v)}">${esc(k.replace('_',' '))}</a>`).join(' ');const loc=(x.library_of_congress||[]).map(a=>`<article class="item"><h3>${esc(a.title)}</h3><p>${esc(a.date||'Date unavailable')} · <span class="pill">Library of Congress</span></p><p>${esc(a.description||'')}</p><p><a target="_blank" rel="noopener" href="${esc(safeHref(a.url))}">Open LOC item</a></p></article>`).join('');el.innerHTML=`<p class="muted">${esc(x.notice)}</p><h3>Open-access scholarly records (${(x.open_access||[]).length})</h3>${saveAllBar((x.open_access||[]).length)}${renderOpenAccess(x.open_access||[])||'<p>No OA-indexed works found. Try alternate keywords or use the directory links.</p>'}<h3>Library of Congress digitized items (${(x.library_of_congress||[]).length})</h3>${loc||'<p>No matching digitized LOC items found.</p>'}<h3>Search this topic in other catalogs and repositories</h3><p>${links}</p>`;if(window.ScholiMetadataLibrary&&el._records.length)el.append(window.ScholiMetadataLibrary.saveButton(el._records));}catch(e){fail(el,e)}};
@@ -500,11 +501,12 @@ $('fetchGo').onclick=async()=>{const el=$('fetchOut');busy(el,'Retrieving one ap
 
 /* ---------- Article requests ---------- */
 function syncReq(){const n=basket.length,cb=$('reqBasket');cb.disabled=!n;if(!n)cb.checked=false;$('reqBasketLbl').textContent=n?`Include the ${n} source${n>1?'s':''} in my basket`:'Include my basket (it is empty)'}
-$('reqGo').onclick=async()=>{const out=$('reqOut'),btn=$('reqGo');btn.disabled=true;busy(out,'Sending your request...');try{const body={action:'submit',name:$('reqName').value,email:$('reqEmail').value,grade_section:$('reqGrade').value,type:$('reqType').value,details:$('reqDetails').value,consent:$('reqConsent').checked,website:$('reqWebsite').value,sources:$('reqBasket').checked?basket.slice(0,20).map(x=>({title:x.title,apa7:ScholiBasket.referenceOf(x),doi:x.doi,url:x.url})):[]};await callTo('/api/requests',body);out.innerHTML=`<div class="success-box" role="status"><b>Request sent.</b> The librarian will reply to ${esc(body.email)}. Please check your inbox (and spam folder) in the next few school days.</div>`;$('reqDetails').value='';$('reqConsent').checked=false;$('reqBasket').checked=false}catch(e){fail(out,e)}finally{btn.disabled=false}};
 document.addEventListener('click',e=>{const l=e.target.closest('[data-level]');if(!l)return;const g=$('grade');if([...g.options].some(o=>o.value===l.dataset.level)){g.value=l.dataset.level;$('currGo').click()}});
 
 syncCounts();showTab(location.hash.slice(1)||'ddc');
 </script>
 <script src="/scholi-videos.js" defer></script>
+<script src="/ddc-constellation.js"></script>
+<script src="/request-articles.js"></script>
 </body>
 </html>

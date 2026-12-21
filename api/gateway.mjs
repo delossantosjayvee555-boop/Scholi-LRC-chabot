@@ -1,3 +1,4 @@
+import {study} from '../lib/study.mjs';
 import {authorizeRoute} from '../lib/feature-routes.mjs';
 /**
  * Vercel (without Next.js) does not send two-part addresses such as /api/catalog/search to api/[...path].mjs.
@@ -49,10 +50,11 @@ async function adapt(request, handler) {
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
  if(p==='/api/chat/account')return account(r);
- if(method==='POST'&&['/api/ask','/api/deep-research'].includes(p)){
-   const denied=await guardChat(r,p==='/api/deep-research'?'deep_research':'chat');
+ if(method==='POST'&&['/api/ask','/api/deep-research','/api/study'].includes(p)){
+   const denied=await guardChat(r,p==='/api/deep-research'?'deep_research':p==='/api/study'?'study_studio':'chat');
    if(denied)return denied;
  }
+ if(p==='/api/study')return study(r);
  if(!(method==='POST'&&p==='/api/deep-research')){const denied=await authorizeRoute(r,p);if(denied)return denied;}
  if(p==='/api/library/discover')return Response.json({error:'Library discovery temporarily unavailable'},{status:503});
  if(p==='/api/read/cover-admin'){const {coverAdmin}=await import('../lib/read/cover-admin.mjs');return coverAdmin(r);}

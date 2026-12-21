@@ -1,0 +1,9 @@
+#ddcSky{background:radial-gradient(circle at 50% 40%,#16224a,#050a1c);color:#e8eefc;border-radius:16px;padding:12px;margin:14px 0}
+#ddcSky svg{width:100%;height:auto;display:block}#ddcSky line{stroke:#22d3ee;stroke-opacity:.3}#ddcSky line.lit{stroke:#d4af37;stroke-opacity:1;stroke-width:3}
+#ddcSky text{fill:#e8eefc;font-size:11px;text-anchor:middle}#ddcSky text.n{font-weight:700;font-size:13px}#ddcSky .col{opacity:0}#ddcSky .sorted .col,#ddcSky svg.sorted .col{opacity:1}
+.sky-star{cursor:pointer}.sky-star:hover circle,.sky-star:focus circle{stroke:#fff;stroke-width:3}
+#ddcSky .book{transition:transform 1.2s ease}
+.sky-bar{display:flex;gap:8px;flex-wrap:wrap}#ddcSky button{background:#1d2c5c;color:#fff;border:1px solid #3b4f8f;border-radius:8px;padding:6px 10px;cursor:pointer}
+.sky-shelf{display:flex;position:relative;margin-top:8px}#ddcSky .sky-shelf button{flex:1;min-width:0;padding:10px 0;font-size:11px;border-radius:2px;border:0;border-bottom:6px solid hsl(var(--h) 80% 60%)}
+.sky-shelf i{position:absolute;top:-8px;bottom:-4px;width:3px;background:#fff;box-shadow:0 0 8px #fff;pointer-events:none}.sky-shelf i[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){#ddcSky .book{transition:none}}

@@ -58,7 +58,7 @@
     pos.forEach((a, i) => [1, 3, 7].forEach((k) => { const b = pos[(i + k) % 10]; h += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }));
     SUBS.forEach((s, i) => { h += '<g class="nd" tabindex="0" data-i="' + i + '"><circle cx="' + pos[i][0] + '" cy="' + pos[i][1] + '" r="11"/><text x="' + pos[i][0] + '" y="' + (pos[i][1] - 18) + '" text-anchor="middle">' + s[0] + '</text></g>'; });
     o.innerHTML = h + '</svg><div class="nx-info nx-glass">Select a subject to explore.</div><button type="button" class="nx-x">✕ Close</button>';
-    const pick = (g) => { o.querySelectorAll('.nd').forEach((z) => z.classList.remove('sel')); g.classList.add('sel'); const s = SUBS[g.dataset.i]; o.querySelector('.nx-info').innerHTML = '<b>' + s[0] + ' — ' + s[1] + '</b><br>' + s[2] + '<br><a href="/catalog.html">Browse the catalog →</a>'; sound.page(); };
+    const pick = (g) => { o.querySelectorAll('.nd').forEach((z) => z.classList.remove('sel')); g.classList.add('sel'); const s = SUBS[g.dataset.i]; o.querySelector('.nx-info').innerHTML = '<b>' + s[0] + ' — ' + s[1] + '</b><br>' + s[2] + '<br><a href="/academic.html?class=' + s[0] + '#ddc">Explore in the DDC Tutor →</a> · <a href="/catalog.html">Browse the catalog →</a>'; sound.page(); };
     o.querySelectorAll('.nd').forEach((g) => { g.onclick = () => pick(g); g.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } }; });
     o.querySelector('.nx-x').onclick = () => o.remove(); document.body.appendChild(o);
   }

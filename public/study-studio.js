@@ -45,13 +45,15 @@ async function readPDF(file,generation,report){
  const useOCR=$('#ocr').checked,parts=[],missed=[],failed=[];
  try{
   const pdf=await task.promise,limit=Math.min(200,pdf.numPages);
+  const ahead=new Map(),fetchPage=k=>pdf.getPage(k).then(async page=>({page,content:await page.getTextContent()}));
   for(let n=1;n<=limit && generation===sessionGeneration;n++){
+   for(let k=n;k<=Math.min(limit,n+5);k++)if(!ahead.has(k)){const job=fetchPage(k);job.catch(()=>{});ahead.set(k,job)}
    const progress='page '+n+' of '+limit;
    say('Reading '+progress+'…');
    let page,text='',method='';
    try{
-    page=await pdf.getPage(n);
-    const content=await page.getTextContent().catch(()=>({items:[]}));
+    const got=await ahead.get(n).catch(async()=>({page:await pdf.getPage(n),content:{items:[]}}));
+    page=got.page;const content=got.content;ahead.delete(n);
     text=content.items.map(i=>(i.str||'')+(i.hasEOL?'\n':' ')).join('').trim();
     if(useOCR && text.length<30 && generation===sessionGeneration){
      say('Scanning '+progress+' for English text…');
