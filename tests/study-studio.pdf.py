@@ -42,7 +42,7 @@ with sync_playwright() as p:
     page.click('#sources summary')
     page.select_option('#sources select','1')
     assert 'Monday' in page.inner_text('.extracted')
-    assert page.locator('#tools button').count()==21
+    assert page.locator('#tools button').count()==22  # Includes Document map
     page.fill('#toolSearch','quiz')
     assert page.locator('#tools button:visible').count()==1
     page.click('#tools button:visible')

@@ -56,3 +56,28 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}.panel input[type=pa
 #tools small{display:block;font-size:.81rem;font-weight:450;color:#33435e;line-height:1.35;margin-left:31px}
 :focus-visible{outline:3px solid #cf8200;outline-offset:2px}
 @media(max-width:850px){.mid{order:0}.panel{overflow-wrap:anywhere}#modes label{padding:7px 12px}header{padding:12px}.empty{margin:0}.card{overflow:auto}}
+#sources li[hidden],#readerGuide [hidden]{display:none}
+#sources .guideOpen,#groups select{width:100%;padding:9px;background:#e0f5f0;color:#075c53;font-weight:650;font-size:.87rem}
+#groups small,#readerGuide small{display:block;color:#475672;margin:6px 0}
+#readerGuide{border:0;border-radius:20px;padding:0;width:min(1000px,96vw);max-height:92dvh;color:var(--ink);overflow-wrap:anywhere}
+#readerGuide::backdrop{background:#07142cd6}
+.guideTop,.guideRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.guideTop{position:sticky;top:0;z-index:2;background:var(--navy);color:white;padding:12px 20px}
+.guideTop button{background:#ffffff26}
+.guideBody{display:grid;grid-template-columns:30% minmax(0,1fr)}
+.guideBody>div{min-width:0;padding:20px}
+.guideBody>div:first-child{background:#f2f6fb}
+#readerGuide h3{margin:14px 0 8px;font-size:1rem}
+#readerGuide input{width:100%;min-width:0;border:1px solid #b7c5db;border-radius:9px;padding:9px}
+.guideTags,.guideLinks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.guideTags button,.guideLinks button{font-size:.88rem;background:#d7f2ec;color:#08574f;padding:6px 10px;text-align:left;max-width:100%}
+.guidePages{max-height:32dvh;overflow:auto;margin-top:10px}
+.guidePages button{display:block;width:100%;background:white;text-align:left;color:#293956;font-size:.86rem;margin:5px 0}
+.guidePages strong{display:block;color:#075d57}
+.guidePages [aria-pressed=true]{box-shadow:inset 4px 0 #08887e;background:#ddf5f0}
+.guideText{position:relative;white-space:pre-wrap;max-height:45dvh;overflow:auto;line-height:1.85;font-size:1.08rem;padding:15px 10px;border-block:1px solid #dde5ef;user-select:text}
+.guideText mark{background:#ffe695;color:inherit}
+.guideText .match{background:#b8efdf}
+.guideText .chosen{border-bottom:3px solid #ba7400}
+@media(max-width:700px){.guideBody{display:block}.guideBody>div{padding:12px}.guidePages{max-height:15dvh}.guideText{max-height:40dvh}}
+.guidePicks{margin:10px 0}.guidePicks summary{cursor:pointer;color:#075c53;font-weight:650}.guidePicks button{display:block;text-align:left;background:white;color:#243752;font-size:.86rem;margin:6px 0;width:100%}

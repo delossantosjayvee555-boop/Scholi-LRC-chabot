@@ -105,7 +105,7 @@ async function addFiles(files){
     if(!parts.some(p=>p.text.trim())){
      results.push(f.name+' — '+(report.summary||'No readable text.')+' Try a clearer copy.');continue
     }
-    docs.push({name:f.name,parts,...report});
+    guideGroup="";docs.push({name:f.name,parts,...report});
     results.push(f.name+' added.');list();
    }catch(err){
     results.push(f.name+' — '+(err?.name==='PasswordException'?'Unlock this PDF before adding it.':'Could not open this file. Check the format and try a fresh copy.'));
@@ -117,6 +117,7 @@ async function addFiles(files){
  }
 }
 function list(){
+ refreshGuide();
  idx=null;deck=[];$('#sources').replaceChildren();
  docs.forEach((d,i)=>{
   const li=el('li'),row=el('div',null,'source-row'),b=el('button','×');
@@ -133,7 +134,7 @@ function list(){
    page.onchange=()=>text.textContent=d.parts[page.value]?.text||'';
    page.onchange();
   };
-  li.append(preview);$('#sources').append(li);
+  li.hidden=!!guideGroup&&guideGroup!==(d.group||'Unfiled');li.append(guideButton(d),preview);$('#sources').append(li);
  });
 }
 $('#drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};
