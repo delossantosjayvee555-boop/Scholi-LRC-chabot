@@ -20,7 +20,7 @@
   const status = async () => { try { return await (await fetch(API, { cache: 'no-store' })).json(); } catch (e) { return { ok: false }; } };
   async function post(body) {
     try {
-      const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch(API, { signal: AbortSignal.timeout(60000), method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       return { status: r.status, j: await r.json().catch(() => ({})) };
     } catch (e) { return { status: 0, j: { ok: false, error: 'Could not reach the server.' } }; }
   }

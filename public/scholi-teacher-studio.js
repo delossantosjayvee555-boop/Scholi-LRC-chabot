@@ -212,14 +212,14 @@
     btn.disabled = true; $('frStatus').textContent = 'Searching…'; $('frResults').innerHTML = '';
     try {
       const body = { q, subject: val('frSubject'), kind: $('frKind').value, license: $('frLicense').value, providers: [...document.querySelectorAll('[data-prov]:checked')].map((c) => c.dataset.prov) };
-      const r = await fetch('/api/teacher/resources', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch('/api/teacher/resources', { signal: AbortSignal.timeout(45000), method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || 'Search is unavailable right now.');
       found = j.results;
       const st = Object.entries(j.status).map(([k, v]) => k + ': ' + (v.ok ? v.count + ' found' : v.reason)).join(' · ');
       $('frStatus').textContent = found.length + ' result(s). ' + st;
       $('frResults').innerHTML = found.map(card).join('') || empty('Nothing found. Try different or fewer words.');
-    } catch (e) { $('frStatus').textContent = e.message; }
+    } catch (e) { $('frStatus').textContent = e.name === 'TimeoutError' ? 'The search took too long. Please try again.' : e.message; }
     finally { btn.disabled = false; }
   });
   const curList = () => d().resLists.find((l) => l.id === $('frList').value);
