@@ -10,3 +10,7 @@ Opt-in OCR (Tesseract.js, pages marked OCR); outline; study plan; similarity rev
 Checked: OpenAlex now requires an API key, so it is excluded. ERIC, Zenodo and DataCite are keyless per their docs, but browser access (CORS) was not verified; a source that fails is skipped with a notice.
 Still not built: custom Web Worker (pdf.js already parses in its own worker), interactive drag-and-drop graphs, saved personal workspace with encryption, oral exam simulator, admin statistics, arXiv/CORE/HERDIN search APIs.
 Untested: OCR on real scans, PDF and PPTX reading, the three new sources against live services.
+
+## Chat with your document
+public/study-chat.js + lib/study-chat.mjs (POST /api/study). Ask questions, follow-ups, and "give me 20 questions". Needs chat sign-in; each request (each batch of 10 questions) counts toward the daily limit. Asks consent before sending selected passages to the AI provider. Tests: tests/study-chat.test.mjs.
+public/study-engine.js reads every sentence of every page and writes question sets (up to 500) and answers without AI. AI is used only for sets of 20 or fewer, essay/situational sets (max 50), "use AI" requests, and chat answers. Device-written questions are sentence-based. PDF limit: 3,000 pages, 100 MB.
