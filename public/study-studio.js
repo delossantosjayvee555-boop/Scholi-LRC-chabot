@@ -44,7 +44,7 @@ async function readPDF(file,generation,report){
   standardFontDataUrl:root+'standard_fonts/',wasmUrl:root+'wasm/'});
  const useOCR=$('#ocr').checked,parts=[],missed=[],failed=[];
  try{
-  const pdf=await task.promise,limit=Math.min(200,pdf.numPages);
+  const pdf=await task.promise,limit=Math.min(3000,pdf.numPages);
   for(let n=1;n<=limit && generation===sessionGeneration;n++){
    const progress='page '+n+' of '+limit;
    say('Reading '+progress+'…');
@@ -65,7 +65,7 @@ async function readPDF(file,generation,report){
   }
   const scans=parts.filter(p=>p.at.includes('OCR')).length;
   report.summary=parts.length+' of '+pdf.numPages+' pages read · '+scans+' scanned';
-  if(limit<pdf.numPages)report.summary+=' · First 200 pages only';
+  if(limit<pdf.numPages)report.summary+=' · First 3,000 pages only';
   if(missed.length)report.summary+=' · No text on pages '+missed.join(', ');
   if(failed.length)report.summary+=' · Reader error on pages '+failed.join(', ')+'. Retry with a clearer PDF.';
   if(!useOCR&&missed.length)report.summary+=' · Enable scanning and add the file again.';
@@ -94,7 +94,7 @@ async function addFiles(files){
  try{
   for(const f of [...files]){
    if(generation!==sessionGeneration)return;
-   if(docs.length>=8||f.size>15e6){results.push(f.name+' exceeds the limit of 8 files or 15 MB each.');continue}
+   if(docs.length>=8||f.size>100e6){results.push(f.name+' exceeds the limit of 8 files or 100 MB each.');continue}
    const report={};
    say('Reading '+f.name+'…');
    try{
