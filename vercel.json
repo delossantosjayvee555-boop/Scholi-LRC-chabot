@@ -17,6 +17,10 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/api/study",
+      "destination": "/api/gateway?__p=study"
+    },
+    {
       "source": "/api/metadata/refresh",
       "destination": "/api/metadata?refresh=1"
     },
