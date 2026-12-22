@@ -13,6 +13,7 @@ import {nativeSimilarity} from '../lib/native-similarity.mjs';
 import {supabaseHealth} from '../lib/supabase-health.mjs';
 import {deep} from '../lib/pilot/deep.mjs';
 import {vision} from '../lib/vision.mjs';
+import {studyChat} from '../lib/study-chat.mjs';
 import {providerOrder,hasOpenAIText,aiText} from '../lib/ai-text.mjs';
 import {admit,busyResponse,sameOrigin,boundedJson} from '../lib/admission.mjs';
 import {createReadApi,readRoute} from '../lib/read/api.mjs';
@@ -48,7 +49,7 @@ async function adapt(request, handler) {
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
  if(p==='/api/chat/account')return account(r);
- if(method==='POST'&&['/api/ask','/api/deep-research'].includes(p)){
+ if(method==='POST'&&['/api/ask','/api/deep-research','/api/study'].includes(p)){
    const denied=await guardChat(r);
    if(denied)return denied;
  }
@@ -61,6 +62,7 @@ const run = (method) => async (request) => {
  if(p==='/api/shelf')return shelf(r);
  if(p.startsWith('/api/videolib/'))return videolib(r);
  if(p==='/api/vision')return vision(r);
+ if(p==='/api/study')return studyChat(r);
  if(p==='/api/teacher/polish')return teacherPolish(r);
  if(p==='/api/teacher/resources')return teacherResources(r);
  if(p==='/api/teacher/microsoft')return teacherMicrosoft(r);
