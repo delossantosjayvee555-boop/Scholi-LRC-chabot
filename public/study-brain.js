@@ -8,8 +8,8 @@ const tok=t=>{t=t.toLowerCase();const w=seg?[...seg.segment(t)].filter(x=>x.isWo
 const CATS={Definitions:/\b(is defined|are defined|refers? to|means|is an?|are the|tumutukoy|ay isang)\b/i,Purpose:/\b(purpose|aims?|objectives?|this (study|paper|chapter)|layunin)\b/i,Process:/\b(first|second|then|next|finally|steps?|process|method|procedure)\b/i,'Causes and effects':/\b(because|causes?|effects?|leads? to|results? in|therefore|due to|dahil)\b/i,Examples:/\b(for example|for instance|such as|e\.g\.|halimbawa)/i,Findings:/\b(found|findings|results? (show|reveal)|revealed|concluded?)\b/i,Recommendations:/\b(recommend|should|suggests?|implications?)\b/i};
 let cache=null,memory=[];
 function index(){
- const key=docs.map(d=>d.name+d.parts.length).join('|');
- if(cache?.key===key&&cache.first===docs[0])return cache;
+ const key=docs.map(d=>d.parts.length).join("|");
+ if(cache?.key===key&&docs.every((d,i)=>cache.sources[i]===d))return cache;
  memory=[];
  const S=[],seen=new Set(),post=new Map();
  for(const d of docs)for(const p of d.parts)for(const raw of p.text.replace(/-\n/g,'').replace(/\s+/g,' ').split(/(?<=[.!?])\s+|(?<=[。！？])/)){
@@ -24,7 +24,7 @@ function index(){
  const concepts=[...count].filter(([g,n])=>n>2||(n>1&&g.includes(' '))).map(([g,n])=>[g,n*g.split(' ').reduce((a,w)=>a+idf(w),0)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])
   .filter((g,i,a)=>!a.slice(0,i).some(h=>h.includes(g)||g.includes(h))).slice(0,15);
  S.forEach(x=>x.w=x.t.reduce((a,w)=>a+post.get(w).size,0)/Math.sqrt(x.t.length||1));
- return cache={key,first:docs[0],S,post,idf,concepts};
+ return cache={key,sources:docs.slice(),S,post,idf,concepts};
 }
 function search(q,extra=[]){
  const {S,post,idf}=index(),score=new Map(),terms=new Map();
@@ -46,7 +46,7 @@ const overview=()=>{const {S}=index(),pick=new Set();
 const para=(c,list)=>{const p=el('p');list.forEach(x=>p.append(x.s+' ',el('span','('+x.d.name+', '+x.at+') ','cite')));c.append(p)};
 async function api(body){
  const r=await fetch('/api/study',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(j.error||'The AI is unavailable. Sign in on the chat page, then retry.');return j.reply||''}
+ if(!r.ok||typeof j.reply!=='string'||!j.reply.trim())throw new Error(j.error||'The AI is unavailable. Sign in on the chat page, then retry.');return j.reply||''}
 
 const label=el('label',null,'chk'),ai=el('input');ai.type='checkbox';ai.id='aiAnswers';
 label.append(ai,' AI answers: any language, follow-ups, general knowledge');
@@ -66,14 +66,19 @@ async function answer(q){
   try{
    if(ids.length<3){const k=await api({mode:'terms',question:q,history,vocabulary:concepts});ids=search(q,k.split(/[,\n]/))}
    if(!c.isConnected||generation!==sessionGeneration)return;
-   const picked=ids.length?ids.flatMap(i=>[S[i-1],S[i],S[i+1]]).filter(Boolean):overview();
+   const picked=ids.length?ids.flatMap(i=>[S[i-1],S[i],S[i+1]].filter(x=>x?.d===S[i].d)):overview();
    const passages=[...new Set(picked)].map(x=>'['+x.at+'] '+x.s).join('\n').slice(0,9000);
    const reply=await api({mode:'answer',question:q,history,passages,level:$('#level').value});
    if(!c.isConnected||generation!==sessionGeneration)return;
    const p=el('p',reply);p.style.whiteSpace='pre-wrap';wait.replaceWith(p);c.append(el('span','AI answer · check it against your source','cite'));
    remember(c,{q,a:reply.slice(0,700)});
-  }catch(e){wait.textContent=e.message}
-  return;
+   return;
+  }catch{
+   if(!c.isConnected||generation!==sessionGeneration)return;
+   ids=search(q);
+   wait.textContent=ids.length?'AI unavailable. Showing matching passages from your sources.':'AI unavailable. No local passage matched. Try another keyword.';
+   if(!ids.length)return;
+  }
  }
  if(!ids.length){c.append(el('p','No passage matches. Try a key concept ('+concepts.slice(0,5).join(', ')+') or tick “AI answers” for other languages.'));return}
  const top=ids.slice(0,4).sort((a,b)=>a-b).map(i=>S[i]);
