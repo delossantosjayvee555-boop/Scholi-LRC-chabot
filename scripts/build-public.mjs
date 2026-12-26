@@ -7,3 +7,24 @@ const out=new URL('../public/vendor/pdfjs/',import.meta.url);
 await mkdir(out,{recursive:true});
 for(const [src,dst] of [['build/pdf.min.mjs','pdf.min.mjs'],['build/pdf.worker.min.mjs','pdf.worker.min.mjs'],['LICENSE','LICENSE']])await copyFile(new URL(src,base),new URL(dst,out));
 for(const dir of ['cmaps','standard_fonts','wasm'])await cp(new URL(dir+'/',base),new URL(dir+'/',out),{recursive:true});
+
+// Temporary review on this preview only. Never log credentials or provider response text.
+if (process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='development/chat-preview-8b2aca39') {
+  const key=process.env.OPENCHEAP_API_KEY;
+  if(key)try {
+    const r=await fetch('https://api.opencheap.si/v1/models',{headers:{authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(10000)});
+    console.log('Catalog status',r.status);
+    if(r.ok){
+      const {data}=await r.json();
+      if(Array.isArray(data)){
+        console.log('Catalog count',data.length);
+        const configured=process.env.OPENCHEAP_DEFAULT_MODEL||process.env.OPENCHEAP_MODEL||'opencheap/claude-sonnet-5';
+        const m=data.find(x=>x.id===configured);
+        console.log('Catalog configured model present',!!m);
+        if(m)for(const [k,v] of Object.entries({context:m.context_length,input:m.pricing?.prompt,output:m.pricing?.completion,max:m.max_output_tokens})){
+          if(v!=null&&Number.isFinite(Number(v)))console.log('Catalog',k,Number(v));
+        }
+      }
+    }
+  }catch{console.log('Catalog unavailable')}
+}
