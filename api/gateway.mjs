@@ -1,3 +1,4 @@
+import {discover} from '../lib/discovery-directory.mjs';
 import {study} from '../lib/study.mjs';
 import {authorizeRoute} from '../lib/feature-routes.mjs';
 /**
@@ -56,7 +57,7 @@ const run = (method) => async (request) => {
  }
  if(p==='/api/study')return study(r);
  if(!(method==='POST'&&p==='/api/deep-research')){const denied=await authorizeRoute(r,p);if(denied)return denied;}
- if(p==='/api/library/discover')return Response.json({error:'Library discovery temporarily unavailable'},{status:503});
+ if(p==='/api/library/discover')return discover(r);
  if(p==='/api/read/cover-admin'){const {coverAdmin}=await import('../lib/read/cover-admin.mjs');return coverAdmin(r);}
  if(p.startsWith('/api/read/')){const x=readApi(r);if(x)return x;}
  if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.internalChat):Response.json({error:'Use POST'},{status:405});}
