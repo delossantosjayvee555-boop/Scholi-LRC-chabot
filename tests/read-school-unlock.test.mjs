@@ -4,9 +4,10 @@ import {createReadApi,readRoute} from '../lib/read/api.mjs';
 const PIN='4821-test';
 test('unlock tokens: valid, expired, wrong PIN, tampered, malformed',()=>{
   const t=issueUnlock(PIN,1e12);assert.ok(verifyUnlock(t.token,PIN,1e12+1000));
-  assert.equal(verifyUnlock(t.token,PIN,t.expiresAt+1),false);
+  assert.equal(verifyUnlock(t.token,PIN,t.expiresAt),false);
   assert.equal(verifyUnlock(t.token,'other',1e12+1000),false);
   assert.equal(verifyUnlock(t.token.replace(/.$/,c=>c==='0'?'1':'0'),PIN,1e12+1000),false);
+  assert.equal(verifyUnlock(t.token+'.extra',PIN,1e12+1000),false);
   for(const bad of ['',null,undefined,'x','1.2','9999999999999.'+'0'.repeat(64)])assert.equal(verifyUnlock(bad,PIN,1e12),false);
   assert.equal(issueUnlock('',1),null);assert.equal(verifyUnlock(t.token,'',1e12),false);
 });
@@ -33,3 +34,4 @@ test('school-unlock endpoint: needs POST and the PIN; never leaks the PIN',async
   const r=await route(req('/api/read/school-unlock',{'x-admin-pin':PIN},'POST'));const j=await r.json();
   assert.equal(r.status,200);assert.ok(verifyUnlock(j.token,PIN));assert.ok(!JSON.stringify(j).includes(PIN));
 });
+
