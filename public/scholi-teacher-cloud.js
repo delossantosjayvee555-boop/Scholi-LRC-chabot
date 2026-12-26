@@ -10,11 +10,17 @@
   const KEEP_LOCAL = ['names', 'seating', 'drafts', 'exports'];
   const KIND = { plan: 'Lesson plan', resources: 'Resource list', bank: 'Question set' };
   const when = (t) => { try { return new Date(t).toLocaleString(); } catch (e) { return ''; } };
-  const getV = () => { try { return Number(JSON.parse(localStorage.getItem(VKEY)).version) || 0; } catch (e) { return 0; } };
-  const setV = (v) => { try { localStorage.setItem(VKEY, JSON.stringify({ version: v })); } catch (e) { /* storage full or blocked */ } };
+  const getV = () => { try { return Number(JSON.parse(localStorage.getItem(VKEY + ':' + st.workspace)).version) || 0; } catch (e) { return 0; } };
+  const setV = (v) => { try { localStorage.setItem(VKEY + ":" + st.workspace, JSON.stringify({ version: v })); } catch (e) { /* storage full or blocked */ } };
   const say = (t, bad) => { $('cloudResult').innerHTML = bad ? '<span class="err">' + esc(t) + '</span>' : esc(t); };
   async function call(path, opts) {
-    try { const r = await fetch(path, { signal: AbortSignal.timeout(30000), ...opts }); return { status: r.status, j: await r.json().catch(() => ({})) }; }
+    const key = st.workspace;
+    const scoped = path.startsWith(API) && (path !== API || opts?.method === 'POST');
+    if (scoped && !key) return {status:409,j:{ok:false,error:'Check your school sign-in first.'}};
+    if (scoped) opts = {...opts,headers:{...opts?.headers,'x-scholi-workspace':key}};
+    try { const r = await fetch(path, { signal: AbortSignal.timeout(30000), ...opts }); const j = await r.json().catch(() => ({}));
+      if (scoped && key !== st.workspace) return {status:409,j:{ok:false,error:'Your school account changed. Reload before continuing.'}};
+      return {status:r.status,j}; }
     catch (e) { return { status: 0, j: { ok: false, error: 'Could not reach the server.' } }; }
   }
   const post = (body) => call(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

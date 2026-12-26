@@ -120,3 +120,17 @@ test('writes need the same origin, and database trouble is reported plainly', as
   const r = await run(get('', sess(ANA)), down); assert.equal(r.status, 502); const t = await r.text(); assert.match(t, /not reachable/); assert.ok(!t.includes('svc-key'));
   const busy = await run(get('', sess(ANA)), supa(), { admission: async () => ({ ok: false }) }); assert.equal(busy.status, 429);
 });
+
+test('a stale teacher tab cannot write to a different signed-in workspace',async()=>{
+ const db=supa();
+ const {workspace}=await (await run(get('',sess(ANA)),db)).json();
+ assert.match(workspace,/^[0-9a-f]{64}$/);
+ const header={'x-scholi-workspace':workspace};
+ const payload={action:'push',data:WS(),baseVersion:0};
+ const before=db.calls.length;
+ const denied=await run(post(payload,sess(BEN),header),db);
+ assert.equal(denied.status,409);
+ assert.equal((await denied.json()).code,'account_changed');
+ assert.equal(db.calls.length,before);
+ assert.equal((await run(post(payload,sess(ANA),header),db)).status,200);
+});
