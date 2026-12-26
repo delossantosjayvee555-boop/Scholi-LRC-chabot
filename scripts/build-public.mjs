@@ -19,6 +19,11 @@ if (process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='d
       if(Array.isArray(data)){
         console.log('Catalog count',data.length);
         const configured=process.env.OPENCHEAP_DEFAULT_MODEL||process.env.OPENCHEAP_MODEL||'opencheap/claude-sonnet-5';
+        const candidates=data.filter(row=>/^[a-z0-9.:_/-]{3,90}$/i.test(row.id)&&/llama|gpt-oss|deepseek|gemini.*flash|sonnet|qwen.*(vl|flash)/i.test(row.id));
+        for(const row of candidates.slice(0,45)){
+          const number=v=>v!=null&&Number.isFinite(Number(v))?Number(v):null;
+          console.log('Catalog candidate',row.id,number(row.context_length),number(row.pricing?.prompt),number(row.pricing?.completion));
+        }
         const m=data.find(x=>x.id===configured);
         console.log('Catalog configured model present',!!m);
         if(m)for(const [k,v] of Object.entries({context:m.context_length,input:m.pricing?.prompt,output:m.pricing?.completion,max:m.max_output_tokens})){
