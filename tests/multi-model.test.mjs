@@ -7,7 +7,8 @@ const pick=(q,env={})=>plan('',messages(q),{},env)[0]?.model;
 test('intent, grade, premium opt-in, documents and budget',()=>{
  assert.equal(pick('hello'),'llama-3.1-8b');
  assert.equal(pick('grade 4 solve fractions'),'deepseek-v4.1-flash');
- assert.equal(pick('solve equations'),'deepseek-v4-pro');
+ assert.equal(pick('solve equations'),'gpt-oss-120b');
+ assert.equal(pick('solve equations',{OPENCHEAP_PRO_REVIEWED:'on'}),'deepseek-v4-pro');
  assert.equal(pick('formal proof'),'gpt-oss-120b');
  assert.equal(pick('x'.repeat(17000)),'kimi-k2.5');
  assert.equal(pick('literature review'),'deepseek-v4.1-flash');
