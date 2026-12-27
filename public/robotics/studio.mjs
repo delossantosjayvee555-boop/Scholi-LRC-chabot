@@ -35,6 +35,17 @@ export async function startStudio() {
     camera.position.set(dist * Math.sin(yaw) * Math.cos(pitch), dist * Math.sin(pitch), dist * Math.cos(yaw) * Math.cos(pitch));
     camera.lookAt(0, 0, 0); renderer.render(scene, camera);
   };
+  canvas.snapshot = () => {
+    draw();
+    const thumb=document.createElement('canvas');
+    thumb.width=240; thumb.height=160;
+    const ctx=thumb.getContext('2d');
+    ctx.fillStyle='#eff6ff'; ctx.fillRect(0,0,240,160);
+    const scale=Math.min(240/canvas.width,160/canvas.height);
+    const w=canvas.width*scale,h=canvas.height*scale;
+    ctx.drawImage(canvas,(240-w)/2,(160-h)/2,w,h);
+    return thumb.toDataURL('image/jpeg',0.8);
+  };
   const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; renderer.setPixelRatio($('#low').checked ? 1 : Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); };
   const rebuild = () => {
     for (const m of [...robot.children]) { robot.remove(m); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }

@@ -48,6 +48,7 @@ async function adapt(request, handler) {
 }
 const run = (method) => async (request) => {
  const r=restore(request),p=new URL(r.url).pathname;
+ if(p==='/api/robotics/gallery')return (await import('../lib/robotics/gallery.mjs')).gallery(r);
  if(p==='/api/chat/account')return account(r);
  if(method==='POST'&&['/api/ask','/api/deep-research','/api/study'].includes(p)){
    const denied=await guardChat(r);
