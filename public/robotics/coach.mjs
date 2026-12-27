@@ -2,6 +2,8 @@
 export const LEARN = Object.freeze({
   ridge: {goal:'Climb to the pass.', hints:['Head east along the ridge.', 'Compare the cost with legs and wheels.']},
   reef: {goal:'Steer through the reef.', hints:['Watch the current.', 'Try two moves east.']},
+  pet: {goal:'Move the pet to its friend.', hints:['Count the squares.', 'Add Move twice, then try Beep.']},
+  sort: {goal:'Sort the two loads before parking.', hints:['Use the arm on both green squares.', 'Move once and use the tool. Repeat, then park.']},
   first:  { goal: 'Put steps in order.', hints: ['Count the squares to the yellow spot.', 'Use one Move for each square.'] },
   corner: { goal: 'Combine moving and turning.', hints: ['A wall blocks the straight path.', 'Go part of the way, turn right, then move.'] },
   loop:   { goal: 'Shorten a program with a loop.', hints: ['Which step happens again and again?', 'Put Move inside a Repeat block.'] },

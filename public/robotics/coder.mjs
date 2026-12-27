@@ -1,7 +1,7 @@
 import { customMissions } from './teacher.mjs';
 import { LEARN, feedback } from './coach.mjs';
 import { loadBlockly, toTree } from './blocks.mjs';
-import { ARENAS, MISSIONS, run } from './program.mjs';
+import { ARENAS, MISSIONS, forGrade, run } from './program.mjs';
 import { physicsWorld, specs, cannot } from './sim.mjs';
 import { startView } from './view3d.mjs';
 import { TEMPLATES, part } from './design.mjs';
@@ -13,7 +13,7 @@ export async function startCoder() {
   const R = await import('/vendor/rapier/rapier.mjs'); await R.init();
   const view = startView($('#arena')), B = await loadBlockly(), ws = B.workspace;
   let timer, pending = null, at = 0, hint = 0, tries = (() => { const t = read('tries'); return Array.isArray(t) ? {} : t; })();
-  const all = () => [...MISSIONS, ...customMissions()];
+  const all = () => [...forGrade(Number($('#grade').value)), ...customMissions()];
   const learn = (m) => LEARN[m.id] ?? { goal: m.objective || 'Reach the goal.', hints: ['Plan the route square by square.', 'Press Step and watch each block.'] };
   const mission = () => all().find((m) => m.id === $('#mission').value) ?? MISSIONS[0];
   const button = (text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; return b; };
@@ -70,11 +70,16 @@ export async function startCoder() {
     }
     $('#quick').replaceChildren(...actions, ...extra);
   }
-  function choose() { hint = 0; reset(); const r = robot(); const m = mission(), a = ARENAS[m.arena]; $('#strength').disabled = ['land','mountain'].includes(m.arena); $('#objective').textContent = `Objective: ${learn(m).goal} Success: ${m.goal ? 'reach the yellow spot' : 'explore freely'}${m.tasks ? ' and use your tool on every green marker' : ''}${m.must ? ' using the required block' : ''}.`; $('#runNote').textContent = `${a.name}: ${m.goal ? 'reach the yellow spot.' : 'free play, no goal.'} ${a.note}${r.practice ? ` Practice robot: ${r.practice}. Build your own in Construct.` : ''}${m.must ? ' Use: ' + ({ repeat: 'repeat', blocked: 'blocked ahead?' }[m.must] ?? m.must) + '.' : ''}`; }
+  function choose() {
+    const lesson = learn(mission());
+    $('#walkthrough').replaceChildren(...['Read the goal and point to the destination.', ...lesson.hints, 'Use Step to check each block. Change one thing and run again.'].map(text => {
+      const li = document.createElement('li'); li.textContent = text; return li;
+    }));
+     hint = 0; reset(); const r = robot(); const m = mission(), a = ARENAS[m.arena]; $('#strength').disabled = ['land','mountain'].includes(m.arena); $('#objective').textContent = `Objective: ${learn(m).goal} Success: ${m.goal ? 'reach the yellow spot' : 'explore freely'}${m.tasks ? ' and use your tool on every green marker' : ''}${m.must ? ' using the required block' : ''}.`; $('#runNote').textContent = `${a.name}: ${m.goal ? 'reach the yellow spot.' : 'free play, no goal.'} ${a.note}${r.practice ? ` Practice robot: ${r.practice}. Build your own in Construct.` : ''}${m.must ? ' Use: ' + ({ repeat: 'repeat', blocked: 'blocked ahead?' }[m.must] ?? m.must) + '.' : ''}`; }
   function marks() {
     const done = read('done'), keep = $('#mission').value;
     $('#mission').replaceChildren(...all().map((m) => new Option(`${done.includes(m.id) ? '✔ ' : ''}${m.title}`, m.id)));
-    if (keep) $('#mission').value = keep;
+    if (all().some(m => m.id === keep)) $('#mission').value = keep;
   }
   function prepare(auto) {
     if (pending) return pending;
@@ -124,7 +129,7 @@ export async function startCoder() {
   $('#stop').onclick = reset;
   $('#clear').onclick = () => { stack.length = 0; where(); ws.clear(); B.start(); reset(); };
   $('#mission').onchange = choose;
-  $('#grade').addEventListener('change', palette);
+  $('#grade').addEventListener('change', () => { palette(); marks(); choose(); });
   addEventListener('hashchange', () => { stop(); requestAnimationFrame(() => { B.resize(); if (location.hash === '#code' || location.hash === '#simulate') { reset(); view.resize(); } }); });
   const actions = [...[['r_move', 'Add move'], ['r_left', 'Add left turn'], ['r_right', 'Add right turn'], ['r_act', 'Add use tool'], ['r_light', 'Add light'], ['r_sound', 'Add beep']].map(([type, label]) => button(label, () => append(type))), button('Remove last', () => { stack.length = 0; B.removeLast(); where(); })];
   addEventListener('rlab-missions', marks);

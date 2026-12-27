@@ -11,7 +11,7 @@ const m = (id) => MISSIONS.find((x) => x.id === id);
 const M = { op: 'move' }, R = { op: 'right' }, L = { op: 'left' }, num = (v) => ({ t: 'num', v });
 const rep = (n, ...body) => ({ op: 'repeat', times: num(n), body });
 const solutions = {
-  ridge: [M,M,M], reef: [M,M], first: [rep(3, M)], corner: [M, M, R, M, M], loop: [rep(5, M)], ocean: [rep(4, M)],
+  pet: [M,M], sort: [M,{ op:'act' },M,{ op:'act' },M], ridge: [M,M,M], reef: [M,M], first: [rep(3, M)], corner: [M, M, R, M, M], loop: [rep(5, M)], ocean: [rep(4, M)],
   maze: [R, M, M, L, M, M], space: [M, M, M],
   farm: [M, { op: 'act' }, M, M, { op: 'act' }],
   home: [R, M, M, { op: 'act' }, L, M, M],
@@ -37,4 +37,14 @@ test('climbing uses more energy and exhaustion stops the program', () => {
   const r = go([rep(20,M)],m('ridge'));
   assert.equal(r.energy,0);
   assert.ok(r.stopped && !r.passed);
+});
+test('each grade unlocks missions with available blocks', async () => {
+  const {forGrade} = await import('../public/robotics/program.mjs');
+  for (let grade=1; grade<=6; grade++) {
+    const ids = forGrade(grade).map(m => m.id);
+    assert.equal(ids.includes('loop'), grade>=3);
+    assert.equal(ids.includes('rescue'), grade>=5);
+    assert.equal(ids.includes('sort'), grade===6);
+    assert.ok(ids.includes('first'));
+  }
 });

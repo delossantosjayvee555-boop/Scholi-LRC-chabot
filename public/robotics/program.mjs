@@ -9,6 +9,8 @@ export const ARENAS = Object.freeze({
 });
 export const MISSIONS = Object.freeze([
   { id:'first', title:'First steps', arena:'land', goal:[3,0], walls:[] },
+  { id:'pet', title:'Robot pet: walk to your friend', arena:'land', practice:'Robot pet', goal:[2,0], walls:[] },
+  { id:'sort', title:'Recycling sorter', arena:'land', practice:'Recycling robot', goal:[3,0], walls:[], tasks:['1,0','2,0'], needs:'arm' },
   { id:'ridge', title:'Mountain pass', arena:'mountain', goal:[3,0], walls:['2,1'], practice:'Land rover', floor:0xa89984 },
   { id:'reef', title:'Reef explorer', arena:'underwater', goal:[2,0], walls:['1,1'], practice:'Robot boat', floor:0x0284c7 },
   { id:'corner', title:'Around the corner', arena:'land', goal:[2,2], walls:['3,0'] },
@@ -62,3 +64,6 @@ export function run(program, mission, world) {
   const missing = mission.must && !used.has(mission.must) ? { repeat: 'a repeat block', blocked: 'the blocked-ahead sensor' }[mission.must] : null;
   return { energy: world.energy?.(), trace, reached, bumps, left: world.left(), passed: reached && !world.left() && !missing && !stopped, missing, stopped };
 }
+
+const minimumGrade = { corner:2, home:2, loop:3, maze:3, farm:3, ocean:3, sky:4, space:4, ridge:4, reef:4, rescue:5, city:5, sort:6 };
+export const forGrade = grade => MISSIONS.filter(m => grade >= (minimumGrade[m.id] ?? 1));
