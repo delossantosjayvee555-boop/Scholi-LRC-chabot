@@ -1,3 +1,4 @@
+import {withScope} from '../lib/school-scope.mjs';
 import {report,enabled} from '../lib/allocation.mjs';
 import {multi} from '../lib/model-plan.mjs';
 import {study} from '../lib/study.mjs';
@@ -49,7 +50,7 @@ async function adapt(request, handler) {
  const res={setHeader:(k,v)=>headers.set(k,v),get statusCode(){return status},set statusCode(v){status=v},end:(v)=>{body=v}};
  await handler(req,res);return new Response(body,{status,headers});
 }
-const run = (method) => async (request) => {
+const run = (method) => async (request) => withScope(async()=>{
  const r=restore(request),p=new URL(r.url).pathname;
  if(p==='/api/chat/account')return account(r);
  if(method==='POST'&&['/api/ask','/api/deep-research','/api/study'].includes(p)){
@@ -84,7 +85,7 @@ const run = (method) => async (request) => {
  if(p==='/api/images')return adapt(r,images);
  if(p==='/api/visual-admin')return adapt(r,visualAdmin);
  return main[method](r);
-};
+});
 export const GET = run('GET');
 export const POST = run('POST');
 export const PUT = run('PUT');
