@@ -2,6 +2,14 @@ import {validProject} from './validate.mjs';
 import {review} from './review.mjs';
 const $ = s => document.querySelector(s);
 let token;
+let sessionVersion=0;
+function clearSession() {
+  sessionVersion++;
+  token=null;
+  review(null);
+  $('#gallery').replaceChildren();
+  $('#class-code').value='';
+}
 async function request(path,method='GET',body) {
   const response=await fetch('/api/'+path,{method,headers:{'content-type':'application/json',
     ...(token ? {authorization:'Bearer '+token} : {})},body:body && JSON.stringify(body)});
@@ -22,7 +30,9 @@ export function startGallery(button,save) {
   const action=(label,fn)=>button(label,async()=>{try{await fn();}catch(e){note(e.message);}});
   const email=()=>$('#class-email').value.trim();
   const refresh=async()=>{
+    const version=sessionVersion;
     const {projects,teacher}=await request('robotics/gallery');
+    if(version!==sessionVersion) return;
     review(teacher ? projects : null);
     $('#gallery').replaceChildren(...projects.map(({id,project,visible})=>{
       const li=document.createElement('li');
@@ -38,9 +48,13 @@ export function startGallery(button,save) {
   $('#class-actions').append(
     action('Send code',async()=>{await request('read/account/start','POST',{email:email()});note('Check your school email.');}),
     action('Sign in',async()=>{
-      $('#gallery').replaceChildren();review(null);token=null;const session=await request('read/account/verify','POST',{email:email(),code:$('#class-code').value.trim()});
+      const code=$('#class-code').value.trim();
+      clearSession();
+      const version=sessionVersion;
+      const session=await request('read/account/verify','POST',{email:email(),code});
+      if(version!==sessionVersion) return;
       token=session.token; $('#class-code').value=''; await refresh();
-    }),action('Refresh gallery',refresh),action('Sign out',()=>{token=null;review(null);$('#gallery').replaceChildren();$('#class-email').value='';note('Signed out.');}));
+    }),action('Refresh gallery',refresh),action('Sign out',()=>{clearSession();$('#class-email').value='';note('Signed out.');}));
   return project=>action('Submit to class',async()=>{
     if(!token) return note('Sign in below before submitting.');
     if(!confirm('Send this robot, picture and program for teacher review? Leave out personal information.')) return;
