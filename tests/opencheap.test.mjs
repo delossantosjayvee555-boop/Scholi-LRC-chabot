@@ -19,7 +19,7 @@ test('subject help uses OpenCheap', () => withAI('Plants make food.', async (cal
   const r = await run(academic, { action: 'curriculum', question: 'What is photosynthesis?' });
   assert.equal(r.body.answer, 'Plants make food.');
   assert.equal(calls[0].url, 'https://api.opencheap.si/v1/chat/completions');
-  assert.equal(calls[0].body.model, 'opencheap/claude-sonnet-5');
+  assert.equal(calls[0].body.model, 'claude-sonnet-5');
 }));
 test('indexing and abstracting parses JSON', () => withAI('Here: {"abstract":"ok"}', async () => {
   const r = await run(metadata, { action: 'abstract-index', title: 't', abstract: 'some text' });
