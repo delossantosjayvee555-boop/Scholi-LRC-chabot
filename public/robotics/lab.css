@@ -24,3 +24,7 @@ select,input:not([type]){min-height:38px;max-width:100%;font:inherit}#palette bu
 svg{display:block;width:100%;max-width:640px;background:#f0f9ff;border-radius:12px}svg text{font-size:12px;fill:var(--ink)}svg .pinname{font-size:10px;text-anchor:middle;pointer-events:none}
 .device{fill:#fff;stroke:#0369a1}.device.on{fill:#fef08a}.pin{fill:#fff;stroke:#0369a1;stroke-width:2;cursor:pointer}.pin.sel{fill:#f59e0b}.wire{stroke:#0369a1;stroke-width:3;opacity:.6}.wire.bad{stroke:#dc2626}
 .outline{fill:#0369a10d;stroke:#0369a1;stroke-width:1.2}.wire{pointer-events:none}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;z-index:100;background:white;padding:12px}
+:focus-visible{outline:3px solid #7c3aed;outline-offset:3px}
+#quick input{max-width:6em}#gallery li,#projects li,fieldset{overflow-wrap:anywhere;min-width:0}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}

@@ -1,3 +1,4 @@
+import {ratio} from './graphics.mjs';
 import { PARTS, gearSpeed } from './components.mjs';
 // Interactive 3D holographic robot: drag or arrow keys rotate, wheel or +/- zoom.
 export async function startHologram(canvas, opts) {
@@ -56,7 +57,7 @@ export async function startHologram(canvas, opts) {
   const tick = () => { const idle = !opts.calm() && !last && !chosen; if ((demo || idle) && !document.hidden && canvas.offsetParent) { if (idle) robot.rotation.y += 0.005; if (demo) animate(); draw(); } frame = requestAnimationFrame(tick); };
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    renderer.setPixelRatio(opts.low() ? 1 : Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(ratio());
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw();
   };
   const turn = (dx, dy) => { robot.rotation.y += dx; robot.rotation.x = Math.max(-0.6, Math.min(0.6, robot.rotation.x + dy)); draw(); };

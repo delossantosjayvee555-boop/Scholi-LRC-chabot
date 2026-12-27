@@ -137,6 +137,7 @@ export async function startCoder() {
     } catch { if (m.id === mission().id && !pending && !worker) $('#hint').click(); }
     finally { $('#tutor').disabled = false; }
   };
+  $('#quality').addEventListener('change', () => view.resize());
   $('#camera').onclick = () => view.camera();
   $('#strength').oninput = reset;
   $('#stop').onclick = reset;

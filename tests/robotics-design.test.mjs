@@ -21,3 +21,12 @@ test('robotics: rotation is limited and older saved eyes stay round', async () =
   assert.equal(part('eye', [0, 0, 0], { shape: 'box', rx: 0 }).shape, 'box');
   assert.match(greeting(' ', 'Nope', ''), /your robot\. How can I help/);
 });
+test('gallery accepts templates and rejects unrecognised blocks',async()=>{
+  const {validProject}=await import('../public/robotics/validate.mjs');
+  const {TEMPLATES}=await import('../public/robotics/design.mjs');
+  for(const [name,template] of Object.entries(TEMPLATES)){
+    const project={name,design:{parts:template()}};
+    assert.equal(validProject(project),project.design.parts.length>0,name);
+    assert.ok(!validProject({...project,blocks:{type:'unknown'}}));
+  }
+});

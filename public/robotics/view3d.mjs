@@ -1,8 +1,9 @@
+import {ratio} from './graphics.mjs';
 // Phase 7: draws the physics result with the pupil's own parts.
 import * as T from '/vendor/three/three.module.js';
 import { SIZE } from './program.mjs';
 export function startView(canvas) {
-  const low = document.querySelector('#low').checked, gl = new T.WebGLRenderer({ canvas, antialias: !low }), cam = new T.PerspectiveCamera(50, 4 / 3, 0.1, 100);
+  const low = document.querySelector('#quality').value==='low', gl = new T.WebGLRenderer({ canvas, antialias: !low }), cam = new T.PerspectiveCamera(50, 4 / 3, 0.1, 100);
   let scene = new T.Scene(), robot = new T.Group(), top = false;
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, ...o });
   const mesh = (g, m, x, y, z) => { const n = new T.Mesh(g, m); n.position.set(x, y, z); return n; };
@@ -17,7 +18,7 @@ export function startView(canvas) {
     place,
     flash(on) { robot.traverse((o) => o.material?.emissive?.set(on ? 0xfacc15 : 0x000000)); draw(); },
     camera() { top = !top; draw(); },
-    resize() { const w = canvas.clientWidth || 360; gl.setSize(w, w * 0.75, false); draw(); },
+    resize() { const w = canvas.clientWidth || 360; gl.setPixelRatio(ratio()); gl.setSize(w, w * 0.75, false); draw(); },
     load(mission, parts, pose) {
       scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
       scene = new T.Scene(); scene.background = new T.Color(0xf8fafc); robot = new T.Group();

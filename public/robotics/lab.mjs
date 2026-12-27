@@ -4,10 +4,10 @@ import { PARTS, byId, blocker } from './components.mjs';
 import { startHologram } from './hologram.mjs';
 const $ = (s) => document.querySelector(s);
 const store = { get: (k, d) => { try { return localStorage.getItem('rlab-' + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('rlab-' + k, v); } catch {} } };
-const grade = $('#grade'), calm = $('#calm'), low = $('#low');
+const grade = $('#grade'), calm = $('#calm'), quality = $('#quality');
 grade.value = store.get('grade', '1');
 calm.checked = store.get('calm', matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0') === '1';
-low.checked = store.get('low', '0') === '1';
+quality.value = store.get('quality',store.get('low','0') === '1' ? 'low' : 'medium');
 let holo;
 function render() {
   const g = Number(grade.value), band = bandFor(g);
@@ -27,11 +27,11 @@ function route() {
   if (view === 'build') studio ??= import('./studio.mjs').then((m) => m.startStudio()).catch(() => { studio = undefined; document.querySelector('#checks').textContent = 'The studio could not start. 3D graphics may not be available on this device.'; });
   if (view === 'bench') { bench ??= import('./bench.mjs').then((m) => { m.startBench(); return m; }); bench.then((m) => m.refreshBlueprint()); }
   for (const s of document.querySelectorAll('[data-view]')) s.hidden = s.dataset.view !== view && !(view === 'code' && s.dataset.view === 'simulate');
-  for (const a of document.querySelectorAll('nav a[href^="#"]')) a.toggleAttribute('aria-current', a.hash === '#' + hashView);
+  for (const a of document.querySelectorAll('nav a[href^="#"]')) a.hash === '#' + hashView ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current');
 }
 grade.onchange = () => { store.set('grade', grade.value); render(); };
 calm.onchange = () => { store.set('calm', calm.checked ? '1' : '0'); render(); };
-low.onchange = () => { store.set('low', low.checked ? '1' : '0'); holo?.resize(); };
+quality.onchange = () => { store.set('quality',quality.value); holo?.resize(); };
 addEventListener('hashchange', route);
 render(); route();
 const fitted = new Set(PARTS.map((p) => p.id));
@@ -61,6 +61,14 @@ $('#fit').onclick = () => {
 $('#hin').onclick = () => holo?.zoom(-0.7); $('#hout').onclick = () => holo?.zoom(0.7);
 $('#explode').oninput = (e) => holo?.explode(Number(e.target.value));
 addEventListener('hashchange', hush); addEventListener('pagehide', hush);
-startHologram($('#holo'), { calm: () => calm.checked, low: () => low.checked, pick })
+$('.skip').onclick = e => {e.preventDefault();$('#workspace').focus();};
+let loading=false;
+function showLab(){
+ if(loading || viewFromHash(location.hash)!=='lab') return;
+ loading=true;
+ startHologram($('#holo'), { calm: () => calm.checked, pick })
   .then((h) => { holo = h; h.fit(fitted); h.explode(Number($('#explode').value)); if (part) h.select(part); $('#holoNote').textContent = 'Tap a part. Drag to rotate, scroll or use plus and minus to zoom.'; })
   .catch(() => { $('#holoNote').textContent = '3D view is not available on this device. Part descriptions still work.'; });
+
+}
+addEventListener('hashchange',showLab); showLab();

@@ -1,3 +1,4 @@
+import {ratio} from './graphics.mjs';
 import { TYPES, SHAPES, MATERIALS, PATTERNS, TEMPLATES, part, check, SHAPEABLE, PERSONALITIES, greeting } from './design.mjs';
 const $ = (s) => document.querySelector(s);
 const KEY = 'rlab-design';
@@ -46,7 +47,7 @@ export async function startStudio() {
     ctx.drawImage(canvas,(240-w)/2,(160-h)/2,w,h);
     return thumb.toDataURL('image/jpeg',0.8);
   };
-  const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; renderer.setPixelRatio($('#low').checked ? 1 : Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); };
+  const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; renderer.setPixelRatio(ratio()); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); };
   const rebuild = () => {
     for (const m of [...robot.children]) { robot.remove(m); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
     parts.forEach((p, i) => {
@@ -119,6 +120,6 @@ export async function startStudio() {
   $('#greet').onclick = () => window.ScholiVoice?.speak($('#hello').textContent, { style: 'natural' });
   const zoom = (d) => { dist = Math.max(4, Math.min(16, dist + d)); draw(); };
   $('#zin').onclick = () => zoom(-1); $('#zout').onclick = () => zoom(1);
-  $('#low').addEventListener('change', resize);
+  $('#quality').addEventListener('change', resize);
   new ResizeObserver(resize).observe(canvas); refresh(); resize();
 }
