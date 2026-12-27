@@ -25,3 +25,10 @@ test('hold excludes text and settlement contains only cost',async t=>{
  assert.equal(calls.length,2);
  assert.ok(!calls.join('').includes('private student'));
 });
+test('invalid amounts leave the reservation intact and missing holds are flagged',async t=>{
+ const mock=t.mock.method(globalThis,'fetch',async(_,opts)=>Response.json({result:JSON.parse(opts.body)[1].includes('HDEL')?0:1}));
+ const hold=await reserve(plan('',[{role:'user',content:'hello'}]));
+ for(const n of [-1,Infinity,NaN,'2'])await assert.rejects(hold.settle(n),/Invalid settlement/);
+ assert.equal(mock.mock.calls.length,1);
+ await assert.rejects(hold.settle(.000001),/Missing reservation/);
+});
