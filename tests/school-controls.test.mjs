@@ -61,3 +61,12 @@ test('direct feature handlers use verified school, never the body claim',async t
  const bound=await protectNodeRoute('/api/references',()=>policy().key,req,{setHeader(){},end(){return 'denied'}});
  assert.ok(bound.endsWith(':school:one'),bound);
 });
+test('partner school schedules never inherit another library policy',async()=>{
+ const {schoolGuide}=await import('../lib/guide-cache.mjs');
+ process.env.SCHOLI_SCHOOL_GUIDES_JSON=JSON.stringify({one:{B1:{reply:'Friday 9 AM',source:'School One'}},two:{B1:{reply:'Monday 7 AM',source:'School Two'}}});
+ const card=publishedGuide('What are the library hours?','learner',{});
+ assert.equal(schoolGuide('one',card).reply,'Friday 9 AM');
+ assert.equal(schoolGuide('two',card).reply,'Monday 7 AM');
+ assert.deepEqual(schoolGuide('three',card).sources,[]);
+ assert.deepEqual(schoolGuide('one',{guideId:'C1'}).sources,[]);
+});
