@@ -1,12 +1,16 @@
 // Phases 6-8: block interpreter, arenas and missions (pure, no DOM). Grid is 6x6; y grows downward.
 export const SIZE = 6, MAX_STEPS = 200;
 export const ARENAS = Object.freeze({
+  mountain: { name:'Mountains', note:'Uphill travel costs more energy. Legs grip better than wheels.' },
+  underwater: { name:'Underwater', note:'Thrusters hold depth against drag. Adjust the current.' },
   land:  { name:'Land', note:'No drift.' },
   water: { name:'Water', note:'A current pushes your robot south.' },
   air:   { name:'Air', note:'Wind pushes your robot east.' },
 });
 export const MISSIONS = Object.freeze([
   { id:'first', title:'First steps', arena:'land', goal:[3,0], walls:[] },
+  { id:'ridge', title:'Mountain pass', arena:'mountain', goal:[3,0], walls:['2,1'], practice:'Land rover', floor:0xa89984 },
+  { id:'reef', title:'Reef explorer', arena:'underwater', goal:[2,0], walls:['1,1'], practice:'Robot boat', floor:0x0284c7 },
   { id:'corner', title:'Around the corner', arena:'land', goal:[2,2], walls:['3,0'] },
   { id:'loop', title:'Loop the path', arena:'land', goal:[5,0], walls:[], must:'repeat' },
   { id:'ocean', title:'Ocean cleaner', arena:'water', goal:[4,1], walls:[] },
@@ -38,7 +42,7 @@ export function run(program, mission, world) {
   const vars = Object.create(null), trace = [];
   const c = { vars, blocked: () => (used.add('blocked'), world.blocked()), atGoal: world.atGoal };
   const log = (say, id, frames = []) => trace.push({ say, id, frames });
-  const tick = () => { if (++steps > MAX_STEPS) stopped = true; return !stopped; };
+  const tick = () => { if (world.exhausted?.() || ++steps > MAX_STEPS) stopped = true; return !stopped; };
   const exec = (nodes) => {
     for (const n of nodes) {
       if (!tick()) return;
@@ -56,5 +60,5 @@ export function run(program, mission, world) {
   exec(program);
   const reached = c.atGoal();
   const missing = mission.must && !used.has(mission.must) ? { repeat: 'a repeat block', blocked: 'the blocked-ahead sensor' }[mission.must] : null;
-  return { trace, reached, bumps, left: world.left(), passed: reached && !world.left() && !missing && !stopped, missing, stopped };
+  return { energy: world.energy?.(), trace, reached, bumps, left: world.left(), passed: reached && !world.left() && !missing && !stopped, missing, stopped };
 }

@@ -11,7 +11,7 @@ const m = (id) => MISSIONS.find((x) => x.id === id);
 const M = { op: 'move' }, R = { op: 'right' }, L = { op: 'left' }, num = (v) => ({ t: 'num', v });
 const rep = (n, ...body) => ({ op: 'repeat', times: num(n), body });
 const solutions = {
-  first: [rep(3, M)], corner: [M, M, R, M, M], loop: [rep(5, M)], ocean: [rep(4, M)],
+  ridge: [M,M,M], reef: [M,M], first: [rep(3, M)], corner: [M, M, R, M, M], loop: [rep(5, M)], ocean: [rep(4, M)],
   maze: [R, M, M, L, M, M], space: [M, M, M],
   farm: [M, { op: 'act' }, M, M, { op: 'act' }],
   home: [R, M, M, { op: 'act' }, L, M, M],
@@ -32,3 +32,9 @@ test('endless and empty loops stop', () => {
 test('template robots can work in their arena', () => { for (const [a, n] of Object.entries(robots)) assert.equal(cannot(specs(TEMPLATES[n]()), a), null, n); });
 test('practice robots have what each mission needs', () => { for (const x of MISSIONS) assert.equal(cannot(specs(TEMPLATES[x.practice ?? robots[x.arena]]()), x.arena, x.needs), null, x.id); });
 test('sandboxes move but never score', () => { for (const x of MISSIONS.filter((m) => !m.goal)) { const r = go([M], x); assert.equal(r.passed, false); assert.equal(r.bumps, 0, x.id); } });
+test('climbing uses more energy and exhaustion stops the program', () => {
+  assert.ok(go([M],m('ridge')).energy < go([M],m('first')).energy);
+  const r = go([rep(20,M)],m('ridge'));
+  assert.equal(r.energy,0);
+  assert.ok(r.stopped && !r.passed);
+});

@@ -24,7 +24,8 @@ export async function startCoder() {
   }
   const world = () => physicsWorld(R, mission(), specs(robot().parts), Number($('#strength').value));
   function draw() { const w = world(); view.load(mission(), robot().parts, w.pose()); w.free(); }
-  const stop = () => { clearTimeout(timer); };
+  let worker;
+  const stop = () => { clearTimeout(timer); worker?.terminate(); worker = null; };
   const reset = () => { stop(); pending = null; ws.highlightBlock(null); draw(); };
   try { const saved = read('blocks'); if (saved.blocks) B.load(saved); } catch { ws.clear(); B.start(); }
   ws.addChangeListener((e) => { if (!e.isUiEvent) { write('blocks', B.save()); stop(); pending = null; } });
@@ -69,19 +70,29 @@ export async function startCoder() {
     }
     $('#quick').replaceChildren(...actions, ...extra);
   }
-  function choose() { hint = 0; reset(); const r = robot(); const m = mission(), a = ARENAS[m.arena]; $('#strength').disabled = m.arena === 'land'; $('#objective').textContent = `Objective: ${learn(m).goal} Success: ${m.goal ? 'reach the yellow spot' : 'explore freely'}${m.tasks ? ' and use your tool on every green marker' : ''}${m.must ? ' using the required block' : ''}.`; $('#runNote').textContent = `${a.name}: ${m.goal ? 'reach the yellow spot.' : 'free play, no goal.'} ${a.note}${r.practice ? ` Practice robot: ${r.practice}. Build your own in Construct.` : ''}${m.must ? ' Use: ' + ({ repeat: 'repeat', blocked: 'blocked ahead?' }[m.must] ?? m.must) + '.' : ''}`; }
+  function choose() { hint = 0; reset(); const r = robot(); const m = mission(), a = ARENAS[m.arena]; $('#strength').disabled = ['land','mountain'].includes(m.arena); $('#objective').textContent = `Objective: ${learn(m).goal} Success: ${m.goal ? 'reach the yellow spot' : 'explore freely'}${m.tasks ? ' and use your tool on every green marker' : ''}${m.must ? ' using the required block' : ''}.`; $('#runNote').textContent = `${a.name}: ${m.goal ? 'reach the yellow spot.' : 'free play, no goal.'} ${a.note}${r.practice ? ` Practice robot: ${r.practice}. Build your own in Construct.` : ''}${m.must ? ' Use: ' + ({ repeat: 'repeat', blocked: 'blocked ahead?' }[m.must] ?? m.must) + '.' : ''}`; }
   function marks() {
     const done = read('done'), keep = $('#mission').value;
     $('#mission').replaceChildren(...all().map((m) => new Option(`${done.includes(m.id) ? '✔ ' : ''}${m.title}`, m.id)));
     if (keep) $('#mission').value = keep;
   }
-  function prepare() {
+  function prepare(auto) {
     if (pending) return pending;
     let w;
     try {
       const why = cannot(specs(robot().parts), mission().arena, mission().needs); if (why) throw new Error(why);
       const { tree, loose } = toTree(ws); if (!tree.length) throw new Error('Snap blocks under "when run" first.');
-      draw(); w = world(); pending = { ...run(tree, mission(), w), loose }; at = 0; return pending;
+      draw();
+      if (window.Worker) {
+        worker = new Worker(new URL('./physics-worker.mjs',import.meta.url),{type:'module'});
+        worker.onmessage = ({data}) => {
+          stop(); pending = {...data, loose}; at = 0; next(auto);
+        };
+        worker.onerror = () => { stop(); $('#runNote').textContent = 'Simulation failed. Reload to retry.'; };
+        worker.postMessage({mission:mission(),tree,design:specs(robot().parts),strength:Number($('#strength').value)});
+        return null;
+      }
+      w = world(); pending = { ...run(tree, mission(), w), loose }; at = 0; return pending;
     } catch (e) { $('#runNote').textContent = e.message; if (e.block) ws.highlightBlock(e.block); return null; }
     finally { w?.free(); }
   }
@@ -102,10 +113,11 @@ export async function startCoder() {
     pending = null; ws.highlightBlock(null);
     const id = mission().id; tries[id] = (tries[id] ?? 0) + 1; write('tries', tries);
     $('#runNote').textContent = !mission().goal ? 'Program finished. What will you try next?' : (r.passed ? 'Mission complete! ' : '') + feedback(r, tries[id]) + (r.loose ? ' Some blocks are not connected, so they did not run.' : '');
+    $('#runNote').textContent += ' Energy left: ' + r.energy + ' units.';
     if (r.passed) { write('done', [...new Set([...read('done'), mission().id])]); marks(); }
   }
-  $('#run').onclick = () => { stop(); pending = null; if (prepare()) next(true); };
-  $('#step').onclick = () => { stop(); if (prepare()) next(false); };
+  $('#run').onclick = () => { stop(); pending = null; if (prepare(true)) next(true); };
+  $('#step').onclick = () => { stop(); if (prepare(false)) next(false); };
   $('#hint').onclick = () => { const h = learn(mission()).hints; $('#runNote').textContent = h[Math.min(hint++, h.length - 1)]; };
   $('#camera').onclick = () => view.camera();
   $('#strength').oninput = reset;

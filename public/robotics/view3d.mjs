@@ -22,6 +22,10 @@ export function startView(canvas) {
       scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
       scene = new T.Scene(); scene.background = new T.Color(0xf8fafc); robot = new T.Group();
       scene.add(new T.HemisphereLight(0xffffff, 0x64748b, 2.5));
+      if (mission.arena === 'underwater') scene.background = new T.Color(0x7dd3fc);
+      if (mission.arena === 'mountain') {
+        for (let i=0; i<6; i++) scene.add(mesh(new T.ConeGeometry(2, 3+i%3, 6),mat(0x64748b),2*i,1,-3));
+      }
       const floor = mission.floor ?? { land: 0xbbf7d0, water: 0x0ea5e9, air: 0xe0e7ff }[mission.arena];
       for (const t of mission.tasks ?? []) { const [x, z] = t.split(',').map(Number); scene.add(mesh(new T.ConeGeometry(0.4, 0.8, 12), mat(0x16a34a), x * 2, 0.4, z * 2)); }
       for (let x = 0; x < SIZE; x++) for (let z = 0; z < SIZE; z++) scene.add(mesh(new T.BoxGeometry(1.9, 0.1, 1.9), mat((x + z) % 2 ? floor : 0xffffff), x * 2, -0.1, z * 2));

@@ -1,5 +1,7 @@
 // Phases 8 and 11: objectives, hints and rule-based feedback. No AI or network.
 export const LEARN = Object.freeze({
+  ridge: {goal:'Climb to the pass.', hints:['Head east along the ridge.', 'Compare the cost with legs and wheels.']},
+  reef: {goal:'Steer through the reef.', hints:['Watch the current.', 'Try two moves east.']},
   first:  { goal: 'Put steps in order.', hints: ['Count the squares to the yellow spot.', 'Use one Move for each square.'] },
   corner: { goal: 'Combine moving and turning.', hints: ['A wall blocks the straight path.', 'Go part of the way, turn right, then move.'] },
   loop:   { goal: 'Shorten a program with a loop.', hints: ['Which step happens again and again?', 'Put Move inside a Repeat block.'] },
@@ -14,6 +16,7 @@ export const LEARN = Object.freeze({
 });
 export function feedback(r, tries) {
   if (r.passed) return tries > 1 ? `You solved it on try ${tries}. Can you use fewer blocks?` : 'Solved on the first try. Can you explain how it works?';
+  if (r.stopped && r.energy === 0) return 'Out of energy. Shorten your route or add a battery.';
   if (r.stopped) return 'A loop keeps going. Check how it can end.';
   if (r.bumps) return 'Your robot bumped into something. Step through and watch the block just before the bump.';
   if (r.left) return `Still to do: ${r.left} marker(s). Stop on each one and use your tool.`;
