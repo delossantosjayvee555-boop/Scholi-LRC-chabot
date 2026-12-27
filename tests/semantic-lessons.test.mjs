@@ -11,7 +11,10 @@ function match(url,{body}) {
     .sort((a,b)=>b.score-a.score).slice(0,2));
 }
 test('local embeddings match the approved index size and dimensions',()=>{
-  assert.equal(index.length,15);
+  assert.equal(index.length,17);
+  assert.ok(index.some(([id])=>id==='seasons'));
+  assert.ok(index.some(([id])=>id==='weather-climate'));
+  for(const [id] of index)assert.match(id,/^[a-z-]+$/);
   for(const [,v] of index) {
     assert.equal(v.length,64);
     assert.ok(Math.abs(Math.hypot(...v)-1)<1e-6);
