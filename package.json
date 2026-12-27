@@ -20,7 +20,10 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@dimforge/rapier3d-compat": "0.19.3",
     "@electric-sql/pglite": "^0.6.3",
-    "esbuild": "^0.28.2"
+    "blockly": "12.5.1",
+    "esbuild": "^0.28.2",
+    "three": "0.180.0"
   }
 }

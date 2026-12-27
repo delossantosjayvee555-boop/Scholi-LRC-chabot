@@ -53,6 +53,8 @@ async function adapt(request, handler) {
 }
 const run = (method) => async (request) => withScope(async()=>{
  const r=restore(request),p=new URL(r.url).pathname;
+ if(p==='/api/robotics/tutor')return (await import('../lib/robotics/tutor.mjs')).tutor(r,aiText);
+ if(p==='/api/robotics/gallery')return (await import('../lib/robotics/gallery.mjs')).gallery(r);
  if(p==='/api/chat/account')return account(r);
  if(method==='POST'&&['/api/ask','/api/deep-research','/api/study'].includes(p)){
    const denied=await guardChat(r,p==='/api/deep-research'?'deep_research':p==='/api/study'?'study_studio':'chat');

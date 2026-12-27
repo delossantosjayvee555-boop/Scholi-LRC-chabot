@@ -76,6 +76,10 @@
   "buildCommand": "npm run build",
   "headers": [
     {
+      "source": "/vendor/(rapier|three|blockly)/(.*)",
+      "headers": [{"key":"Cache-Control","value":"public, max-age=3600, must-revalidate"}]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
