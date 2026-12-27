@@ -32,7 +32,14 @@ export async function loadBlockly() {
   start();
   const last = () => { let x = workspace.getBlocksByType('r_start')[0]; while (x.getNextBlock()) x = x.getNextBlock(); return x; };
   return { workspace, start,
-    append: (type) => { const end = last(), x = workspace.newBlock(type); x.initSvg(); x.render(); end.nextConnection.connect(x.previousConnection); },
+    append(type, inputs = {}, parent, branch) {
+      const connection = parent ? parent.getInput(branch).connection : null;
+      let end = connection?.targetBlock() ?? (parent ? null : last());
+      while (end?.getNextBlock()) end = end.getNextBlock();
+      const x = B.serialization.blocks.append({ type, inputs }, workspace);
+      (end?.nextConnection ?? connection).connect(x.previousConnection);
+      return x;
+    },
     removeLast: () => { const x = last(); if (x.type !== 'r_start') x.dispose(); },
     save: () => B.serialization.workspaces.save(workspace),
     load: (state) => { B.serialization.workspaces.load(state, workspace); start(); },

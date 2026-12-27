@@ -28,7 +28,47 @@ export async function startCoder() {
   const reset = () => { stop(); pending = null; ws.highlightBlock(null); draw(); };
   try { const saved = read('blocks'); if (saved.blocks) B.load(saved); } catch { ws.clear(); B.start(); }
   ws.addChangeListener((e) => { if (!e.isUiEvent) { write('blocks', B.save()); stop(); pending = null; } });
-  const palette = () => B.toolbox(bandFor(Number($('#grade').value)));
+  const stack = [];
+  const position = document.createElement('span');
+  position.setAttribute('role', 'status');
+  const where = () => {
+    position.textContent = stack.length ? stack.map(({parent, branch}) =>
+      parent.type.slice(2) + (branch === 'ELSE' ? ' else' : ' body')).join(' / ') : 'Main sequence';
+  };
+  function append(type, inputs) {
+    if (stack.some(s => s.parent.isDisposed())) stack.length = 0;
+    const {parent, branch} = stack.at(-1) ?? {};
+    const block = B.append(type, inputs, parent, branch);
+    if (block.getInput('DO')) stack.push({parent:block, branch:'DO'});
+    where();
+  }
+  function palette() {
+    const band = bandFor(Number($('#grade').value));
+    B.toolbox(band);
+    stack.length = 0;
+    where();
+    const number = document.createElement('input');
+    number.type = 'number'; number.min = 0; number.max = 20; number.value = 3;
+    number.setAttribute('aria-label', 'Count or counter value');
+    const amount = () => ({block:{type:'r_num',fields:{N:Math.max(0,Math.min(20,Math.floor(Number(number.value))))}}});
+    const extra = [];
+    if (band !== 'beginner') {
+      extra.push('Count', number, button('Repeat count', () => append('r_repeat',{TIMES:amount()})));
+      if (band === 'advanced') extra.push(
+        button('Repeat until goal', () => append('r_until')),
+        button('If blocked', () => append('r_if',{TEST:{block:{type:'r_blocked'}}})),
+        button('Else', () => {
+          const group = stack.at(-1);
+          if (group?.parent.type !== 'r_if') { position.textContent = 'Open an If block first.'; return; }
+          group.branch = 'ELSE'; where();
+        }),
+        button('Set counter', () => append('r_set',{VALUE:amount()})),
+        button('Change counter', () => append('r_change',{VALUE:amount()})),
+        button('Repeat counter', () => append('r_repeat',{TIMES:{block:{type:'r_var'}}})));
+      extra.push(button('End group', () => { stack.pop(); where(); }), position);
+    }
+    $('#quick').replaceChildren(...actions, ...extra);
+  }
   function choose() { hint = 0; reset(); const r = robot(); const m = mission(), a = ARENAS[m.arena]; $('#strength').disabled = m.arena === 'land'; $('#objective').textContent = `Objective: ${learn(m).goal} Success: ${m.goal ? 'reach the yellow spot' : 'explore freely'}${m.tasks ? ' and use your tool on every green marker' : ''}${m.must ? ' using the required block' : ''}.`; $('#runNote').textContent = `${a.name}: ${m.goal ? 'reach the yellow spot.' : 'free play, no goal.'} ${a.note}${r.practice ? ` Practice robot: ${r.practice}. Build your own in Construct.` : ''}${m.must ? ' Use: ' + ({ repeat: 'repeat', blocked: 'blocked ahead?' }[m.must] ?? m.must) + '.' : ''}`; }
   function marks() {
     const done = read('done'), keep = $('#mission').value;
@@ -70,11 +110,11 @@ export async function startCoder() {
   $('#camera').onclick = () => view.camera();
   $('#strength').oninput = reset;
   $('#stop').onclick = reset;
-  $('#clear').onclick = () => { ws.clear(); B.start(); reset(); };
+  $('#clear').onclick = () => { stack.length = 0; where(); ws.clear(); B.start(); reset(); };
   $('#mission').onchange = choose;
   $('#grade').addEventListener('change', palette);
   addEventListener('hashchange', () => { stop(); requestAnimationFrame(() => { B.resize(); if (location.hash === '#code' || location.hash === '#simulate') { reset(); view.resize(); } }); });
-  $('#quick').replaceChildren(...[['r_move', 'Add move'], ['r_left', 'Add left turn'], ['r_right', 'Add right turn'], ['r_act', 'Add use tool'], ['r_light', 'Add light'], ['r_sound', 'Add beep']].map(([type, label]) => button(label, () => B.append(type))), button('Remove last', () => B.removeLast()));
+  const actions = [...[['r_move', 'Add move'], ['r_left', 'Add left turn'], ['r_right', 'Add right turn'], ['r_act', 'Add use tool'], ['r_light', 'Add light'], ['r_sound', 'Add beep']].map(([type, label]) => button(label, () => append(type))), button('Remove last', () => { stack.length = 0; B.removeLast(); where(); })];
   addEventListener('rlab-missions', marks);
   marks(); palette(); choose(); B.resize(); view.resize();
 }
