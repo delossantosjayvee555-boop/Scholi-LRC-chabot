@@ -8,3 +8,7 @@ node_modules/
 /public/vendor/pdfjs/
 !.env.example
 !env.example
+
+/public/vendor/three/
+/public/vendor/blockly/
+/public/vendor/rapier/
