@@ -10,8 +10,8 @@ import {buildVisuals} from '../lib/pipeline/visuals.mjs';
 import {aiText,providerOrder} from '../lib/ai-text.mjs';
 import {checkClaims} from '../lib/pipeline/answer.mjs';
 
-test('ten added source-based lessons respond without AI, with examples and practice',async()=>{
- assert.equal(Object.keys(CURRICULUM).length,10);
+test('twelve source-based lessons respond without AI, with examples and practice',async()=>{
+ assert.equal(Object.keys(CURRICULUM).length,12);
  for(const [id,c] of Object.entries(CURRICULUM)){
   const q='Explain '+c.aliases[0];
   const a=await answerQuestion({text:q},{retrieveFn:async()=>({sources:[]}),ai:()=>{throw Error('No AI required')}});
@@ -20,7 +20,7 @@ test('ten added source-based lessons respond without AI, with examples and pract
   assert.equal(next.references[0].url,c.source.url);assert.ok(next.reply.length<a.reply.length,id);
  }
 });
-test('practice supports 16 topics; every answer has valid index and explanation',()=>{
+test('practice supports 18 topics; every answer has valid index and explanation',()=>{
  const queries=['photosynthesis','water cycle','solar system','plant cell','human evolution','dewey',...Object.values(CURRICULUM).map(c=>c.aliases[0])];
  for(const q of queries){
   const r=practiceFor('Quiz me on '+q);assert.ok(r.explicit&&r.practice,q);
@@ -101,4 +101,14 @@ test('single-source synthesis rejects multi-study claims even if quoted terms ov
  const text='Parental involvement was associated with academic performance in the sample.';
  const r=await answerResearch({...plan,synthesis:true},{discover:async()=>({records:[rec('Parental involvement and academic performance','10.1234/one',2022,text)],failed:[]}),checkClaims,ai:async()=>JSON.stringify({claims:[{text:'In two separate studies, parental involvement was associated with academic performance.',source:'R1',quote:text}]})});
  assert.equal(r.references.length,0);assert.match(r.reply,/No sufficiently supported synthesis/);
+});
+
+test('exact classroom questions preserve attribution without paid or remote calls',async()=>{
+ let calls=0;
+ const remote=async()=>{calls++;throw Error('Unexpected remote call')};
+ for(const text of ['Why do we have seasons?','What is the difference between weather and climate?','Help me understand fractions with an example']){
+  const r=await answerQuestion({text},{ai:remote,retrieveFn:remote,autoLocal:true,generalKnowledge:true,tutorMode:true});
+  assert.ok(r.references[0].url.startsWith('https://'),text);
+ }
+ assert.equal(calls,0);
 });
