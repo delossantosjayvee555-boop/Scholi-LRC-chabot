@@ -86,3 +86,6 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}.panel input[type=pa
 #clearText,.card .removeResult,.guideBody .toggleText{font-size:.87rem;color:#334766;background:#eaf0f7;padding:7px 10px}
 .card .removeResult{float:right;margin:0 0 6px 8px}
 .guideBody .toggleText{margin:0 8px 6px 0}
+
+.card.sc h4{margin:12px 0 4px}.card.sc ul,.card.sc ol{padding-left:22px;margin:6px 0}.card.sc li{margin:4px 0}.sc-questions>li{margin:10px 0}.card.sc details{margin:8px 0}.card.sc>button{margin:4px 6px 0 0}
+.card.sc{overflow-wrap:anywhere}.card.sc summary{cursor:pointer;font-weight:700}

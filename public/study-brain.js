@@ -50,7 +50,7 @@ async function api(body){
 
 const label=el('label',null,'chk'),ai=el('input');ai.type='checkbox';ai.id='aiAnswers';
 label.append(ai,' AI answers: any language, follow-ups, general knowledge');
-$('#allowExt').closest('section').append(label,el('p','When ticked, your question, recent answers and selected passages are sent to the AI provider.','note'));
+$('#allowExt').closest('section').append(label,el('p','Optional AI sends your question, recent answers and selected passages to the provider. Each batch of up to 10 questions uses one request. Leave unchecked to work locally.','note'));
 
 function remember(card,entry){
  memory.push(entry);
