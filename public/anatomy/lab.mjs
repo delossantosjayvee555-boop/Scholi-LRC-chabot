@@ -13,7 +13,7 @@ const markup=`
   <main>
     <section class="stage">
       <div class="hud"><span id="angle"></span><strong id="tag"></strong><span id="percent"></span></div>
-      <canvas tabindex="0" aria-label="3D model. Drag or use arrow keys to rotate. Pinch or use plus and minus to zoom. Shift and drag to pan. Choose parts from the list."></canvas>
+      <canvas tabindex="0" aria-label="3D model. Drag or use arrow keys to rotate. Pinch or use plus and minus to zoom. Shift with arrows or drag to pan. Press 0 to reset. Choose parts from the list."></canvas>
       <div class="status" role="status"></div>
       <div class="toolbar">
         <button id="minus" aria-label="Zoom out" title="Zoom out">−</button>
@@ -341,12 +341,19 @@ export function launch(initial='breathing',part=''){
   canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.13),e.offsetX/canvas.clientWidth,e.offsetY/canvas.clientHeight)};
   canvas.onkeydown=e=>{
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','0'].includes(e.key))return;
+    if(!parts.length||e.metaKey||e.ctrlKey||e.altKey)return;
     e.preventDefault();
     tween=null;if(e.key==='0')$('#reset').onclick();
     else if(['+','=','-'].includes(e.key))zoom(e.key==='-'?.8:1.25);
     else{
-      view.yaw+=(Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'))*Math.PI/12;
-      view.pitch+=(Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'))*Math.PI/12;redraw();
+      const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
+      const y=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
+      if(e.shiftKey||panning){view.cx+=x*.05;view.cy+=y*.05}
+      else{
+        view.yaw+=x*Math.PI/12;
+        view.pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,view.pitch+y*Math.PI/12));
+      }
+      redraw();
     }
   };
   const distance=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);

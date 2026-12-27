@@ -432,7 +432,7 @@ function showQ(){
   const q=G.q[G.i];G.left=G.m.t;G.hint=false;G.locked=false;
   app.innerHTML=`${hud()}<div class="card" style="margin-top:12px">${q.cv||`<div class="big" aria-hidden="true">${q.e}</div>`}<div class="scn">${esc(q.q)}</div>
   <div id="opts">${q.o.map((o,i)=>`<button class="opt" data-a="ans" data-v="${i}">${esc(o.t)}</button>`).join('')}</div>
-  <button class="btn cy" id="hb" data-a="hint">💡 Hint (-30 pts)</button><div id="hn"></div><div id="fb"></div></div>`;
+  <button class="btn cy" id="hb" data-a="hint">💡 Hint (-30 pts)</button><div id="hn" role="status"></div><div id="fb" aria-live="polite"></div></div>`;
   timer();
 }
 function grade(ok,pts){G.locked=true;clearInterval(TM);
@@ -446,7 +446,9 @@ function answer(k){
   const pts=grade(ok,100+Math.round(G.left*100/G.m.t)*5+Math.min(G.streak,4)*25);
   if(G.lives!=null&&!ok){G.lives--;const e=$('#lvs');if(e)e.textContent=lives()}
   document.querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;if(q.o[i].ok)b.classList.add('ok');else if(i==k)b.classList.add('no')});
-  fbk(ok,ok?`🎉 Great sleuthing! +${pts} points`:(k<0?'⏰ Time is up!':'🤔 Not this time.')+(G.lives!=null?(G.lives>0?` You have ${G.lives} ${G.lives==1?'try':'tries'} left.`:' No tries left!'):''),q.why);
+  const correct=q.o.find(option=>option.ok);
+  const feedback=!ok&&correct ? 'Correct answer: '+correct.t+'. '+(q.why||'') : q.why;
+  fbk(ok,ok?`🎉 Great sleuthing! +${pts} points`:(k<0?'⏰ Time is up!':'🤔 Not this time.')+(G.lives!=null?(G.lives>0?` You have ${G.lives} ${G.lives==1?'try':'tries'} left.`:' No tries left!'):''),feedback);
 }
 function hint(){if(G.locked||G.hint)return;G.hint=true;G.hints++;sfx.click();
   $('#hn').innerHTML=`<p class="tip">💡 ${esc(G.m.k=='pics'?'The word starts with '+G.q[G.i][1][0]:G.q[G.i].tip)}</p>`;$('#hb').disabled=true}
@@ -456,7 +458,7 @@ function showP(){
   G.tiles=shuffle([...w,...shuffle([...'ABCDEFGHIKLMNOPRSTUY'].filter(c=>!w.includes(c))).slice(0,12-w.length)]);
   app.innerHTML=`${hud()}<div class="card" style="margin-top:12px;text-align:center"><div class="pics">${im.map(x=>`<img src="${x}" alt="">`).join('')}</div>
   <div id="sl"></div><div class="tiles">${G.tiles.map((c,i)=>`<button class="opt tile" data-a="tile" data-v="${i}">${c}</button>`).join('')}</div>
-  <button class="btn" data-a="back">⌫ Undo</button> <button class="btn cy" data-a="mix">🔀 Shuffle</button> <button class="btn cy" id="hb" data-a="hint">💡 Hint (-30 pts)</button><div id="hn"></div><div id="fb"></div></div>`;
+  <button class="btn" data-a="back">⌫ Undo</button> <button class="btn cy" data-a="mix">🔀 Shuffle</button> <button class="btn cy" id="hb" data-a="hint">💡 Hint (-30 pts)</button><div id="hn" role="status"></div><div id="fb" aria-live="polite"></div></div>`;
   slots();timer();
 }
 function slots(){const w=G.q[G.i][1];$('#sl').innerHTML=[...w].map((_,i)=>`<span class="slot">${G.pick[i]!=null?G.tiles[G.pick[i]]:''}</span>`).join('')}
