@@ -1,6 +1,6 @@
 /* Scholi Lens: photograph a book cover, a page or a diagram and let ScholiNexus read it.
  * Adds a camera button to the chat box. The photo is shrunk and re-encoded in the browser (this also removes
- * location data), sent once to /api/vision and never stored. Runs only when the chat page's helpers exist. */
+ * location data), sent to /api/vision only on explicit request. Runs only when the chat page's helpers exist. */
 (function () {
   'use strict';
   var MAX_SIDE = 1280, MAX_BYTES = 1200000, busy = false;
@@ -77,7 +77,8 @@
 
   async function onFile(file) {
     if (!file) return;
-    if (!/^image\//.test(file.type || '')) { addBot('<p>Please choose a photo (JPEG, PNG or WebP).</p>'); return; }
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { addBot('<p>Please choose a photo (JPEG, PNG or WebP).</p>'); return; }
+    if (file.size > 15 * 1024 * 1024) { addBot('<p>Choose a photo smaller than 15 MB.</p>'); return; }
     var image;
     try { image = await shrink(file); } catch (e) { addBot('<p>I could not prepare that photo. Try a different one.</p>'); return; }
     var me = document.createElement('div'); me.className = 'row me';
@@ -85,12 +86,25 @@
     var img = document.createElement('img'); img.src = image; img.alt = 'The photo you chose'; img.style.cssText = 'max-width:220px;max-height:220px;border-radius:10px;display:block';
     bub.appendChild(img); me.appendChild(bub); document.getElementById('log').appendChild(me);
     var row = addBot('<p>What should I do with this photo?</p>'), b = row.querySelector('.bub');
+    function clearPhoto() {
+      image = null;
+      img.removeAttribute('src');
+      me.remove(); row.remove();
+      document.getElementById('lensBtn')?.focus();
+    }
+    function sendPhoto(mode) {
+      if (!image) return;
+      var selected = image;
+      clearPhoto();
+      analyse(mode, selected);
+    }
+    b.appendChild(note('Review the photo first. Choosing an analysis sends it to the AI provider. Remove faces, names, IDs and private information. Explain also sends your typed question.'));
     b.appendChild(chips([
-      { label: '📖 Identify this book', run: function () { analyse('book', image); } },
-      { label: '📝 Read the text', run: function () { analyse('read', image); } },
-      { label: '💡 Explain it', alt: true, run: function () { analyse('explain', image); } }
+      { label: '📖 Identify this book', run: function () { sendPhoto('book'); } },
+      { label: '📝 Read the text', run: function () { sendPhoto('read'); } },
+      { label: '💡 Explain it', alt: true, run: function () { sendPhoto('explain'); } },
+      { label: 'Discard photo', run: clearPhoto }
     ]));
-    b.appendChild(note('Your photo is sent securely to be read and is not saved. Please do not photograph faces or ID cards. Tip: type a question in the chat box first, then choose “Explain it”.'));
     var log = document.getElementById('log'); log.scrollTop = log.scrollHeight;
   }
 
@@ -103,7 +117,7 @@
     btn.id = 'lensBtn'; btn.type = 'button'; btn.title = 'Read a photo: book cover, page or diagram'; btn.setAttribute('aria-label', 'Read a photo');
     btn.innerHTML = '📷<span> Photo</span>';
     var input = document.createElement('input');
-    input.type = 'file'; input.accept = 'image/*'; input.hidden = true; input.setAttribute('aria-hidden', 'true'); input.tabIndex = -1;
+    input.type = 'file'; input.accept = 'image/jpeg,image/png,image/webp'; input.hidden = true; input.setAttribute('aria-hidden', 'true'); input.tabIndex = -1;
     input.onchange = function () { var f = input.files && input.files[0]; input.value = ''; onFile(f); };
     btn.onclick = function () { input.click(); };
     var cat = document.getElementById('catBtn');

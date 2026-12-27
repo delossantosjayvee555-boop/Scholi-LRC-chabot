@@ -1331,6 +1331,31 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
 </script>
 <script>
 (() => {
+  // read-studio/src/catalog-match.mjs
+  var fold = (value) => String(value ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  var texts = /* @__PURE__ */ new WeakMap();
+  function catalogMatch(work, query) {
+    let text = texts.get(work);
+    if (!text) {
+      const identifiers = Object.values(work.identifiers || {}).flat();
+      const fields = [
+        work.title,
+        work.subtitle,
+        ...work.altTitles || [],
+        ...(work.creators || []).map((c) => c.name),
+        work.publisher,
+        work.year,
+        ...work.subjects || [],
+        ...work.tags || [],
+        ...identifiers
+      ];
+      text = fold(fields.join(" ") + " " + identifiers.map((id) => String(id).replace(/-/g, "")).join(" "));
+      texts.set(work, text);
+    }
+    const term = fold(query);
+    return !String(query).trim() || !!term && term.split(" ").every((word) => text.includes(word));
+  }
+
   // lib/read/schema.mjs
   var SCHEMA_VERSION = 1;
   var KINDS = [
@@ -2064,7 +2089,7 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
     const dead = /* @__PURE__ */ new Set();
     const key = (s, t, x) => s + ">" + t + ":" + x;
     const providers = {
-      async chrome(texts, source) {
+      async chrome(texts2, source) {
         if (!chrome) throw new Error("on-device translator unavailable");
         const k = source + ">" + target;
         let tr = instances.get(k);
@@ -2076,21 +2101,21 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
           instances.set(k, tr);
         }
         const out = [];
-        for (const t of texts) out.push(await tr.translate(t));
+        for (const t of texts2) out.push(await tr.translate(t));
         return out;
       },
-      async server(texts, source) {
+      async server(texts2, source) {
         if (!fetchFn) throw new Error("no fetch");
-        const r = await fetchFn(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texts, source, target }) });
+        const r = await fetchFn(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texts: texts2, source, target }) });
         if (!r.ok) throw new Error("server translator HTTP " + r.status);
         const j = await r.json();
-        if (!Array.isArray(j.translations) || j.translations.length !== texts.length) throw new Error("bad server response");
+        if (!Array.isArray(j.translations) || j.translations.length !== texts2.length) throw new Error("bad server response");
         return j.translations.map(String);
       },
-      async mymemory(texts, source) {
+      async mymemory(texts2, source) {
         if (!fetchFn) throw new Error("no fetch");
         const out = [];
-        for (const t of texts) {
+        for (const t of texts2) {
           const parts = t.match(/[\s\S]{1,450}(?:\s|$)/g) || [t];
           let acc = "";
           for (const p of parts) {
@@ -2105,11 +2130,11 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
         return out;
       }
     };
-    async function translate(texts, { source = "auto" } = {}) {
-      const src = source === "auto" ? detectLang(texts.join(" ")) : source;
-      if (src === target) return { texts: texts.slice(), provider: "none", source: src };
-      const res = new Array(texts.length), todo = [];
-      texts.forEach((t, i) => {
+    async function translate(texts2, { source = "auto" } = {}) {
+      const src = source === "auto" ? detectLang(texts2.join(" ")) : source;
+      if (src === target) return { texts: texts2.slice(), provider: "none", source: src };
+      const res = new Array(texts2.length), todo = [];
+      texts2.forEach((t, i) => {
         const c = cache.get(key(src, target, t));
         if (c !== void 0) res[i] = c;
         else if (!t.trim()) res[i] = t;
@@ -2120,10 +2145,10 @@ iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;backgroun
         for (const p of order) {
           if (dead.has(p)) continue;
           try {
-            const got = await withTimeout(providers[p](todo.map((i) => texts[i]), src), p === "chrome" ? Math.min(timeoutMs, 4e3) : timeoutMs, p);
+            const got = await withTimeout(providers[p](todo.map((i) => texts2[i]), src), p === "chrome" ? Math.min(timeoutMs, 4e3) : timeoutMs, p);
             todo.forEach((i, j) => {
               res[i] = got[j];
-              cache.set(key(src, target, texts[i]), got[j]);
+              cache.set(key(src, target, texts2[i]), got[j]);
             });
             lastProvider = p;
             err = null;
@@ -5082,7 +5107,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
     const school = prefs().school, k = key && key + "|" + school;
     const q2 = String(o.q || "").normalize("NFKC").toLowerCase().trim();
     const modern = ["manga", "manhwa", "manhua", "webcomic", "light-novel"];
-    const local = STATIC.filter((w) => (!o.kind || w.kind === o.kind) && (sources.includes(w.source) || ["wikidata", "publisher-directory"].includes(w.source) && modern.includes(w.kind)) && (!q2 || [w.title, ...w.creators.map((c) => c.name)].join(" ").normalize("NFKC").toLowerCase().includes(q2)) && (!school || w.rating === "general"));
+    const local = STATIC.filter((w) => (!o.kind || w.kind === o.kind) && (sources.includes(w.source) || ["wikidata", "publisher-directory"].includes(w.source) && modern.includes(w.kind)) && catalogMatch(w, q2) && (!school || w.rating === "general"));
     const merge = (ws) => [...new Map([...local, ...ws].filter((w) => !school || w.rating === "general").map((w) => [w.id, w])).values()].slice(0, Math.min(100, Math.max(24, Number(o.limit) || 24)));
     const cached = k && cacheGet(k);
     if (cached) return { works: merge(cached.filter((w) => !["mangadex", "mal", "anilist"].includes(w.source))), errors: {}, cached: true };
@@ -5134,7 +5159,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
     form.setAttribute("role", "search");
     const inp = el2("input");
     inp.type = "search";
-    inp.placeholder = matchMedia("(max-width:640px)").matches ? "Search titles, authors\u2026" : "Search novels, manga, manhwa, webcomics, Filipiniana...";
+    inp.placeholder = matchMedia("(max-width:640px)").matches ? "Search titles, authors\u2026" : "Search by title, author, subject, year or identifier\u2026";
     inp.setAttribute("aria-label", "Search the catalogue");
     inp.maxLength = 120;
     const go = el2("button", "btn", "Search");
@@ -5209,7 +5234,7 @@ create or replace view scholi_read.works_school as select * from scholi_read.wor
     const out = el2("div");
     f.append(chips, kinds, portals, out);
     view.append(f);
-    const local = () => [...reg.values()].filter((w) => (w.title + " " + w.creators.map((c) => c.name).join(" ")).toLowerCase().includes(q2.toLowerCase()) && (!kindFilter || w.kind === kindFilter) && w.source !== "mangadex" && w.source !== "anilist" && w.source !== "mal" || false);
+    const local = () => [...reg.values()].filter((w) => catalogMatch(w, q2) && (!kindFilter || w.kind === kindFilter) && w.source !== "mangadex" && w.source !== "anilist" && w.source !== "mal" || false);
     let seq = 0;
     async function run() {
       const my = ++seq;

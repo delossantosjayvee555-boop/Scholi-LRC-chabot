@@ -1,3 +1,4 @@
+import {catalogMatch} from './catalog-match.mjs';
 // SCHOLI READ studio: views, source adapters, catalogue, policies.
 import { CATEGORIES, KINDS, COMIC_KINDS, normalizeWork, validateWork, toJson, toCsv, toSql, callNumber, apaReference } from '../../lib/read/schema.mjs';
 import { SOURCES, PORTALS, searchAll } from '../../lib/read/sources.mjs';
@@ -129,7 +130,7 @@ async function live(sources,o,key){
  const school=prefs().school, k=key&&key+'|'+school;
  const q=String(o.q||'').normalize('NFKC').toLowerCase().trim();
  const modern=['manga','manhwa','manhua','webcomic','light-novel'];
- const local=STATIC.filter(w=>(!o.kind||w.kind===o.kind)&&(sources.includes(w.source)||(['wikidata','publisher-directory'].includes(w.source)&&modern.includes(w.kind)))&&(!q||[w.title,...w.creators.map(c=>c.name)].join(' ').normalize('NFKC').toLowerCase().includes(q))&&(!school||w.rating==='general'));
+ const local=STATIC.filter(w=>(!o.kind||w.kind===o.kind)&&(sources.includes(w.source)||(['wikidata','publisher-directory'].includes(w.source)&&modern.includes(w.kind)))&&catalogMatch(w,q)&&(!school||w.rating==='general'));
  const merge=ws=>[...new Map([...local,...ws].filter(w=>!school||w.rating==='general').map(w=>[w.id,w])).values()].slice(0,Math.min(100,Math.max(24,Number(o.limit)||24)));
  const cached=k&&cacheGet(k);if(cached)return {works:merge(cached.filter(w=>!['mangadex','mal','anilist'].includes(w.source))),errors:{},cached:true};
  // Commercial catalogue uses independently acquired metadata; restricted providers require separate permission.
@@ -155,7 +156,7 @@ const inCat = slug => [...reg.values()].filter(w => w.categories.includes(slug))
 function renderHome() {
   const f = document.createDocumentFragment(), hero = el('section', 'hero2 compact'), pf = prefs();
   hero.append(Object.assign(el('span', 'eyebrow'), { textContent: 'SCHOLI Nexus' }), el('h1', null, 'SCHOLI READ'), el('p', 'lede', 'Discover. Read. Translate. Explore.'));
-  const form = el('form', 'search'); form.setAttribute('role', 'search'); const inp = el('input'); inp.type = 'search'; inp.placeholder = matchMedia('(max-width:640px)').matches ? 'Search titles, authors…' : 'Search novels, manga, manhwa, webcomics, Filipiniana...'; inp.setAttribute('aria-label', 'Search the catalogue'); inp.maxLength = 120; const go = el('button', 'btn', 'Search'); go.type = 'submit'; form.append(inp, go);
+  const form = el('form', 'search'); form.setAttribute('role', 'search'); const inp = el('input'); inp.type = 'search'; inp.placeholder = matchMedia('(max-width:640px)').matches ? 'Search titles, authors…' : 'Search by title, author, subject, year or identifier…'; inp.setAttribute('aria-label', 'Search the catalogue'); inp.maxLength = 120; const go = el('button', 'btn', 'Search'); go.type = 'submit'; form.append(inp, go);
   form.onsubmit = e => { e.preventDefault(); if (inp.value.trim()) location.hash = '#/search/' + encodeURIComponent(inp.value.trim()); };
   hero.append(form);
   if (pf.school) hero.append(notice('School mode is on: only titles rated suitable for all ages are listed. Open Settings to change this.'));
@@ -175,7 +176,7 @@ async function renderSearch(q, kindFilter = '') {
   const portals = el('div', 'chips'); portals.append(el('span', 'muted', 'Also search on their own sites: '));
   PORTALS.forEach(pt => { const a = el('a', 'chip', pt.label + ' ↗'); a.href = pt.search(q); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = pt.note; portals.append(a); });
   const out = el('div'); f.append(chips, kinds, portals, out); view.append(f);
-  const local = () => [...reg.values()].filter(w => (w.title + ' ' + w.creators.map(c => c.name).join(' ')).toLowerCase().includes(q.toLowerCase()) && (!kindFilter || w.kind === kindFilter) && w.source !== 'mangadex' && w.source !== 'anilist' && w.source !== 'mal' || false);
+  const local = () => [...reg.values()].filter(w => catalogMatch(w,q) && (!kindFilter || w.kind === kindFilter) && w.source !== 'mangadex' && w.source !== 'anilist' && w.source !== 'mal' || false);
   let seq = 0;
   async function run() {
     const my = ++seq; out.textContent = ''; out.append(skeletons(6));

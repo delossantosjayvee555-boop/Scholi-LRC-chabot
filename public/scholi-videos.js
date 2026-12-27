@@ -131,7 +131,7 @@ body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
     if (subject.value) q.set('subject', subject.value);
     if (langSel.value) q.set('lang', langSel.value);
     q.set('role', roleSel.value);
-    const r = await fetch('/api/videolib/recommend?' + q).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const r = await fetch('/api/videolib/recommend?' + q, {signal:AbortSignal.timeout(6000)}).then((x) => (x.ok ? x.json() : null)).catch(() => null);
     return r && !r.unavailable && Array.isArray(r.items) ? r : null;
   }
 
@@ -145,7 +145,11 @@ body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
     if (mine !== run) return;
     if (lib) items = lib.items;
     else { // the library service is unreachable: fall back to the static list the librarian publishes
-      catalog ||= await fetch('/videos.json').then((r) => r.json()).then((j) => j.videos).catch(() => []);
+      const snapshot = catalog || await fetch('/videos.json', {signal:AbortSignal.timeout(6000)})
+        .then(r=>r.ok?r.json():null).then(j=>j?.videos).catch(()=>null);
+      if (mine !== run) return;
+      if (!Array.isArray(snapshot)) { status.textContent = 'The video library is unavailable. Please try again.'; return; }
+      catalog = snapshot;
       items = match(catalog, topic, subject.value).map((v) => ({ id: v.id, title: v.title, channel: '', subject: v.subject, grades: '', embed: `https://www.youtube-nocookie.com/embed/${v.id}?rel=0&modestbranding=1&playsinline=1`, thumb: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, watch: `https://www.youtube.com/watch?v=${v.id}` }));
     }
     status.textContent = '';
@@ -214,7 +218,7 @@ body:has(.sv-wide),.sv-dialog:has(.sv-wide){overflow:hidden}
   const pending = new Map();
   async function lookup(q) {
     const url = '/api/videolib/recommend?' + q;
-    if (!pending.has(url)) pending.set(url, fetch(url)
+    if (!pending.has(url)) pending.set(url, fetch(url, {signal:AbortSignal.timeout(6000)})
       .then(r => r.ok ? r.json() : null)
       .then(data => !data?.unavailable && Array.isArray(data?.items) ? data.items : null)
       .catch(() => null)

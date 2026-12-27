@@ -183,7 +183,13 @@ function openGuide(d, initial='', first=0) {
   search.oninput=()=>render();
   body.append(rail,view);
   dialog.append(top,body);
-  dialog.onclose=()=>{if(dialog.isConnected){dialog.remove();list();$('#sources li:not([hidden]) .guideOpen')?.focus()}};
+  dialog.onclose=()=>{
+    if(!dialog.isConnected)return;
+    // The close event may arrive after a keyboard user has already focused the question.
+    const restore=document.activeElement===document.body||$('#sources').contains(document.activeElement);
+    dialog.remove();list();
+    if(restore)$('#sources li:not([hidden]) .guideOpen')?.focus();
+  };
   document.body.append(dialog);
   dialog.showModal();
   render(first);

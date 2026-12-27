@@ -1,3 +1,4 @@
+import {discover} from '../lib/discovery-directory.mjs';
 import {withScope} from '../lib/school-scope.mjs';
 import {report,enabled} from '../lib/allocation.mjs';
 import {multi} from '../lib/model-plan.mjs';
@@ -59,7 +60,7 @@ const run = (method) => async (request) => withScope(async()=>{
  }
  if(p==='/api/study')return study(r);
  if(!(method==='POST'&&p==='/api/deep-research')){const denied=await authorizeRoute(r,p);if(denied)return denied;}
- if(p==='/api/library/discover')return Response.json({error:'Library discovery temporarily unavailable'},{status:503});
+ if(p==='/api/library/discover')return discover(r);
  if(p==='/api/read/cover-admin'){const {coverAdmin}=await import('../lib/read/cover-admin.mjs');return coverAdmin(r);}
  if(p.startsWith('/api/read/')){const x=readApi(r);if(x)return x;}
  if(p==='/api/ask'&&method==='GET'&&new URL(r.url).searchParams.has('allocation'))return report(r);
