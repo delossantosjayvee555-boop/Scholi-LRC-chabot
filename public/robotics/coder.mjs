@@ -1,0 +1,80 @@
+import { customMissions } from './teacher.mjs';
+import { LEARN, feedback } from './coach.mjs';
+import { loadBlockly, toTree } from './blocks.mjs';
+import { ARENAS, MISSIONS, run } from './program.mjs';
+import { physicsWorld, specs, cannot } from './sim.mjs';
+import { startView } from './view3d.mjs';
+import { TEMPLATES, part } from './design.mjs';
+import { bandFor, BANDS } from './curriculum.mjs';
+const $ = (s) => document.querySelector(s);
+const read = (k) => { try { return JSON.parse(localStorage.getItem('rlab-' + k)) ?? []; } catch { return []; } };
+const write = (k, v) => { try { localStorage.setItem('rlab-' + k, JSON.stringify(v)); } catch {} };
+export async function startCoder() {
+  const R = await import('/vendor/rapier/rapier.mjs'); await R.init();
+  const view = startView($('#arena')), B = await loadBlockly(), ws = B.workspace;
+  let timer, pending = null, at = 0, hint = 0, tries = (() => { const t = read('tries'); return Array.isArray(t) ? {} : t; })();
+  const all = () => [...MISSIONS, ...customMissions()];
+  const learn = (m) => LEARN[m.id] ?? { goal: m.objective || 'Reach the goal.', hints: ['Plan the route square by square.', 'Press Step and watch each block.'] };
+  const mission = () => all().find((m) => m.id === $('#mission').value) ?? MISSIONS[0];
+  const button = (text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; return b; };
+  function robot() {
+    try { const d = JSON.parse(localStorage.getItem('rlab-design')); if (d?.parts?.length) return { parts: d.parts.map((p) => part(p.type, [p.x, p.y, p.z], p)) }; } catch {}
+    const name = mission().practice ?? { land: 'Land rover', water: 'Robot boat', air: 'Flying drone' }[mission().arena];
+    return { parts: TEMPLATES[name](), practice: name };
+  }
+  const world = () => physicsWorld(R, mission(), specs(robot().parts), Number($('#strength').value));
+  function draw() { const w = world(); view.load(mission(), robot().parts, w.pose()); w.free(); }
+  const stop = () => { clearTimeout(timer); };
+  const reset = () => { stop(); pending = null; ws.highlightBlock(null); draw(); };
+  try { const saved = read('blocks'); if (saved.blocks) B.load(saved); } catch { ws.clear(); }
+  ws.addChangeListener((e) => { if (!e.isUiEvent) { write('blocks', B.save()); stop(); pending = null; } });
+  const palette = () => B.toolbox(bandFor(Number($('#grade').value)));
+  function choose() { hint = 0; reset(); const r = robot(); const m = mission(), a = ARENAS[m.arena]; $('#strength').disabled = m.arena === 'land'; $('#objective').textContent = `Objective: ${learn(m).goal} Success: ${m.goal ? 'reach the yellow spot' : 'explore freely'}${m.tasks ? ' and use your tool on every green marker' : ''}${m.must ? ' using the required block' : ''}.`; $('#runNote').textContent = `${a.name}: ${m.goal ? 'reach the yellow spot.' : 'free play, no goal.'} ${a.note}${r.practice ? ` Practice robot: ${r.practice}. Build your own in Construct.` : ''}${m.must ? ' Use: ' + BLOCKS.find((b) => b.op === m.must).label + '.' : ''}`; }
+  function marks() {
+    const done = read('done'), keep = $('#mission').value;
+    $('#mission').replaceChildren(...all().map((m) => new Option(`${done.includes(m.id) ? '✔ ' : ''}${m.title}`, m.id)));
+    if (keep) $('#mission').value = keep;
+  }
+  function prepare() {
+    if (pending) return pending;
+    let w;
+    try {
+      const why = cannot(specs(robot().parts), mission().arena, mission().needs); if (why) throw new Error(why);
+      const { tree, loose } = toTree(ws); if (!tree.length) throw new Error('Snap blocks under "when run" first.');
+      draw(); w = world(); pending = { ...run(tree, mission(), w), loose }; at = 0; return pending;
+    } catch (e) { $('#runNote').textContent = e.message; if (e.block) ws.highlightBlock(e.block); return null; }
+    finally { w?.free(); }
+  }
+  let audio;
+  function beep() {
+    try { audio ??= new AudioContext(); const o = audio.createOscillator(), v = audio.createGain(); v.gain.value = 0.1; o.connect(v).connect(audio.destination); o.frequency.value = 660; o.start(); o.stop(audio.currentTime + 0.2); } catch {}
+  }
+  function next(auto) {
+    const r = pending, s = r.trace[at++];
+    if (s) {
+      ws.highlightBlock(s.id); $('#runNote').textContent = s.say;
+      let i = $('#calm').checked ? Math.max(0, s.frames.length - 1) : 0;
+      if (s.say === 'Beep') { beep(); $('#runNote').textContent = 'Beep (sound)'; }
+      view.flash(s.say === 'Light on');
+      const frame = () => { if (i < s.frames.length) { view.place(s.frames[i++]); timer = setTimeout(frame, 80 / Number($('#speed').value)); } else if (auto) timer = setTimeout(() => next(true), 250 / Number($('#speed').value)); };
+      return frame();
+    }
+    pending = null; ws.highlightBlock(null);
+    const id = mission().id; tries[id] = (tries[id] ?? 0) + 1; write('tries', tries);
+    $('#runNote').textContent = !mission().goal ? 'Program finished. What will you try next?' : (r.passed ? 'Mission complete! ' : '') + feedback(r, tries[id]) + (r.loose ? ' Some blocks are not connected, so they did not run.' : '');
+    if (r.passed) { write('done', [...new Set([...read('done'), mission().id])]); marks(); }
+  }
+  $('#run').onclick = () => { stop(); pending = null; if (prepare()) next(true); };
+  $('#step').onclick = () => { stop(); if (prepare()) next(false); };
+  $('#hint').onclick = () => { const h = learn(mission()).hints; $('#runNote').textContent = h[Math.min(hint++, h.length - 1)]; };
+  $('#camera').onclick = () => view.camera();
+  $('#strength').oninput = reset;
+  $('#stop').onclick = reset;
+  $('#clear').onclick = () => { ws.clear(); B.start(); reset(); };
+  $('#mission').onchange = choose;
+  $('#grade').addEventListener('change', palette);
+  addEventListener('hashchange', () => { stop(); requestAnimationFrame(() => { B.resize(); if (location.hash === '#code' || location.hash === '#simulate') { reset(); view.resize(); } }); });
+  $('#quick').replaceChildren(...[['r_move', 'Add move'], ['r_left', 'Add left turn'], ['r_right', 'Add right turn'], ['r_act', 'Add use tool'], ['r_light', 'Add light'], ['r_sound', 'Add beep']].map(([type, label]) => button(label, () => B.append(type))), button('Remove last', () => B.removeLast()));
+  addEventListener('rlab-missions', marks);
+  marks(); palette(); choose(); B.resize(); view.resize();
+}
