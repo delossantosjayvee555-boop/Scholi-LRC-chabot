@@ -1,3 +1,4 @@
+import {report,enabled} from '../lib/allocation.mjs';
 import {multi} from '../lib/model-plan.mjs';
 import {study} from '../lib/study.mjs';
 import {authorizeRoute} from '../lib/feature-routes.mjs';
@@ -60,7 +61,8 @@ const run = (method) => async (request) => {
  if(p==='/api/library/discover')return Response.json({error:'Library discovery temporarily unavailable'},{status:503});
  if(p==='/api/read/cover-admin'){const {coverAdmin}=await import('../lib/read/cover-admin.mjs');return coverAdmin(r);}
  if(p.startsWith('/api/read/')){const x=readApi(r);if(x)return x;}
- if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(multi()?{routing:'multi-v1'}:{}),...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.internalChat):Response.json({error:'Use POST'},{status:405});}
+ if(p==='/api/ask'&&method==='GET'&&new URL(r.url).searchParams.has('allocation'))return report(r);
+ if(p==='/api/ask'){if(method==='GET')return Response.json({ok:true,version:'4.9.0',providers:providerOrder(),openAIConfigured:hasOpenAIText(),providerVerified:false,...(multi()?{routing:enabled()?'adaptive-v2':'multi-v1'}:{}),...(new URL(r.url).searchParams.get('nexus')==='1'?{engine:nexusCapabilities()}:{})},{headers:{'cache-control':'no-store'}});return method==='POST'?ask(r,main.internalChat):Response.json({error:'Use POST'},{status:405});}
  if(p==='/api/deep-research')return deep(r);
  if(p==='/api/videos')return videos(r);
  if(p==='/api/shelf')return shelf(r);
