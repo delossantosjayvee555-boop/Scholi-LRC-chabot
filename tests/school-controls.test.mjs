@@ -48,3 +48,16 @@ test('academic content regression with source links',()=>{
   assert.equal(new URL(lesson.source.url).protocol,'https:');
  }
 });
+test('direct feature handlers use verified school, never the body claim',async t=>{
+ const {protectNodeRoute}=await import('../lib/feature-routes.mjs');
+ const old=process.env;
+ process.env={...old,SCHOLI_PHASE9_PLATFORM:'on',UPSTASH_REDIS_REST_URL:'https://redis.invalid',UPSTASH_REDIS_REST_TOKEN:'fixture'};
+ t.after(()=>process.env=old);
+ t.mock.method(globalThis,'fetch',async(url,opt)=>{
+  if(url==='https://redis.invalid/multi-exec')return Response.json(JSON.parse(opt.body).map(([cmd,key])=>({result:cmd==='GET'?(key.endsWith(':platform')?JSON.stringify({school:'one',token:'personal_'+'a'.repeat(64)}):'reader@example.org'):['0','',null,'0']})));
+  return Response.json({ok:true,entitlement:{tenant:'one',features:['citation_export'],plan:'campus',dailyLimit:100,expired:false}});
+ });
+ const req={method:'POST',headers:{cookie:'__Host-scholi-chat='+'b'.repeat(64)},body:{school:'two'}};
+ const bound=await protectNodeRoute('/api/references',()=>policy().key,req,{setHeader(){},end(){return 'denied'}});
+ assert.ok(bound.endsWith(':school:one'),bound);
+});

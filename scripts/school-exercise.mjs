@@ -11,7 +11,7 @@ global.fetch=async(url,opt)=>{
  }
  if(url==='https://redis.invalid/multi-exec')return Response.json(JSON.parse(opt.body).map(([cmd,k])=>({
   result:cmd==='GET'?(k.endsWith(':platform')?JSON.stringify({token:'personal_'+'e'.repeat(64),school:'school-'+k.slice(-12,-9)}):'reader@example.org'):cmd==='HMGET'?['0','',null,'0']:1})));
- if(url==='https://redis.invalid')return Response.json({result:1});
+ if(url==='https://redis.invalid')return Response.json({result:JSON.parse(opt.body)[0]==='GET'?null:1});
  return new Response(null,{status:503});
 };
 const {POST}=await import('../api/gateway.mjs');
@@ -22,7 +22,7 @@ await Promise.all(Array.from({length:users},async(_,i)=>{
  await new Promise(r=>setTimeout(r,i*4));
  while(Date.now()-start<duration){
  const now=performance.now();
- const response=await POST(new Request('https://school.test/api/ask',{method:'POST',headers:{cookie:'__Host-scholi-chat='+i.toString(16).padStart(64,'0'),'content-type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:i%2?'What are the library hours?':'How many books can I borrow?'}],noAI:true})}));
+ const response=await POST(new Request('https://school.test/api/ask',{method:'POST',headers:{'x-forwarded-for':'203.0.113.'+(1+i%Number(process.argv[3]||1)),cookie:'__Host-scholi-chat='+i.toString(16).padStart(64,'0'),'content-type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:i%2?'What are the library hours?':'How many books can I borrow?'}],noAI:true})}));
  const data=await response.json();
  codes[response.status]=(codes[response.status]||0)+1;
  if(response.ok)assert.ok(data.reply);
