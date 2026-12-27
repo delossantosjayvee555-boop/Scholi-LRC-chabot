@@ -26,10 +26,10 @@ export async function startCoder() {
   function draw() { const w = world(); view.load(mission(), robot().parts, w.pose()); w.free(); }
   const stop = () => { clearTimeout(timer); };
   const reset = () => { stop(); pending = null; ws.highlightBlock(null); draw(); };
-  try { const saved = read('blocks'); if (saved.blocks) B.load(saved); } catch { ws.clear(); }
+  try { const saved = read('blocks'); if (saved.blocks) B.load(saved); } catch { ws.clear(); B.start(); }
   ws.addChangeListener((e) => { if (!e.isUiEvent) { write('blocks', B.save()); stop(); pending = null; } });
   const palette = () => B.toolbox(bandFor(Number($('#grade').value)));
-  function choose() { hint = 0; reset(); const r = robot(); const m = mission(), a = ARENAS[m.arena]; $('#strength').disabled = m.arena === 'land'; $('#objective').textContent = `Objective: ${learn(m).goal} Success: ${m.goal ? 'reach the yellow spot' : 'explore freely'}${m.tasks ? ' and use your tool on every green marker' : ''}${m.must ? ' using the required block' : ''}.`; $('#runNote').textContent = `${a.name}: ${m.goal ? 'reach the yellow spot.' : 'free play, no goal.'} ${a.note}${r.practice ? ` Practice robot: ${r.practice}. Build your own in Construct.` : ''}${m.must ? ' Use: ' + BLOCKS.find((b) => b.op === m.must).label + '.' : ''}`; }
+  function choose() { hint = 0; reset(); const r = robot(); const m = mission(), a = ARENAS[m.arena]; $('#strength').disabled = m.arena === 'land'; $('#objective').textContent = `Objective: ${learn(m).goal} Success: ${m.goal ? 'reach the yellow spot' : 'explore freely'}${m.tasks ? ' and use your tool on every green marker' : ''}${m.must ? ' using the required block' : ''}.`; $('#runNote').textContent = `${a.name}: ${m.goal ? 'reach the yellow spot.' : 'free play, no goal.'} ${a.note}${r.practice ? ` Practice robot: ${r.practice}. Build your own in Construct.` : ''}${m.must ? ' Use: ' + ({ repeat: 'repeat', blocked: 'blocked ahead?' }[m.must] ?? m.must) + '.' : ''}`; }
   function marks() {
     const done = read('done'), keep = $('#mission').value;
     $('#mission').replaceChildren(...all().map((m) => new Option(`${done.includes(m.id) ? '✔ ' : ''}${m.title}`, m.id)));
