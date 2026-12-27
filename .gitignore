@@ -12,3 +12,5 @@ node_modules/
 /public/vendor/three/
 /public/vendor/blockly/
 /public/vendor/rapier/
+
+/scripts/__pycache__/

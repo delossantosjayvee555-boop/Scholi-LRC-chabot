@@ -5,10 +5,12 @@ from playwright.sync_api import sync_playwright, expect
 with sync_playwright() as pw:
     engine = os.getenv("BROWSER", "chromium")
     browser = getattr(pw, engine).launch(executable_path=os.getenv("BROWSER_PATH"))
-    for width in ((1024,) if engine == "webkit" else (1280, 390)):
+    for width in ((1024, 390) if engine == "webkit" else (1280, 390)):
         errors = []
         page = browser.new_page(viewport={"width": width, "height": 850},
-                                has_touch=width == 390, reduced_motion="reduce")
+                                has_touch=width == 390, reduced_motion="reduce",
+                                **({"is_mobile": True, "device_scale_factor": 2}
+                                   if engine == "webkit" and width == 390 else {}))
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
         page.goto("http://127.0.0.1:8123/robotics-lab.html")
