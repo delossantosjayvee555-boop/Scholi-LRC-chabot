@@ -14,6 +14,11 @@ def serve(route):
     if u.path.startswith('/api/'):
         calls.append(u.path)
         if u.path=='/api/chat/account':return route.fulfill(json={'email':'fixture@example.org','ttl':3600})
+        if u.path=='/api/vision':
+            return route.fulfill(json={'ok':True,'reply':'Sample private text','catalogQuery':'Sample title'})
+        if u.path=='/api/academic':
+            assert route.request.post_data_json=={'action':'search','query':'plant growth','limit':4}
+            return route.fulfill(json={'results':[{'title':'Plant study','url':'https://doi.org/10.1234/plant','apa7':'Example (2025)'},{'title':'Unsafe record','url':'javascript:alert(1)'}]})
         if u.path=='/api/library/discover':
             assert not u.query
             return route.fulfill(json={'items':[dict(title='OpenStax',detail='Books',type='research',url='https://openstax.org/')]})
@@ -44,6 +49,19 @@ with sync_playwright() as p:
         pg.get_by_text('Discard photo',exact=True).click()
         assert not pg.locator('img[alt="The photo you chose"]').count()
         assert '/api/vision' not in calls
+        pg.locator('input[accept="image/jpeg,image/png,image/webp"]').set_input_files(dict(name='sample.png',mimeType='image/png',buffer=image.getvalue()))
+        pg.get_by_text('Identify this book',exact=False).click()
+        pg.get_by_text('Find related research',exact=True).click()
+        assert '/api/academic' not in calls
+        field=pg.get_by_placeholder('Enter public topic keywords')
+        field.fill('student@example.org')
+        field.press('Enter')
+        assert '/api/academic' not in calls
+        field.fill('plant growth')
+        field.press('Enter')
+        pg.get_by_text('Plant study',exact=True).wait_for()
+        assert not pg.get_by_text('Unsafe record').count()
+        assert calls.count('/api/academic')==1
         print(width,'passed')
         pg.close()
     browser.close()

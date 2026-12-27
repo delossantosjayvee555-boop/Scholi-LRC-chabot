@@ -51,6 +51,74 @@
     return d;
   }
 
+  function researchPanel() {
+    var panel = document.createElement('div');
+    var content = document.createElement('div');
+    content.hidden = true;
+    var summary = document.createElement('button');
+    summary.type = 'button';
+    summary.className = 'chip';
+    summary.setAttribute('aria-expanded', 'false');
+    summary.onclick = function () {
+      content.hidden = !content.hidden;
+      summary.setAttribute('aria-expanded', String(!content.hidden));
+      if (!content.hidden) input.focus();
+    };
+    summary.textContent = 'Find related research';
+    var form = document.createElement('form');
+    var input = document.createElement('input');
+    input.placeholder = 'Enter public topic keywords';
+    input.setAttribute('aria-label', input.placeholder);
+    input.maxLength = 100;
+    input.required = true;
+    input.style.maxWidth = '100%';
+    var button = document.createElement('button');
+    button.className = 'chip';
+    button.textContent = 'Search scholarly indexes';
+    var results = document.createElement('div');
+    results.setAttribute('aria-live', 'polite');
+    form.append(input, button);
+    panel.append(summary, content);
+    content.append(note('Only the keywords you enter here go to external indexes. Leave out names, IDs and personal details.'), form, results);
+    form.onsubmit = async function (event) {
+      event.preventDefault();
+      if (button.disabled) return;
+      var query = input.value.trim().replace(/\s+/g, ' ');
+      if (!/^[\p{L}\p{M} -]{3,100}$/u.test(query) || query.split(' ').length > 8) {
+        results.replaceChildren(note('Enter up to eight topic words using letters and hyphens.'));
+        return;
+      }
+      button.disabled = true;
+      results.replaceChildren(note('Looking up publications…'));
+      try {
+        var response = await fetch('/api/academic', {
+          method: 'POST', headers: {'content-type':'application/json'},
+          body: JSON.stringify({action:'search', query:query, limit:4}),
+          signal: AbortSignal.timeout(16000)
+        });
+        if (!response.ok) throw Error();
+        var data = await response.json();
+        if (!Array.isArray(data.results)) throw Error();
+        results.replaceChildren();
+        data.results.slice(0, 6).forEach(function (item) {
+          var url;
+          try { url = new URL(item.url); } catch { return; }
+          if (url.protocol !== 'https:' || url.username || url.password || !item.title) return;
+          var link = document.createElement('a');
+          link.href = url.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = item.title;
+          results.append(link, note(item.apa7 || item.source || 'Publication metadata'));
+        });
+        if (!results.childElementCount) results.append(note('No records available. Try different keywords or search again later.'));
+      } catch {
+        results.replaceChildren(note('Search unavailable. Check your access or try again later.'));
+      } finally { button.disabled = false; }
+    };
+    return panel;
+  }
+
   async function analyse(mode, image) {
     if (busy) return;
     if (!navigator.onLine) { addBot('<p>Reading a photo needs an internet connection. Please try again when you are online.</p>'); return; }
@@ -69,6 +137,7 @@
       if (j.catalogQuery) {
         bub.appendChild(chips([{ label: 'Search the library catalog for this', run: function () { var q = document.getElementById('q'); if (q) q.value = j.catalogQuery; document.getElementById('catBtn').click(); } }]));
       }
+      bub.appendChild(researchPanel());
     } catch (e) {
       typing.remove();
       addBot('<p>' + (e && e.name === 'AbortError' ? 'That took too long. Try a smaller or clearer photo.' : 'I cannot connect right now. Please check the internet.') + '</p>');
@@ -86,16 +155,18 @@
     var img = document.createElement('img'); img.src = image; img.alt = 'The photo you chose'; img.style.cssText = 'max-width:220px;max-height:220px;border-radius:10px;display:block';
     bub.appendChild(img); me.appendChild(bub); document.getElementById('log').appendChild(me);
     var row = addBot('<p>What should I do with this photo?</p>'), b = row.querySelector('.bub');
-    function clearPhoto() {
+    function clearPhoto(sent = false) {
       image = null;
       img.removeAttribute('src');
-      me.remove(); row.remove();
+      if (sent === true) bub.textContent = 'Photo submitted for analysis';
+      else me.remove();
+      row.remove();
       document.getElementById('lensBtn')?.focus();
     }
     function sendPhoto(mode) {
       if (!image) return;
       var selected = image;
-      clearPhoto();
+      clearPhoto(true);
       analyse(mode, selected);
     }
     b.appendChild(note('Review the photo first. Choosing an analysis sends it to the AI provider. Remove faces, names, IDs and private information. Explain also sends your typed question.'));

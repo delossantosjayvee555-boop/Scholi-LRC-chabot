@@ -24,3 +24,13 @@ Check provider terms, quotas and institutional permissions before enabling crede
 ## Verification
 
 Run npm test and npm run build. Run tests/study-studio.smoke.py with Playwright and CHROMIUM_PATH configured. In a signed-in preview check external opt-in, book search, citation export, partial outages and privacy with synthetic topics. Check each authenticated provider independently after provisioning. Roll back by restoring the prior deployment and previous environment settings.
+
+## Commercial activation
+
+The following controls override the credential table above. Credentials alone never enable these sources. Set each approval to 1 only after verifying the institution's written permission covers the deployment.
+
+- [Semantic Scholar license](https://api.semanticscholar.org/license/) limits its standard grant to noncommercial activity. Require SEMANTIC_SCHOLAR_API_KEY and SCHOLI_SEMANTIC_SCHOLAR_APPROVED.
+- [Google Books terms](https://developers.google.com/books/terms) require a separate agreement for charging application users. Require GOOGLE_BOOKS_API_KEY and SCHOLI_GOOGLE_BOOKS_APPROVED.
+- Confirm [CORE API](https://core.ac.uk/services/api) commercial licensing before setting CORE_API_KEY and SCHOLI_CORE_APPROVED.
+
+[NCBI](https://www.ncbi.nlm.nih.gov/books/NBK25497/) permits three requests per second per IP by default or ten with a key. Each PubMed search can make two calls before retries. [Unpaywall](https://unpaywall.org/products/api) requests at most 100,000 calls a day. Count Teacher Toolkit enrichment as well. Check the actual [OpenAlex account quota](https://developers.openalex.org/api-reference/authentication) before enabling its key. A local school simulation does not establish available provider capacity. Verify aggregate limits across deployments before scaling.
