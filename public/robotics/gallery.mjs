@@ -1,3 +1,4 @@
+import {review} from './review.mjs';
 const $ = s => document.querySelector(s);
 let token;
 async function request(path,method='GET',body) {
@@ -21,9 +22,10 @@ export function startGallery(button,save) {
   const email=()=>$('#class-email').value.trim();
   const refresh=async()=>{
     const {projects,teacher}=await request('robotics/gallery');
+    review(teacher ? projects : null);
     $('#gallery').replaceChildren(...projects.map(({id,project,visible})=>{
       const li=document.createElement('li');
-      li.append(preview(project),String(project.name).slice(0,40),visible?' · Published':' · Private',
+      li.append(preview(project),String(project.name).slice(0,40),visible?' · Published in exhibition':' · Private',
         action('Save a copy',async()=>{await save({...project,id:crypto.randomUUID()});note('Copy saved here.');}));
       if(teacher) li.append(action(visible?'Hide':'Publish',async()=>{
         await request('robotics/gallery','PUT',{id,visible:!visible}); await refresh();
@@ -35,9 +37,9 @@ export function startGallery(button,save) {
   $('#class-actions').append(
     action('Send code',async()=>{await request('read/account/start','POST',{email:email()});note('Check your school email.');}),
     action('Sign in',async()=>{
-      const session=await request('read/account/verify','POST',{email:email(),code:$('#class-code').value.trim()});
+      $('#gallery').replaceChildren();review(null);token=null;const session=await request('read/account/verify','POST',{email:email(),code:$('#class-code').value.trim()});
       token=session.token; $('#class-code').value=''; await refresh();
-    }),action('Refresh gallery',refresh),action('Sign out',()=>{token=null;$('#gallery').replaceChildren();$('#class-email').value='';note('Signed out.');}));
+    }),action('Refresh gallery',refresh),action('Sign out',()=>{token=null;review(null);$('#gallery').replaceChildren();$('#class-email').value='';note('Signed out.');}));
   return project=>action('Submit to class',async()=>{
     if(!token) return note('Sign in below before submitting.');
     if(!confirm('Send this robot, picture and program for teacher review? Leave out personal information.')) return;
