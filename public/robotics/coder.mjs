@@ -124,6 +124,19 @@ export async function startCoder() {
   $('#run').onclick = () => { stop(); pending = null; if (prepare(true)) next(true); };
   $('#step').onclick = () => { stop(); if (prepare(false)) next(false); };
   $('#hint').onclick = () => { const h = learn(mission()).hints; $('#runNote').textContent = h[Math.min(hint++, h.length - 1)]; };
+  $('#tutor').onclick = async () => {
+    const m = mission(), grade = Number($('#grade').value);
+    if (!LEARN[m.id]) return $('#hint').click();
+    $('#tutor').disabled = true;
+    try {
+      const response = await fetch('/api/robotics/tutor', {method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({id:m.id,grade}),signal:AbortSignal.timeout(8500)});
+      const result = await response.json();
+      if (!response.ok || !result.hint) throw Error();
+      if (m.id === mission().id && !pending && !worker) $('#runNote').textContent = (result.ai?'AI hint: ':'Hint: ')+result.hint;
+    } catch { if (m.id === mission().id && !pending && !worker) $('#hint').click(); }
+    finally { $('#tutor').disabled = false; }
+  };
   $('#camera').onclick = () => view.camera();
   $('#strength').oninput = reset;
   $('#stop').onclick = reset;
