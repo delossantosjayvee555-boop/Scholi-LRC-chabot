@@ -4,8 +4,10 @@ const SC={history:[],questions:[],lastQuery:'',busy:false};
 
 /* ---------- understanding the request ---------- */
 function scIntent(q){
- const s=q.toLowerCase();
- const n=/(\d{1,4})\s*(?:[\w/-]+\s+){0,4}?(?:questions?|items?|tanong|katanungan)\b/.exec(s)||/(?:questions?|quiz|test|exam|tanong)\D{0,20}?(\d{1,4})\s*(?:items?)?/.exec(s);
+ // A page number is never a requested question count.
+ const s=q.toLowerCase().replace(/\b(?:pages?|pp?\.|pahina)\s*\d+(?:\s*(?:-|–|to)\s*\d+)?/g,' ')
+  .replace(/(\d+)[-–]items?\b/g,'$1 items').replace(/\bmcqs?\b/g,'multiple choice questions');
+ const n=/(\d{1,4})\s*(?:[\w/-]+\s+){0,4}?(?:questions?|items?|quiz|test|exam|tanong|katanungan)\b/.exec(s)||/(?:questions?|quiz|test|exam|tanong)\D{0,20}?(\d{1,4})\s*(?:items?)?/.exec(s);
  const make=/\b(give|provide|make|create|generate|prepare|write|list|formulate|construct|gumawa|gawa|gawan|gawin|igawa|magbigay|bigyan|ibigay)\b/.test(s)&&/\b(questions?|quiz|test|exam|items|tanong|katanungan)\b/.test(s);
  const about=/^(?:explain|answer|sagutin|ipaliwanag)\b.*(?:item|tanong|#)\s*\d/i.test(s)||/\b(answer|explain|sagutin|ipaliwanag)\b.*\b(question|number|no\.|#)/.test(s);
  if(!about&&(make||(n&&!/^\s*(what|why|how|who|when|where)\b/.test(s)))){

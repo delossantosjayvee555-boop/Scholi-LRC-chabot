@@ -80,3 +80,9 @@ test('real Study route preserves origin, admission and privacy checks',async()=>
  assert.doesNotMatch(await failed.text(),/secret upstream/);
  assert.equal(released,2);
 });
+
+test('question counts are distinct from page ranges and support item and MCQ notation',()=>{
+ for(const [q,count] of [['Make a 15-item multiple choice quiz',15],['Create 5 MCQs',5],['Make a quiz from pages 20-22',10],['Make a 12 question quiz on page 8',12],['Create 12 true or false questions',12],['Create 600 questions',500]]){
+  assert.equal(run('scIntent('+JSON.stringify(q)+')').count,count,q);
+ }
+});
