@@ -179,23 +179,26 @@ const bib=r=>{const f=(k,v)=>v?'  '+k+' = {'+v+'},\n':'';return '@article{'+((r.
 const ris=r=>['TY  - JOUR',...(r.authors||[]).map(a=>'AU  - '+a),'TI  - '+r.title,r.journal&&'JO  - '+r.journal,r.year&&'PY  - '+r.year,r.vol&&'VL  - '+r.vol,r.issue&&'IS  - '+r.issue,r.pages&&'SP  - '+r.pages,r.doi&&'DO  - '+r.doi,r.url&&'UR  - '+r.url,'ER  - '].filter(Boolean).join('\n');
 async function external(q){const kw=words(clean(q)).slice(0,6).join(' ');if(!kw)return;const c=card('External scholarly records',true);
  if(!$('#allowExt').checked){c.append(el('p','External search is off. Tick “Allow keyword search” to send only: '+kw));return}
- const term=kw+($('#ph').checked?' Philippines':'');c.append(el('p','Sent to open indexes: “'+term+'”. Nothing from your files.','note'));const e=encodeURIComponent(term);
- const get=(u,h)=>fetch(u,{signal:AbortSignal.timeout(9000),referrerPolicy:'no-referrer',headers:h}).then(r=>r.ok?r.json():Promise.reject()),nm=n=>{const p=n.trim().split(/\s+/);return p.length>1?p.at(-1)+', '+p.slice(0,-1).map(x=>x[0].toUpperCase()+'.').join(' '):n};
- const jobs=[
-  get('https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&pageSize=4&resultType=lite&query='+e).then(j=>j.resultList.result.map(r=>({title:r.title?.replace(/<[^>]+>/g,''),url:'https://europepmc.org/article/'+r.source+'/'+r.id,doi:r.doi,year:r.pubYear,journal:r.journalTitle,authors:r.authorString?authorsOf(r.authorString.replace(/\.$/,'')):[],src:'Europe PMC'}))),
-  get('https://api.crossref.org/works?rows=4&select=title,URL,DOI,author,issued,container-title,volume,issue,page&query='+e).then(j=>j.message.items.map(r=>({title:r.title?.[0],url:r.URL,doi:r.DOI,year:r.issued?.['date-parts']?.[0]?.[0],journal:r['container-title']?.[0],vol:r.volume,issue:r.issue,pages:r.page,authors:(r.author||[]).filter(a=>a.family).map(a=>a.family+', '+initials(a.given)),src:'Crossref'}))),
-  get('https://api.ies.ed.gov/eric/?format=json&rows=3&search='+e).then(j=>(j.response?.docs||[]).map(r=>({title:r.title,url:r.url||'https://eric.ed.gov/?id='+r.id,year:r.publicationdateyear,journal:r.source,authors:(r.author||[]).map(a=>a.replace(/\s+(\w)\w*$/,(_,i)=>' '+i+'.')),src:'ERIC'}))),
-  get('https://zenodo.org/api/records?size=3&q='+e).then(j=>(j.hits?.hits||[]).map(r=>({title:r.metadata.title,url:r.links.self_html,doi:r.metadata.doi,year:(r.metadata.publication_date||'').slice(0,4),authors:(r.metadata.creators||[]).map(a=>a.name),src:'Zenodo'}))),
-  get('https://api.datacite.org/dois?page[size]=3&query='+e).then(j=>(j.data||[]).map(r=>({title:r.attributes.titles?.[0]?.title,url:r.attributes.url,doi:r.attributes.doi,year:r.attributes.publicationYear,journal:r.attributes.publisher,authors:(r.attributes.creators||[]).filter(a=>a.familyName).map(a=>a.familyName+', '+initials(a.givenName)),src:'DataCite'}))),
-  get('https://doaj.org/api/search/articles/'+e+'?pageSize=4').then(j=>j.results.map(r=>({title:r.bibjson.title,url:'https://doaj.org/article/'+r.id,doi:r.bibjson.identifier?.find(i=>i.type==='doi')?.id,year:r.bibjson.year,journal:r.bibjson.journal?.title,authors:(r.bibjson.author||[]).map(a=>a.name),src:'DOAJ'}))),
-  get('https://api.semanticscholar.org/graph/v1/paper/search?limit=3&fields=title,year,venue,authors,externalIds,url&query='+e).then(j=>(j.data||[]).map(r=>({title:r.title,url:r.url,doi:r.externalIds?.DOI,year:r.year,journal:r.venue,authors:(r.authors||[]).map(a=>nm(a.name)),src:'Semantic Scholar'}))),
-  get('https://archive.org/advancedsearch.php?output=json&rows=3&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&q='+e).then(j=>(j.response?.docs||[]).map(r=>({title:r.title,url:'https://archive.org/details/'+r.identifier,year:r.year,authors:[].concat(r.creator||[]),src:'Internet Archive'})))];
- if($('#kOA').value.trim())jobs.push(get('https://api.openalex.org/works?per-page=3&search='+e+'&api_key='+encodeURIComponent($('#kOA').value.trim())).then(j=>j.results.map(r=>({title:r.title,url:r.doi||r.id,doi:r.doi?.replace('https://doi.org/',''),year:r.publication_year,journal:r.primary_location?.source?.display_name,authors:(r.authorships||[]).map(a=>nm(a.author.display_name)),src:'OpenAlex'}))));
- if($('#kCORE').value.trim())jobs.push(get('https://api.core.ac.uk/v3/search/works?limit=3&q='+e,{Authorization:'Bearer '+$('#kCORE').value.trim()}).then(j=>j.results.map(r=>({title:r.title,url:'https://core.ac.uk/works/'+r.id,doi:r.doi,year:r.yearPublished,authors:(r.authors||[]).map(a=>nm(a.name)),src:'CORE'}))));
- const res=await Promise.allSettled(jobs);if(!c.isConnected)return;
- if(res.some(r=>r.status==='rejected'))c.append(el('p','Some indexes did not respond. Showing the rest.','note'));
- const seen=new Set();let n=0;res.flatMap(r=>r.value||[]).forEach(r=>{const key=(r.doi||r.url||'').toLowerCase();if(!r.title||!/^https:/.test(r.url)||seen.has(key))return;seen.add(key);n++;
-  const p=el('p'),a=el('a',r.title);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a,' ',el('span',(/Philippin/i.test(r.title+r.journal)?'Philippine-related · ':'International · ')+'metadata only · '+r.src,'cite'));c.append(p);
+ const term=kw+($('#ph').checked?' Philippines':'');c.append(el('p','Sent to open indexes: “'+term+'”. Nothing from your files.','note'));
+ if($('#ph').checked){
+  for(const [label,url] of [['HERDIN','https://www.herdin.ph/'],['Philippine E-Journals','https://ejournals.ph/']]){
+   const link=el('a',label);link.href=url;link.target='_blank';link.rel='noopener noreferrer';c.append(link,' ');
+  }
+ }
+ const preprints=el('a','Search arXiv preprints');
+ preprints.href='https://arxiv.org/search/?searchtype=all&query='+encodeURIComponent(term);
+ preprints.target='_blank';preprints.rel='noopener noreferrer';c.append(preprints);
+ let result;
+ try{
+  const response=await fetch('/api/study',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),body:JSON.stringify({task:'research',consent:true,question:term})});
+  if(!response.ok)throw Error();
+  result=await response.json();if(!Array.isArray(result.records))throw Error();
+ }catch{if(c.isConnected)c.append(el('p','Research search is unavailable. Retry later.'));return}
+ if(!c.isConnected)return;
+ if(result.partial)c.append(el('p','Some indexes did not respond. Showing the rest.','note'));
+ let n=0;result.records.forEach(r=>{if(!r.title||!/^https:/.test(r.url))return;n++;
+  const p=el('p'),a=el('a',r.title);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a,' ',el('span',[r.year,'metadata only',r.src].filter(Boolean).join(' · '),'cite'));c.append(p);
+  if(/^https:/.test(r.oaUrl)){const oa=el('a','Open access');oa.href=r.oaUrl;oa.target='_blank';oa.rel='noopener noreferrer';p.append(' ',oa)}
   button(c,'Cite',()=>{refs.push(r);say('Added to References.')})});if(!n)c.append(el('p','No results.'));
  const ph=el('p','Philippine databases with their own search (open them directly): ','note');[['HERDIN','https://herdin.ph'],['Philippine E-Journals','https://ejournals.ph'],['PhilJOL','https://philjol.info']].forEach(([t,u])=>{const a=el('a',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';ph.append(a,' ')});c.append(ph)}
 $('#ask').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;const m=mode();
@@ -345,7 +348,7 @@ $('#clearText').onclick=()=>{
  say('Text cleared. Sources, highlights and notes kept.');
  $('#q').focus();
 };
-function wipe(msg){document.dispatchEvent(new Event('study-clear'));sessionGeneration++;reading=false;$('#toolSearch').value='';filterTools();pdfTask?.destroy();pdfTask=null;for(const id of ['pw','kOA','kCORE','file'])$('#'+id).value='';ocrWorker?.terminate();ocrWorker=null;docs=[];notes=[];refs=[];deck=[];stats={n:0,ok:0,miss:{}};idx=null;list();$('#chat').textContent='';$('#q').value='';window.speechSynthesis?.cancel();say(msg)}
+function wipe(msg){document.dispatchEvent(new Event('study-clear'));sessionGeneration++;reading=false;$('#toolSearch').value='';filterTools();pdfTask?.destroy();pdfTask=null;for(const id of ['pw','file'])$('#'+id).value='';ocrWorker?.terminate();ocrWorker=null;docs=[];notes=[];refs=[];deck=[];stats={n:0,ok:0,miss:{}};idx=null;list();$('#chat').textContent='';$('#q').value='';window.speechSynthesis?.cancel();say(msg)}
 $('#wipe').onclick=()=>wipe('Session deleted from this tab.');
 let idle;const rest=()=>{clearTimeout(idle);idle=setTimeout(()=>wipe('Session cleared after 20 idle minutes.'),12e5)};['pointerdown','keydown'].forEach(e=>addEventListener(e,rest));rest();
 addEventListener('pagehide',()=>wipe(''));

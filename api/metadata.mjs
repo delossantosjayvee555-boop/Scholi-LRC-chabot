@@ -82,7 +82,7 @@ function normalizeOpenAlex(x) {
 
 async function getJson(url, label) {
   return together(globalThis.fetch,String(url),async()=>{
-  const r = await guardedFetch(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+  const r = await guardedFetch(url, { redirect:'error', headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error(`${label} returned ${r.status}`);
   return r.json();
   });
@@ -102,7 +102,8 @@ async function searchOpenAlex(q, limit) {
   u.searchParams.set('search', q);
   u.searchParams.set('per-page', String(limit));
   u.searchParams.set('select', 'id,doi,title,publication_year,publication_date,is_retracted,authorships,primary_location,best_oa_location,biblio,type,open_access');
-  const j = await getJson(u, 'OpenAlex');
+  if(process.env.OPENALEX_API_KEY)u.searchParams.set('api_key',process.env.OPENALEX_API_KEY);
+  const j = await getJson(u, 'OpenAlex').catch(()=>{throw Error('OpenAlex unavailable')});
   return (j.results || []).map(normalizeOpenAlex).filter((x) => x.title);
 }
 

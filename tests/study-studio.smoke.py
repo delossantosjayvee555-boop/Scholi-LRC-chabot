@@ -14,8 +14,9 @@ def h2(r):
 import json
 def h3(r):
     u=r.request.url
-    if 'europepmc' in u: return r.fulfill(json={"resultList":{"result":[{"title":"Plant light study","source":"MED","id":"1","doi":"10.1/x","pubYear":"2020","journalTitle":"J Bot","authorString":"Cruz AB, Reyes C."}]}})
-    if 'crossref' in u: return r.fulfill(json={"message":{"items":[{"title":["Plant light study"],"URL":"https://doi.org/10.1/x","DOI":"10.1/X","author":[{"family":"Cruz","given":"Ana Bea"}],"issued":{"date-parts":[[2020]]}}]}})
+    if u=='http://s.test/api/study':
+        assert r.request.post_data_json=={'task':'research','consent':True,'question':'plant light'}
+        return r.fulfill(json={'records':[{'title':'Plant light study','doi':'10.1234/x','url':'https://doi.org/10.1234/x','authors':['Lee, A.'],'year':2024,'src':'Crossref'}]})
     return h2(r)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None, args=["--no-sandbox"]);errs=[]
@@ -29,4 +30,5 @@ with sync_playwright() as p:
         pg.click('.card .cite >> nth=-1') if False else None
         pg.locator('.card button:has-text("Cite")').first.click();pg.click('#tools button:has-text("References")')
         print('apa:',pg.locator('.card').last.locator('p').first.inner_text());print('width',pg.evaluate('document.documentElement.scrollWidth'),w)
-    print(errs)
+        assert 'Plant light study' in pg.locator('.card').last.inner_text()
+    assert not errs,errs
