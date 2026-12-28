@@ -1,7 +1,44 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Robotics Lab | SCHOLINEXUS</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/robotics/lab.css"><script src="/scholi-voice.js"></script><script type="module" src="/robotics/lab.mjs"></script><script defer src="/scholi-embed.js"></script><link rel="stylesheet" href="/scholi-back.css"><script defer src="/scholi-back.js"></script></head><body><a class="skip" href="#workspace">Skip to activity</a>
 <header><a href="/"><img src="/favicon.svg" width="34" height="34" alt="" style="vertical-align:middle;margin-inline-end:8px">SCHOLINEXUS</a><h1>SCHOLI Robotics Lab</h1><label>Grade <select id="grade"><option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option><option value="4">Grade 4</option><option value="5">Grade 5</option><option value="6">Grade 6</option></select></label><label><input type="checkbox" id="calm"> Reduce motion</label><label>Graphics <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label></header>
 <nav aria-label="Lab areas"><a href="#lab">Lab</a><a href="#build">Construct</a><a href="#bench">Workbench</a><a href="#code">Program</a><a href="#simulate">Simulate</a><a href="#missions">Missions</a><a href="#teacher">Teacher</a></nav><main id="workspace" tabindex="-1">
-<section data-view="lab" class="stage"><canvas id="holo" tabindex="0" role="img" aria-label="Holographic robot made of parts. Choose parts from the list."></canvas><div class="panel"><h2>Welcome, inventor</h2><p id="band"></p><p id="holoNote" role="status">Starting the hologram…</p>
+<details class="fieldGuide">
+<summary><span class="bookIcon" aria-hidden="true">?</span><strong>Lab manual &amp; overview</strong><span id="guideLevel"></span></summary>
+<div class="manualBody">
+<div class="firstProject">
+<div><small>YOUR FIRST PROJECT</small><h2 id="projectTitle"></h2><p id="projectTask"></p>
+<a href="#build">Open Construct →</a> <button id="readGuide" type="button">Listen to guide</button></div>
+<svg viewBox="0 0 240 164" role="img" aria-label="Rover diagram with two wheels, a light and a battery">
+<g fill="none" stroke="#5eead4"><ellipse cx="114" cy="129" rx="87" ry="17" opacity=".45"/><path d="M35 30H80L98 54M202 29H168L154 68M201 140H169L150 118"/></g>
+<g fill="#d3fcff" font-family="system-ui" font-size="12"><text x="32" y="24">LED</text><text x="162" y="24">Battery</text><text x="165" y="156">Wheel</text></g>
+<rect x="61" y="66" width="105" height="49" rx="12" fill="#42c5ff"/><rect x="138" y="56" width="20" height="37" rx="4" fill="#70ffd9"/>
+<rect x="81" y="43" width="50" height="33" rx="11" fill="#f4fcff"/><rect x="88" y="49" width="36" height="18" rx="8" fill="#0b2548"/>
+<circle cx="99" cy="58" r="5" fill="#ffe276"/><circle cx="114" cy="58" r="5" fill="#ffe276"/>
+<path d="M80 86H122M80 94H109" stroke="#124b86" stroke-width="4" stroke-linecap="round"/>
+<g fill="#0e2343" stroke="#78f7ff" stroke-width="4"><circle cx="78" cy="113" r="19"/><circle cx="145" cy="113" r="19"/></g>
+<g fill="#50caff"><circle cx="78" cy="113" r="8"/><circle cx="145" cy="113" r="8"/></g>
+</svg></div>
+<h3>Where do I go?</h3>
+<div class="routeMap">
+<a href="#lab"><b>01 · Lab</b>Pick a part. Tap Listen to hear its job.</a>
+<a href="#build"><b>02 · Construct</b>Copy a robot or build your own. Try the star course.</a>
+<a href="#bench"><b>03 · Workbench</b>Tap two ends to join a wire. Choose Diagnose to check it.</a>
+<a href="#code"><b>04 · Program</b>Give your robot instructions using blocks.</a>
+<a href="#simulate"><b>05 · Simulate</b>Choose a mission. Step through one instruction or Run them all.</a>
+<a href="#missions"><b>06 · Missions</b>Find a challenge. Save your robot and program on this device.</a>
+<a href="#teacher"><b>07 · Teacher</b>Plan a lesson, create a challenge or print a worksheet.</a>
+</div>
+<details><summary>How do I build and run my first robot?</summary>
+<ol><li>Save any work you want to keep in Missions. Choosing a template changes the robot on your stage.</li>
+<li>In Construct, choose Land rover. Tap Guide me to build it piece by piece. Follow the blue outline and tap Add at each step.</li>
+<li>Tap + LED light. An LED is a tiny lamp. The rover already has a battery to power it. Drag the lamp to the front or use the height control to lift it.</li>
+<li>Drag empty space to turn the view. Use Front to look straight ahead. Tap Undo if you move the wrong part.</li>
+<li>Tap Run my robot. Watch the lamp shine as the rover collects three stars. If the button is dim, finish your guide and read the build check.</li></ol></details>
+<details><summary>How do I make my own moves?</summary>
+<p>Run my robot plays a ready-made show. For your own route, open Program and choose a mission. Add a move, then a turn. Predict where the robot will face. Tap Step twice to check. Reset robot returns it to the start. Change one block and try again.</p></details>
+<details><summary>What do the parts do?</summary><p>The battery supplies power. A motor spins a wheel or propeller. A sensor notices things nearby. The board is a tiny computer that follows your instructions. A program is the list of instructions.</p></details>
+<details><summary>How can I slow things down?</summary><p>Choose Reduce motion to advance the star course with Next move. Choose Low graphics for a slower device or High for reflections and motion blur. Change Grade at the top to switch challenges.</p></details>
+</div></details>
+<section data-view="lab" class="stage"><canvas id="holo" tabindex="0" role="img" aria-label="Holographic robot made of parts. Choose parts from the list."></canvas><div class="panel"><h2>Welcome, inventor</h2><p>Meet the parts below. Ready to build?</p><a class="startBuild" href="#build">Build a robot →</a><p id="band"></p><p id="holoNote" role="status">Starting the hologram…</p>
 <label>Take apart <input type="range" id="explode" min="0" max="1" step="0.05" value="0"></label>
 <div class="chips"><button id="hin">Zoom in</button><button id="hout">Zoom out</button></div>
 <div id="partList" class="chips" role="group" aria-label="Robot parts"></div>

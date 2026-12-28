@@ -72,3 +72,25 @@ function showLab(){
 
 }
 addEventListener('hashchange',showLab); showLab();
+
+const manual = $('.fieldGuide');
+const projects = {
+  beginner: ['Light up a rover', 'Choose Land rover. Add an LED light. Tap Run my robot. Can you find all three stars?'],
+  intermediate: ['Make a square', 'Build a rover. In Program, repeat a move and a right turn four times. Pick an open space. Does the rover return to the start?'],
+  advanced: ['Teach a rover to avoid walls', 'Use the rover’s sensor. In Program, add If blocked and a right turn. Add Else and a move. Repeat the test. How few turns can you use?']
+};
+function updateGuide() {
+  const [title, task] = projects[bandFor(Number(grade.value))];
+  $('#guideLevel').textContent = 'Grade ' + grade.value;
+  $('#projectTitle').textContent = title;
+  $('#projectTask').textContent = task;
+}
+updateGuide();
+grade.addEventListener('change',updateGuide);
+manual.addEventListener('click', e => {
+  if (e.target.closest('a')) manual.open = false;
+});
+$('#readGuide').onclick = () => {
+  const text = ['#projectTitle','#projectTask','.manualBody ol'].map(s => $(s).textContent).join('. ');
+  window.ScholiVoice?.speak(text,{style:'natural'});
+};

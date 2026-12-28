@@ -62,3 +62,45 @@ svg{display:block;width:100%;max-width:640px;background:#f0f9ff;border-radius:12
 .orbitDeck:has(#stopRobot:not([hidden])) .orbitTitle > * {display:none}
 .orbitDeck:has(#stopRobot:not([hidden])) .orbitTitle::before {content:"★  STAR RUN   ·   COLLECT 3 STARS";color:#ffe882}
 @media(max-width:700px){.orbitDeck:has(#steps:not([hidden])) .runBar:has(:disabled){display:none}}
+
+/* Lab navigation and field guide */
+body {background:linear-gradient(155deg,#e1f6ff,#f7faff 50%,#e9efff) fixed}
+header {background:#102748;color:#f4faff;padding:14px max(16px,calc(50% - 534px));gap:14px}
+header a {color:#89fff1;text-decoration:none;font-size:13px;font-weight:800;letter-spacing:1px}
+header label {font-size:14px}
+header select {color:var(--ink);border-radius:9px;padding:5px;background:white}
+nav {background:white;box-shadow:0 3px 18px #1635670f;justify-content:center;gap:6px}
+nav a {box-shadow:none;font-weight:600;font-size:15px;color:#305074}
+nav a:hover,.routeMap a:hover {background:#e0f5ff;color:#104471}
+nav a[aria-current] {background:#1551ab;color:white}
+.panel h2 {margin:0 0 12px;letter-spacing:-.04em;color:#113763}
+.fieldGuide {border:1px solid #accee7;border-radius:16px;background:#fff;margin-bottom:16px;overflow:hidden}
+.fieldGuide summary {cursor:pointer;font-weight:650;padding:12px 16px;color:#154b80}
+.fieldGuide>summary {display:flex;align-items:center;gap:10px;background:linear-gradient(95deg,#fff,#e6f9ff)}
+.fieldGuide>summary:after {content:'+';font-size:22px}
+.fieldGuide[open]>summary:after {content:'−'}
+#guideLevel {margin-left:auto;color:#255673;font-size:14px;white-space:nowrap}
+.bookIcon {display:grid;place-items:center;border-radius:50%;background:#1456ad;color:white;width:28px;height:28px;flex:none}
+.manualBody {padding:0 16px 16px}
+.firstProject {display:flex;align-items:center;gap:20px;padding:22px;border-radius:14px;background:radial-gradient(circle at 78% 30%,#115a78,#102749 56%);color:white}
+.firstProject svg {width:26%;flex:none}
+.firstProject small {letter-spacing:2px;color:#79f4eb;font-weight:700}
+.firstProject h2 {margin:6px 0;line-height:1.2;font-size:clamp(22px,3vw,32px)}
+.firstProject p {max-width:58ch;margin:10px 0 16px}
+.firstProject a,.startBuild {background:#7af8ec;color:#062850;font-weight:bold;display:inline-block;text-decoration:none;padding:9px 15px;border-radius:24px}
+#readGuide {background:transparent;color:white;margin-top:6px}
+.routeMap {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px;margin-bottom:14px}
+.routeMap a {background:#f2f8ff;padding:14px;border-radius:12px;text-decoration:none;font-size:15px;color:#304d69}
+.routeMap b {display:block;color:#1153a2;margin-bottom:4px}
+.manualBody details {border-top:1px solid #dceaf6}
+.manualBody li,.manualBody details p {margin:8px 12px}
+@media(max-width:700px){
+ header {gap:8px;padding:12px}
+ header h1 {width:100%;margin:0}
+ nav a {font-size:14px;padding:7px 9px}
+ nav {gap:2px;padding:7px}
+ .firstProject {display:block;padding:16px}
+ .firstProject svg {display:block;width:155px;margin:auto}
+ .manualBody {padding:0 8px 8px}
+ .fieldGuide>summary {padding:10px;gap:6px;font-size:14px}
+}
