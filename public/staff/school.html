@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>School catalog · ScholiNexus</title>
+<link rel="stylesheet" href="/staff/style.css">
+<link rel="stylesheet" href="/staff/librarian.css">
+<link rel="stylesheet" href="/staff/school.css">
+<script defer src="/staff/school.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/staff/owl.svg" alt="" width="42" height="42">ScholiNexus</a><button id="exit" class="ghost" hidden>Sign out</button></header>
+<main>
+<section id="welcome">
+<div id="loginSection">
+<div class="staffIntro"><p class="eyebrow">SCHOOL LIBRARY</p><h1>Search your library</h1><p id="staffSchool">Find titles, authors, subjects and available copies in your school’s collection.</p></div>
+<div class="staffForm">
+<form id="access" method="post">
+<h2>School member sign-in</h2>
+<label>School identifier<input id="slug" placeholder="e.g. north" required maxlength="63" autocapitalize="none" spellcheck="false"></label>
+<label>Email<input type="email" id="email" required autocomplete="username"></label>
+<label>Password<input type="password" id="password" required autocomplete="current-password"></label>
+<button>Open school catalog</button>
+</form>
+<p id="loginStatus" role="status"></p>
+<a href="https://scholinexus.com/recover.html">Forgot password?</a>
+<a id="join" href="https://scholinexus.com/#loginSection">Join with your school invitation →</a>
+</div></div></section>
+<section id="desk" hidden>
+<div class="workhead"><div><p class="eyebrow">SCHOOL CATALOG</p><h1 id="name"></h1></div><a id="full">Full school workspace →</a></div>
+<div class="staffBoard"><section class="staffSection">
+<form id="search">
+<label for="query">Search by title, author, subject, call number or ISBN</label>
+<input id="query" required maxlength="250" type="search" placeholder="Try a title or ask “Do you have books about space?”">
+<button>Search catalog</button><button id="ask" class="ghost" type="submit">Ask Scholi</button>
+</form>
+<p id="status" role="status"></p><div id="results"></div>
+</section></div></section>
+</main></body></html>

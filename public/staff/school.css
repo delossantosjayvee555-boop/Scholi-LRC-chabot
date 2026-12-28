@@ -1,0 +1,13 @@
+[hidden]{display:none!important}
+#desk{max-width:920px;margin:auto}
+#desk .workhead{padding:26px}
+#full{color:white}
+#desk .staffBoard{background:white;border:1px solid #dce4ee;border-radius:16px}
+#desk .staffSection button{background:#006f66;color:white;margin:12px 10px 12px 0}
+#desk #ask{color:#006f66;background:#edf8f6;border:1px solid #a0d6cc}
+#desk #query{font-size:16px}
+#results article{border-top:1px solid #dce4ee;padding:16px 0}
+#results h3{font-size:19px}
+#results strong{color:#00675f;font-size:14px}
+#status{white-space:pre-wrap;overflow-wrap:anywhere}
+#loginStatus:empty{display:none}

@@ -14,7 +14,7 @@
  }
  const recovery='https://scholinexus.com/recover.html?librarian='+targetSchool;
  $('staffReset').href=$('staffPassword').href=recovery;
- $('memberSignIn').href='https://scholinexus.com/?school='+targetSchool+'#loginSection';
+ $('memberSignIn').href='/school?school='+targetSchool;
  $('revealPassword').onchange=e=>$('password').type=e.target.checked?'text':'password';
  $('staffPassword').onclick=async e=>{
   e.preventDefault();
@@ -61,6 +61,12 @@ function staffBoard(root){
  section('access','Patron access');
  if(licensed('resources')&&portalHas('resources'))section('resources','Resources');
  section('settings','Settings & reports');
+ const share=document.createElement('a');
+ share.href='/school?school='+encodeURIComponent(school.slug);
+ share.textContent='Open student catalog ↗';share.target='_blank';share.rel='noopener';
+ if(sections.catalog)sections.catalog.append(share,btn('Copy student link',async()=>{
+  await navigator.clipboard.writeText(share.href);notice('School catalog link copied.');
+ },'ghost'));
  sections.settings.append(el('h3','Library settings and reports'));
  show(controls[0][0]);
  return sections;

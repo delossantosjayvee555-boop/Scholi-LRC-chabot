@@ -12,6 +12,11 @@
   el('admLogin').prepend(title);
   el('pinGo').textContent='Open staff panel';
  }
+ const schoolSearch=document.createElement('a');
+ schoolSearch.href='/school';schoolSearch.textContent='Search my school catalog';
+ schoolSearch.id='schoolCatalogLink';
+ schoolSearch.style.cssText='display:block;text-align:center;padding:10px;font-weight:650;color:inherit;text-decoration:underline';
+ el('chatLogin')?.querySelector('small')?.before(schoolSearch);
  const staffLink=document.createElement('a');
  staffLink.href='/librarian';
  staffLink.textContent='School librarian dashboard';
@@ -28,6 +33,13 @@
    el('chatBar')?.insertBefore(link,el('chatUsage'));
   }
   link.href=url;
+  let search=el('memberCatalog');
+  if(!search){
+   search=document.createElement('a');search.id='memberCatalog';search.textContent='School catalog';
+   search.style.cssText='color:inherit;text-decoration:underline;font-weight:600';
+   link.before(search);
+  }
+  search.href=member?'/school?school='+encodeURIComponent(j.tenant):'/school';
   link.hidden=member&&!window.scholiAccess.can('librarian_dashboard');
   if(member){
    const desk=el('staffDesk');
