@@ -28,3 +28,29 @@ svg{display:block;width:100%;max-width:640px;background:#f0f9ff;border-radius:12
 :focus-visible{outline:3px solid #7c3aed;outline-offset:3px}
 #quick input{max-width:6em}#gallery li,#projects li,fieldset{overflow-wrap:anywhere;min-width:0}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Invention studio turntable */
+.orbitDeck {
+  position:sticky; top:8px; align-self:start; z-index:1; min-width:0;
+  background:radial-gradient(ellipse at 50% 50%,#185479 0%,#0d2548 45%,#060f28 84%);
+  border:1px solid #4ecde6; border-radius:22px; color:#e5faff;
+  box-shadow:0 14px 36px #06367030,inset 0 0 32px #38bdf81c;
+}
+.orbitTitle,.orbitTools {display:flex;align-items:center;gap:6px;padding:10px;justify-content:center}
+.orbitTitle {justify-content:space-between;color:#73faff;font:13px monospace;letter-spacing:2px;padding:15px 18px 0}
+.orbitDeck #studio {position:static;display:block;background:transparent;box-shadow:none;margin:0;height:min(52vh,480px)}
+.orbitTools button,#steps button {background:#112e50;color:#efffff;border-color:#4381ad;padding:6px 10px}
+.orbitTools button:hover,#steps button:hover {border-color:white}
+#spinBot,#place {background:#7af8ec;color:#05203c;font-weight:bold;box-shadow:0 0 16px #22d3ee55}
+#steps {padding:10px 14px;border-top:1px solid #467594;font-size:15px}
+#buildHint {margin-bottom:8px}
+.blueprint {padding:12px;background:#e5f6ff;border:1px solid #8dd2ee;border-radius:14px;margin-bottom:12px}
+.blueprint select,.blueprint button {width:100%;margin:3px 0}
+#guide {background:#144d90;color:white}
+@media(max-width:700px){
+  .orbitDeck #studio {height:min(33vh,330px)}
+  .orbitTools {font-size:14px;gap:4px;padding:6px 3px;flex-wrap:wrap}
+  .orbitTools button {padding:5px 8px}
+  .orbitDeck:has(#steps:not([hidden])) #studio {height:25vh}
+}
+@media(max-height:550px){.orbitDeck{position:static}}

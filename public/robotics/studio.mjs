@@ -7,9 +7,21 @@ export async function startStudio() {
   const canvas = $('#studio'), renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(40, 1, 0.1, 60), robot = new T.Group();
   const sun = new T.DirectionalLight(0xffffff, 2); sun.position.set(3, 6, 5);
-  const grid = new T.GridHelper(8, 16, 0x7dd3fc, 0xbae6fd); grid.position.y = -1.5;
+  const grid = new T.GridHelper(8, 16, 0x52f7ff, 0x136684); grid.position.y = -1.5;
   scene.add(new T.HemisphereLight(0xffffff, 0x94a3b8, 1.6), sun, grid, robot);
   let parts = [], sel = -1, yaw = 0.5, pitch = 0.3, dist = 9, drag = null;
+  // Keep the display platform separate from the editable, raycastable parts.
+  for (const [radius, width, color] of [[2.25,.035,0x6cffff],[2.4,.014,0x68bbff],[2.85,.018,0xae8bff]]) {
+    const rim = new T.Mesh(new T.RingGeometry(radius, radius + width, 128), new T.MeshBasicMaterial({color, side:T.DoubleSide}));
+    rim.rotation.x = -Math.PI/2;
+    rim.position.y = -1.49;
+    scene.add(rim);
+  }
+  const edge = new T.DirectionalLight(0x61eeff, 2.4);
+  edge.position.set(-3, 2, -4);
+  scene.add(edge);
+  let guide = null, frame = 0;
+  const spin = $('#spinBot');
   const undo = [], redo = [];
   let persona = 'Helpful';
   $('#persona').replaceChildren(...Object.keys(PERSONALITIES).map((k) => new Option(k, k)));
@@ -33,23 +45,95 @@ export async function startStudio() {
     return { propeller: () => box(1.3, 0.06, 0.18), battery: () => box(0.8, 0.45, 0.35), board: () => box(0.7, 0.5, 0.08) }[p.type]();
   };
   const draw = () => {
+    const angle = Math.round(T.MathUtils.radToDeg(yaw));
+    $('#bearing').textContent = ((angle % 360 + 360) % 360) + '°';
     camera.position.set(dist * Math.sin(yaw) * Math.cos(pitch), dist * Math.sin(pitch), dist * Math.cos(yaw) * Math.cos(pitch));
     camera.lookAt(0, 0, 0); renderer.render(scene, camera);
   };
-  canvas.snapshot = () => {
+  function stopSpin() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    spin.textContent = $('#calm').checked ? 'Showcase +45°' : 'Showcase 360°';
+    spin.setAttribute('aria-pressed','false');
+  }
+  $('#calm').addEventListener('change',stopSpin);
+  stopSpin();
+  function turn(direction) {
+    stopSpin();
+    yaw += direction * Math.PI / 4;
     draw();
+  }
+  $('#leftTurn').onclick = () => turn(-1);
+  $('#rightTurn').onclick = () => turn(1);
+  $('#frontBot').onclick = () => { stopSpin(); yaw = 0; pitch = .24; dist = 9; draw(); };
+  spin.onclick = () => {
+    if (frame) return stopSpin();
+    if ($('#calm').checked) return turn(1);
+    const start = performance.now(), origin = yaw;
+    spin.textContent = 'Pause spin';
+    spin.setAttribute('aria-pressed','true');
+    function orbit(now) {
+      if (document.hidden || !canvas.offsetWidth || $('#calm').checked) return stopSpin();
+      const t = Math.min(1, Math.max(0, now - start) / 10000);
+      yaw = origin + t * Math.PI * 2;
+      draw();
+      if (t < 1) frame = requestAnimationFrame(orbit);
+      else stopSpin();
+    }
+    frame = requestAnimationFrame(orbit);
+  };
+  addEventListener('hashchange', stopSpin);
+  document.addEventListener('visibilitychange', stopSpin);
+  canvas.addEventListener('pointerdown', stopSpin);
+  canvas.addEventListener('keydown', stopSpin);
+  canvas.snapshot = () => {
+    ghost.visible = false;
+    draw();
+    ghost.visible = true;
     const thumb=document.createElement('canvas');
     thumb.width=240; thumb.height=160;
     const ctx=thumb.getContext('2d');
-    ctx.fillStyle='#eff6ff'; ctx.fillRect(0,0,240,160);
+    ctx.fillStyle='#10284a'; ctx.fillRect(0,0,240,160);
     const scale=Math.min(240/canvas.width,160/canvas.height);
     const w=canvas.width*scale,h=canvas.height*scale;
     ctx.drawImage(canvas,(240-w)/2,(160-h)/2,w,h);
     return thumb.toDataURL('image/jpeg',0.8);
   };
   const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; renderer.setPixelRatio(ratio()); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); };
+  const ghost = new T.Group();
+  scene.add(ghost);
+  function showStep() {
+    for (const mesh of ghost.children) { mesh.geometry.dispose(); mesh.material.dispose(); }
+    ghost.clear();
+    $('#steps').hidden = !guide;
+    if (!guide) return;
+    const group = guide.groups[guide.index];
+    $('#place').hidden = !group;
+    if (!group) {
+      $('#buildHint').textContent = guide.name + ' complete! Try a new color or show it in 360°.';
+      return;
+    }
+    const tips = {
+      body:'Start with a strong base.', battery:'Turn to the back. Add a battery for power.', board:'Add a tiny computer to follow instructions.',
+      wheel:'Add wheels so it can roll.', motor:'Give the moving parts a motor.', sensor:'Help it notice what is nearby.',
+      head:'Give it a head above the body.', eye:'Add eyes to make a face.', leg:'Give it legs to stand on.',
+      arm:'Add a way to reach things.', wing:'Spread the wings on both sides.', propeller:'Add a spinning blade to push air or water.',
+      light:'Light the way in the dark.'
+    };
+    const type = group[0].type;
+    $('#buildHint').textContent = guide.name + ' · Step ' + (guide.index+1) + ' of ' + guide.groups.length + ' — ' + tips[type];
+    $('#place').textContent = 'Add ' + (group.length > 1 ? group.length + ' × ' : '') + TYPES[type];
+    for (const p of group) {
+      const mesh = new T.Mesh(geometry(p), new T.MeshBasicMaterial({color:0x71ffff, wireframe:true, transparent:true, depthTest:false, depthWrite:false, opacity:.65}));
+      mesh.renderOrder = 2;
+      mesh.position.set(p.x,p.y,p.z);
+      mesh.scale.set(p.sx,p.sy,p.sz);
+      mesh.rotation.set(...[p.rx,p.ry,p.rz].map(T.MathUtils.degToRad));
+      ghost.add(mesh);
+    }
+  }
   const rebuild = () => {
-    for (const m of [...robot.children]) { robot.remove(m); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
+    for (const m of [...robot.children]) { for (const line of m.children) { line.geometry.dispose(); line.material.dispose(); } robot.remove(m); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
     parts.forEach((p, i) => {
       const plain = p.pattern === 'plain';
       const mat = new T.MeshStandardMaterial({ color: plain ? p.color : '#ffffff', map: plain ? null : texture(p.color, p.pattern), metalness: p.material === 'metal' ? 0.7 : 0, roughness: p.material === 'metal' ? 0.3 : 0.6, transparent: p.material === 'glass', opacity: p.material === 'glass' ? 0.45 : 1, emissive: p.material === 'glow' ? p.color : i === sel ? '#7c4a03' : '#000000' });
@@ -67,12 +151,13 @@ export async function startStudio() {
     if (p) { for (const k of ['color','material','pattern','shape','sx','sy','sz','y','rx','ry','rz']) $('#e-' + k).value = p[k]; $('#e-shape').disabled = !SHAPEABLE.includes(p.type); }
     $('#partSelect').replaceChildren(new Option('Choose a part…', -1), ...parts.map((q, i) => new Option(`${i + 1}. ${TYPES[q.type]}`, i))); $('#partSelect').value = sel;
     const problems = check(parts);
-    $('#checks').textContent = problems.length ? problems.join(' ') : 'All build checks pass.';
+    $('#checks').textContent = guide?.groups[guide.index] ? 'Follow the blue outline. You can change any part as you go.' : problems.length ? problems.join(' ') : 'All build checks pass.';
     $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length;
-    rebuild(); save();
+    showStep(); rebuild(); save();
   };
-  const snap = () => { undo.push(JSON.stringify(parts)); if (undo.length > 50) undo.shift(); redo.length = 0; };
-  const travel = (from, to) => { if (!from.length) return; to.push(JSON.stringify(parts)); parts = JSON.parse(from.pop()); sel = -1; refresh(); };
+  const snapshot = () => JSON.stringify({parts,guide});
+  const snap = () => { undo.push(snapshot()); if (undo.length > 50) undo.shift(); redo.length = 0; };
+  const travel = (from, to) => { if (!from.length) return; to.push(snapshot()); ({parts,guide} = JSON.parse(from.pop())); sel = -1; refresh(); };
   const ray = new T.Raycaster();
   const aim = (e) => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); };
   const onPlane = (e, y) => { aim(e); return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), new T.Vector3()); };
@@ -108,8 +193,39 @@ export async function startStudio() {
     b.onclick = () => add(type); return b;
   }));
   for (const [id, list] of [['#e-material', MATERIALS], ['#e-pattern', PATTERNS], ['#e-shape', SHAPES]]) $(id).replaceChildren(...list.map((v) => new Option(v, v)));
-  $('#template').replaceChildren(new Option('Start from a template…', ''), ...Object.keys(TEMPLATES).map((k) => new Option(k, k)));
-  $('#template').onchange = (e) => { if (!e.target.value) return; snap(); parts = TEMPLATES[e.target.value](); sel = -1; e.target.value = ''; refresh(); };
+  $('#template').replaceChildren(new Option('Choose a robot…', ''), ...Object.keys(TEMPLATES).map((k) => new Option(k, k)));
+  $('#template').onchange = (e) => { if (!e.target.value) return; snap(); guide = null; parts = TEMPLATES[e.target.value]();
+    $('#guide').hidden = !parts.length;
+    $('#guide').textContent = 'Guide me · ' + e.target.value;
+    sel = -1;
+    refresh();
+  };
+  $('#guide').onclick = () => {
+    const name = $('#template').value || 'Land rover';
+    const model = TEMPLATES[name]();
+    if (!model.length) { $('#checks').textContent = 'Choose a robot template for a guide.'; return; }
+    snap();
+    const groups = [];
+    for (const p of model) {
+      if (groups.at(-1)?.[0].type !== p.type) groups.push([]);
+      groups.at(-1).push(p);
+    }
+    guide = {name,groups,index:0};
+    parts = []; sel = -1;
+    refresh();
+    $('#place').focus();
+  };
+  $('#place').onclick = () => {
+    const group = guide?.groups[guide.index];
+    if (!group) return;
+    if (parts.length + group.length > 60) { $('#buildHint').textContent = 'Remove a part to make room.'; return; }
+    snap();
+    parts.push(...structuredClone(group));
+    guide.index++;
+    sel = -1;
+    refresh();
+  };
+  $('#finish').onclick = () => { guide = null; refresh(); };
   for (const k of ['color','material','pattern','shape','sx','sy','sz','y','rx','ry','rz']) $('#e-' + k).onchange = (e) => { const p = parts[sel]; if (!p) return; snap(); p[k] = ['sx','sy','sz','y','rx','ry','rz'].includes(k) ? Number(e.target.value) : e.target.value; refresh(); };
   $('#partSelect').onchange = (e) => { sel = Number(e.target.value); refresh(); };
   $('#copy').onclick = () => { const p = parts[sel]; if (!p || parts.length >= 60) return; snap(); parts.push(part(p.type, [p.x + 0.4, p.y, p.z + 0.4], { ...p, x: p.x + 0.4, z: p.z + 0.4 })); sel = parts.length - 1; refresh(); };
