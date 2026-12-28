@@ -267,7 +267,7 @@ body.chatting #hero{max-height:0}
 #main .side.left #homeTiles{flex:none;order:initial;min-height:auto;display:flex;gap:8px}#main .side.left .sidebar-video{order:initial}#main .side.left #homeTiles .tabs-home{display:flex;flex-wrap:wrap;gap:5px}#main .side.left #homeTiles .tiles-grid{grid-template-columns:minmax(0,1fr);height:auto}#main .side.left #homeTiles .tabpan{flex:none;overflow:visible}#main .side.left #homeTiles .tile{min-width:0;padding:9px}#main .side.left #homeTiles .tile b{overflow-wrap:anywhere}#main .side.left .feature-heading{margin:0;font-size:1rem}#main .side.left .sidebar-video .tile{display:flex}#main .side.left #homeTiles .areas{flex-wrap:wrap} @media(min-width:900px){#main .side.left{overflow-y:auto;min-height:0}}
 </style>
 <link rel="stylesheet" href="/chat-access.css">
-</head>
+<link rel="stylesheet" href="/scholi-back.css"><script defer src="/scholi-back.js"></script></head>
 <body>
 <script>document.documentElement.classList.add('chat-locked')</script>
 <div id="ownerWaiting" hidden><p role="status">Checking Super Admin access…</p><a href="https://scholinexus.com/?owner=1&amp;chat=1#loginSection">Open through Super Admin →</a></div>
@@ -417,7 +417,7 @@ if (!window.scholiOwnerView) {
 
 <button id="fbOpen" type="button">📚 Find books</button>
 <div id="fb" role="dialog" aria-modal="true" aria-label="Find books in the library catalog" hidden>
-  <div class="top"><h2>📚 Find books - Library catalog</h2><button id="fbClose" type="button">Close</button></div>
+  <div class="top"><h2>📚 Find books - Library catalog</h2><button id="fbClose" type="button" title="Close catalog">← Back</button></div>
   <div class="wrap">
     <form class="sr" id="fbForm"><input id="fbQ" type="search" maxlength="120" placeholder="Title, author, topic, call number or ISBN" aria-label="Search the catalog"><button class="gold" type="submit">Search</button></form>
     <div class="flt">

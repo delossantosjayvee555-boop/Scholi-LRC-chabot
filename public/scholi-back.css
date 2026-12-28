@@ -1,0 +1,19 @@
+#scholi-back {
+  display:inline-flex; align-items:center; justify-content:center; gap:.38rem;
+  flex:0 0 auto; width:auto; min-height:40px; padding:6px 13px; margin:3px 6px 3px 0;
+  background:#f4f8ff; color:#143c73; border:1px solid #9bb6d8; border-radius:999px;
+  font:600 14px/1.2 system-ui,sans-serif; letter-spacing:normal; text-transform:none;
+  cursor:pointer; vertical-align:middle; white-space:nowrap;
+}
+#scholi-back span {display:inline; color:inherit; font:500 19px/1 system-ui; margin:0}
+#scholi-back:hover {background:#dcecff; color:#102f58}
+#scholi-back:focus-visible {outline:3px solid #f5ab28; outline-offset:2px}
+#scholi-back[hidden] {display:none!important}
+.chathead:has(#scholi-back:not([hidden])) {flex-wrap:wrap}
+@media(max-width:600px){#scholi-back{padding:6px 10px; min-height:44px}}
+@media print {#scholi-back{display:none!important}}
+#homeTiles > #scholi-back {align-self:flex-start}
+#scholi-back.scholi-floating {
+  position:fixed; top:calc(12px + env(safe-area-inset-top)); left:12px;
+  z-index:15; box-shadow:0 3px 12px #10213f30;
+}
