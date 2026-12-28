@@ -54,3 +54,11 @@ svg{display:block;width:100%;max-width:640px;background:#f0f9ff;border-radius:12
   .orbitDeck:has(#steps:not([hidden])) #studio {height:25vh}
 }
 @media(max-height:550px){.orbitDeck{position:static}}
+.runBar {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 10px 12px}
+#runRobot {background:#ffdf67;color:#102342;border-color:#fff3a6;font-weight:bold;box-shadow:0 0 15px #fbbf2438}
+#runRobot:disabled {opacity:.55;cursor:default}
+#runMessage {font-size:14px;color:#fff2a8;overflow-wrap:anywhere;text-align:center}
+#runMessage:empty {display:none}
+.orbitDeck:has(#stopRobot:not([hidden])) .orbitTitle > * {display:none}
+.orbitDeck:has(#stopRobot:not([hidden])) .orbitTitle::before {content:"★  STAR RUN   ·   COLLECT 3 STARS";color:#ffe882}
+@media(max-width:700px){.orbitDeck:has(#steps:not([hidden])) .runBar:has(:disabled){display:none}}

@@ -1,3 +1,4 @@
+import {installRun} from './run-demo.mjs';
 import {ratio} from './graphics.mjs';
 import { TYPES, SHAPES, MATERIALS, PATTERNS, TEMPLATES, part, check, SHAPEABLE, PERSONALITIES, greeting } from './design.mjs';
 const $ = (s) => document.querySelector(s);
@@ -45,6 +46,12 @@ export async function startStudio() {
     return { propeller: () => box(1.3, 0.06, 0.18), battery: () => box(0.8, 0.45, 0.35), board: () => box(0.7, 0.5, 0.08) }[p.type]();
   };
   const draw = () => {
+    if (demo.stage.visible) {
+      camera.position.set(0, 3.5, Math.max(10, 12.5/camera.aspect));
+      camera.lookAt(0,0,1);
+      renderer.render(scene,camera);
+      return;
+    }
     const angle = Math.round(T.MathUtils.radToDeg(yaw));
     $('#bearing').textContent = ((angle % 360 + 360) % 360) + '°';
     camera.position.set(dist * Math.sin(yaw) * Math.cos(pitch), dist * Math.sin(pitch), dist * Math.cos(yaw) * Math.cos(pitch));
@@ -56,6 +63,7 @@ export async function startStudio() {
     spin.textContent = $('#calm').checked ? 'Showcase +45°' : 'Showcase 360°';
     spin.setAttribute('aria-pressed','false');
   }
+  const demo = installRun({T,scene,robot,canvas,draw,stopSpin,design:()=>parts});
   $('#calm').addEventListener('change',stopSpin);
   stopSpin();
   function turn(direction) {
@@ -87,6 +95,7 @@ export async function startStudio() {
   canvas.addEventListener('pointerdown', stopSpin);
   canvas.addEventListener('keydown', stopSpin);
   canvas.snapshot = () => {
+    demo.cancel();
     ghost.visible = false;
     draw();
     ghost.visible = true;
@@ -145,6 +154,7 @@ export async function startStudio() {
   };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ name: $('#rname').value, purpose: $('#rpurpose').value, personality: $('#persona').value, parts })); } catch {} };
   const refresh = () => {
+    demo.cancel();
     const p = parts[sel];
     $('#edit').disabled = !p;
     $('#selName').textContent = p ? TYPES[p.type] : 'No part selected';
@@ -153,6 +163,8 @@ export async function startStudio() {
     const problems = check(parts);
     $('#checks').textContent = guide?.groups[guide.index] ? 'Follow the blue outline. You can change any part as you go.' : problems.length ? problems.join(' ') : 'All build checks pass.';
     $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length;
+    $('#runRobot').disabled = !!guide?.groups[guide.index] || problems.length > 0;
+    $('#runMessage').textContent = guide?.groups[guide.index] ? 'Finish your guide first.' : problems[0] || '';
     showStep(); rebuild(); save();
   };
   const snapshot = () => JSON.stringify({parts,guide});
