@@ -1,5 +1,30 @@
 (()=>{
  const el=id=>document.getElementById(id);
+ const staffLink=document.createElement('a');
+ staffLink.href='/librarian';
+ staffLink.textContent='School librarian dashboard';
+ staffLink.id='schoolLibraryLink';
+ staffLink.style.cssText='display:block;text-align:center;padding:10px 12px;border:1px solid currentColor;border-radius:10px;font-size:14px;font-weight:600;margin:10px 0';
+ el('chatLogin')?.append(staffLink);
+ function schoolTools(j){
+  const member=j.phase9===true&&/^[a-z0-9][a-z0-9-]{1,62}$/.test(j.tenant||'');
+  const url=member?'/librarian?school='+encodeURIComponent(j.tenant):'/librarian';
+  let link=el('schoolLibraryShortcut');
+  if(!link){
+   link=document.createElement('a');link.id='schoolLibraryShortcut';
+   link.textContent='School library';
+   el('chatBar')?.insertBefore(link,el('chatUsage'));
+  }
+  link.href=url;
+  link.hidden=member&&!window.scholiAccess.can('librarian_dashboard');
+  if(member){
+   const desk=el('staffDesk');
+   if(desk)desk.onclick=()=>{
+    if(!window.scholiAccess.can('librarian_dashboard'))return alert('Ask your assigned school librarian for access.');
+    location.assign(url);
+   };
+  }
+ }
  const gate=el('chatGate'),form=el('chatLogin'),submitBtn=el('chatSubmit'),status=el('chatStatus'),email=el('chatEmail'),code=el('chatCode'),report=el('chatReport');
  let expiry,checking,active='',offset=0,busy=false,fresh=false,passwordMode=false,schoolAccess=false,formMode='legacy',codeStep=false,configured=false;
  const password=el('chatPassword'),confirmPassword=el('chatConfirmPassword'),consent=el('chatAdult'),schoolChoice=el('chatSchool');
@@ -32,6 +57,7 @@
   if(plan){plan.textContent=j.planLabel||'Free';plan.dataset.plan=j.plan||'free'}
   if(upgrade)upgrade.hidden=!(j.plan==='free'&&!j.owner);
   window.scholiAccess={plan:j.plan||'free',features:j.features||[],enforced:j.phase9===true,can:f=>j.phase9!==true||(j.features||[]).includes(f)};
+  schoolTools(j);
   window.dispatchEvent(new CustomEvent('scholi-access',{detail:window.scholiAccess}));
   clearTimeout(expiry);
   expiry=setTimeout(()=>location.reload(),Math.max(1,j.ttl??3600)*1000);

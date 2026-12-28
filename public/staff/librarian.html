@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0a1425">
+<title>Librarian dashboard | ScholiNexus</title>
+<link rel="icon" href="/staff/owl.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/staff/style.css">
+<link rel="stylesheet" href="/staff/workspace.css">
+<link rel="stylesheet" href="/staff/link-hub.css">
+<link rel="stylesheet" href="/staff/librarian.css">
+<script defer src="/staff/read-aloud.js"></script>
+<script defer src="/staff/console.js"></script>
+<script defer src="/staff/app.js"></script>
+<script defer src="/staff/librarian.js"></script>
+</head>
+<body data-librarian-portal>
+<header>
+<a href="/" class="brand"><img src="/staff/owl.svg" width="42" height="42" alt="">ScholiNexus</a>
+<div id="account" hidden><span id="schoolLabel"></span><button id="logout" class="ghost">Log out</button></div>
+</header>
+<main>
+<section id="welcome">
+<section id="loginSection" aria-labelledby="heading">
+<div class="staffIntro">
+ <img src="/staff/owl.svg" width="74" height="74" alt="">
+ <p class="eyebrow">LIBRARY STAFF</p>
+ <h1 id="heading">Librarian dashboard</h1>
+ <p id="staffSchool">Use the link from your school’s welcome email.</p>
+ <p id="staffInfo" hidden>Manage your school’s collection, learning resources and patron access.</p>
+</div>
+<div class="staffForm">
+ <form id="schoolPicker" action="/librarian" method="get" hidden>
+  <h2>Find your library</h2>
+  <p>Enter the school name used in your sign-in link. For example, use <b>north</b> from ?school=north.</p>
+  <label>School identifier<input name="school" required minlength="2" maxlength="63" pattern="[a-z0-9][a-z0-9\-]{1,62}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="north"></label>
+  <button type="submit">Continue to staff sign-in</button>
+ </form>
+ <form id="login" method="post" hidden>
+  <h2>Staff sign-in</h2>
+  <p>Use your assigned school email and your own password.</p>
+  <label>Staff email<input id="email" type="email" required maxlength="254" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+  <label>Password<input id="password" type="password" required maxlength="128" autocomplete="current-password"></label>
+  <div class="passwordTools"><label class="check"><input id="revealPassword" type="checkbox">Show password</label>
+  <a id="staffReset" href="https://scholinexus.com/recover.html">Forgot password?</a></div>
+  <button type="submit">Open librarian dashboard</button>
+ </form>
+ <p id="loginStatus" role="status"></p>
+ <p id="setupHelp" hidden>First visit? Set your password using your private invitation. Your school administrator role must be assigned before you can sign in.</p>
+ <a id="memberSignIn" href="https://scholinexus.com/#loginSection">Go to school member sign-in →</a>
+</div>
+</section>
+</section>
+<section id="workspace" hidden>
+<div class="workhead"><div id="staffMetrics"></div><div><p class="eyebrow">LIBRARIAN DASHBOARD</p><h1 id="schoolName"></h1><p id="licenseInfo"></p></div>
+<select id="schoolSelect" aria-label="Assigned school" disabled hidden></select>
+<a id="staffPassword" href="https://scholinexus.com/recover.html">Change password</a></div>
+<div id="schoolBrand"></div>
+<div class="shell"><nav id="nav" aria-label="School tools"></nav><section id="content" class="panel"></section></div>
+</section>
+</main>
+</body></html>

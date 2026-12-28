@@ -1,0 +1,128 @@
+#loginSection{max-width:900px;margin:clamp(12px,6vh,80px) auto;display:grid;grid-template-columns:1fr 1.18fr;overflow:hidden;border-radius:22px;border:1px solid #324769;box-shadow:0 16px 60px #020a184f}
+.staffIntro,.staffForm{padding:clamp(24px,4vw,48px);min-width:0}
+.staffIntro{display:flex;flex-direction:column;align-items:start;justify-content:center;background:radial-gradient(ellipse at top left,#194788,transparent 80%),#102548}
+.staffIntro h1{font-size:clamp(34px,4vw,48px);line-height:1.06;letter-spacing:-.04em;margin:0 0 18px}
+.staffIntro .eyebrow{margin:24px 0 10px;color:#ffd365;letter-spacing:.16em;font-size:12px}
+#staffSchool{font-size:20px;font-weight:700;margin:0;color:#91f6e6;overflow-wrap:anywhere}
+#staffInfo{margin:12px 0 0;color:#dae8fe}
+.staffForm{background:#101f33}
+.staffForm h2{font-size:28px;margin-bottom:6px}
+.staffForm p{color:#c4d5e9;margin:0 0 22px;line-height:1.5}
+.staffForm #loginStatus{color:#ffdda5}
+.staffForm #loginStatus:empty{display:none}
+.staffForm label{font-size:15px}
+.staffForm input:not([type=checkbox]){font-size:16px;padding:12px}
+.passwordTools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px}
+.passwordTools label{margin:0}
+.staffForm a,#staffPassword{font-size:14px;text-underline-offset:3px}
+.staffForm button{width:100%;min-height:46px;margin-bottom:18px}
+.staffForm #setupHelp{font-size:14px;border-top:1px solid #34465c;margin:5px 0 10px;padding-top:17px}
+#account{min-width:0}
+#schoolLabel{overflow-wrap:anywhere}
+#schoolName{overflow-wrap:anywhere}
+#schoolSelect[hidden],#login[hidden]{display:none}
+@media(max-width:720px){
+ #loginSection{grid-template-columns:100%;margin:0 auto}
+ .staffIntro{display:block}
+ .staffIntro img{width:48px;height:48px;float:right}
+ .staffIntro h1{font-size:30px;margin-bottom:10px}
+ .staffIntro .eyebrow{margin:0 0 10px}
+ #staffInfo{font-size:14px}
+ #staffSchool{font-size:17px}
+ .staffForm h2{font-size:23px}
+ .staffForm,.staffIntro{padding:20px}
+ .staffForm p{font-size:15px}
+ header{flex-wrap:wrap}
+}
+
+/* Staff workspace */
+body{background:#edf2f7;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+header{background:#0c203b;padding:14px max(4vw,calc((100vw - 1320px)/2));border:0}
+.brand{font-size:20px;font-weight:700;letter-spacing:-.6px}
+#account{font-size:14px;gap:20px}
+#logout{padding:7px 16px;border-color:#57708c}
+main{max-width:1400px;padding:28px 40px}
+#workspace{font-size:15px}
+.workhead{background:linear-gradient(108deg,#102c4f,#124561);border-radius:16px;padding:28px 32px;align-items:center;position:relative;margin-bottom:22px;gap:26px;color:#fff}
+.workhead>div:nth-child(2){flex:1;min-width:220px}
+.workhead h1{font-size:clamp(26px,2.4vw,36px);margin:0 0 10px;line-height:1.15}
+.workhead .eyebrow{margin:0 0 10px;color:#88ecda}
+#licenseInfo,#schoolLabel{display:none}
+#staffPassword{color:#d0e7f7;position:absolute;bottom:19px;left:32px;font-size:13px}
+.workhead>div:nth-child(2){padding-bottom:14px}
+#staffMetrics{display:flex;order:2;flex-wrap:wrap;gap:18px 0}
+#staffMetrics div{padding:2px 22px;border-left:1px solid #ffffff38}
+#staffMetrics small{display:block;color:#c2d8eb;font-size:13px;margin-bottom:3px}
+#staffMetrics strong{font-size:19px;text-transform:capitalize;letter-spacing:-.4px}
+.shell{grid-template-columns:230px minmax(0,1fr);gap:24px;margin-top:18px}
+#nav{padding:10px;background:white;border:1px solid #dce4ee;border-radius:14px;gap:3px;position:static}
+#nav button{font-size:14px;font-weight:550;padding:11px 12px;color:#3d526c;background:transparent;border:0;border-radius:7px}
+#nav button:hover{background:#eef4fa}
+#nav button.active{color:#075f66;background:#dff5f1;box-shadow:inset 3px 0 #078477;font-weight:700}
+#nav button.ghost{color:#596c82;font-weight:450}
+#content:has(.staffBoard){background:white;box-shadow:0 5px 16px #14315506;border:1px solid #dce4ee;border-radius:15px;padding:0;min-width:0}
+.staffBoard{--ink:#152f4b;--muted:#536980;--accent:#00756c;--line:#d7e1eb;color:var(--ink);color-scheme:light}
+.staffTabs{display:flex;gap:26px;padding:0 28px;box-shadow:inset 0 -1px #dce4ee;overflow-x:auto}
+#content .staffTabs button{padding:19px 0;margin:0;color:#50627a;border-radius:0;background:transparent;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:3px solid transparent}
+#content .staffTabs button[aria-pressed=true]{color:#006e65;border-color:#00897b}
+.staffSection{padding:28px;overflow-wrap:anywhere}
+.staffSection .tile{background:#fff}
+.staffSection>.tile{margin:0;padding:0;border:0}
+.staffSection h3{font-size:24px;letter-spacing:-.7px;margin:0 0 6px}
+.staffSection p,.staffSection small{color:#536980;font-size:14px;line-height:1.6}
+.staffSection :is(input,select,textarea){background:#fff;color:#152f4b;border-color:#bfcfdf;border-radius:7px}
+.staffSection label{color:#324966;font-size:14px;font-weight:600}
+#content .staffSection button{color:white;font-size:14px;background:#00766b;border:1px solid #00766b;padding:10px 16px;margin:4px 8px 4px 0;border-radius:7px}
+#content .staffSection button.ghost{color:#173c59;background:white;border-color:#c7d6e4}
+#content .staffSection button:hover{filter:brightness(.94)}
+#content .staffSection a{color:#006d70}
+.staffSection details{background:#f3f7fb;padding:16px 18px;border-radius:10px;margin:22px 0;border:1px solid #dbe5ee}
+.staffSection details[open] summary{margin-bottom:14px}
+.staffSection p:empty{display:none}
+.recordEdit:not(:empty){display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;border-block:1px solid #dae4ee;padding:18px 0;margin-top:20px}
+.recordEdit h4,.recordEdit label:first-of-type{grid-column:1/-1;margin:0}
+.recordEdit label{min-width:0;margin:0}
+.recordList article.tile{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;margin:0;border:0;border-top:1px solid #dde6ee;border-radius:0;padding:14px 0}
+.recordList article p{grid-column:1;margin:0}
+.recordList article button{grid-row:1/3;grid-column:2}
+#content .recordList article button:last-child{grid-column:3;color:#a23b40}
+.recordPages{display:flex;align-items:center;gap:12px}
+.recordPages p{margin:0 auto 0 0}
+#content:has(.staffBoard)>[role=status]{background:#102c4f;margin:10px;border-radius:9px;padding:12px}
+@media(max-width:1000px){
+ main{padding:20px}
+ .shell{grid-template-columns:minmax(0,1fr);gap:14px}
+ #nav{display:flex;overflow-x:auto}
+ #nav button{flex:none;white-space:nowrap}
+ #staffMetrics div{padding:0 12px}
+}
+@media(max-width:760px){
+ header{padding:12px 16px}
+ main{padding:14px}
+ .workhead{padding:20px;gap:14px;margin:0}
+ .workhead>div:nth-child(2){padding:0;flex-basis:100%;min-width:0}
+ #staffPassword{position:static;order:3}
+ #staffMetrics{width:100%;justify-content:space-between;border-top:1px solid #ffffff38;padding-top:13px;gap:10px}
+ #staffMetrics div{padding:0;border:0}
+ #staffMetrics small{font-size:11px}
+ #staffMetrics strong{font-size:15px}
+ .staffTabs{padding:0 16px;gap:18px}
+ .staffSection{padding:18px}
+ .recordEdit:not(:empty){grid-template-columns:minmax(0,1fr)}
+ .recordList article.tile{display:block}
+ #content .staffSection input{font-size:16px}
+ #content .staffSection button{max-width:100%}
+}
+#workspace{scroll-margin-top:100px}
+#staff-access>.tile,#staff-resources>.tile{display:flow-root}
+#staff-access>.tile{display:flex;flex-direction:column;align-items:flex-start}
+#staff-access h3{order:-1}
+#staff-access label{width:100%}
+#staff-settings h3{margin-bottom:18px}
+#staff-settings .check{margin:10px 0}
+@media(max-width:600px){
+ .staffTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;padding:8px}
+ #content .staffTabs button{font-size:13px;padding:10px 2px;white-space:normal}
+ #content .staffTabs button[aria-pressed=true]{background:#e5f6f3;border-radius:6px}
+ #content .staffSection>div.tile>button{width:100%;margin-right:0}
+}

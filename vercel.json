@@ -16,6 +16,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "rewrites": [
+    {"source": "/librarian", "destination": "/staff/librarian.html"},
+    {"source": "/school-platform", "destination": "https://scholinexus.com/api/platform"},
     {
       "source": "/api/metadata/refresh",
       "destination": "/api/metadata?refresh=1"
@@ -75,6 +77,14 @@
   ],
   "buildCommand": "npm run build",
   "headers": [
+    {
+      "source": "/(librarian|staff/librarian.html|school-platform)",
+      "headers": [
+        {"key":"Cache-Control","value":"private, no-store"},
+        {"key":"Referrer-Policy","value":"no-referrer"},
+        {"key":"Content-Security-Policy","value":"default-src 'self'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com; img-src 'self' data: https:; connect-src 'self' http://127.0.0.1:*/scholinexus/wifi/; object-src 'none'; base-uri 'none'; form-action 'self'"}
+      ]
+    },
     {
       "source": "/vendor/(rapier|three|blockly)/(.*)",
       "headers": [{"key":"Cache-Control","value":"public, max-age=3600, must-revalidate"}]

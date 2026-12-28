@@ -1,0 +1,48 @@
+.ownerStats,.ownerRows{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.ownerStats{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));margin:20px 0}
+.ownerStats>div{background:#122744;border:1px solid #345276;padding:16px;border-radius:14px}
+.ownerStats strong{display:block;color:#74efdd;font-size:2rem;line-height:1.25}
+.ownerRows article{margin:0;min-width:0}
+.ownerRows strong{color:#9ae3ff}
+.ownerRows h3{margin:0 0 6px}
+#content button{margin:4px;white-space:normal}
+#content input,#content select{max-width:100%;min-width:0}
+.consoleBar,.brandStrip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:16px}
+.brandStrip{padding:16px;border:1px solid var(--line);border-radius:16px;background:#122441;overflow-wrap:anywhere}
+.brandStrip:empty{display:none}
+.brandStrip strong{padding:6px 14px;background:#73edda;color:#081932;border-radius:9px;letter-spacing:.08em}
+.brandStrip.gold strong{background:#ffdb83}.brandStrip.blue strong{background:#91cdff}.brandStrip.violet strong{background:#d1bbff}
+.reportBar{display:grid;grid-template-columns:minmax(55px,1fr) minmax(38px,3fr) minmax(80px,1fr);align-items:center;gap:8px;margin-block:9px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.reportBar progress{width:100%;height:18px;accent-color:#51d8c5}
+.reportBar strong{text-align:right}
+#content details summary{cursor:pointer;font-weight:700}
+#content a{color:#87ebff}
+#content .tile img[alt="School sign-in QR code"]{width:auto;max-width:100%;height:auto;background:white}
+@media(max-width:680px){#nav{display:flex;overflow-x:auto;flex-wrap:nowrap;padding-block:6px}#nav button{flex:none}#content .reportBar{font-size:14px}}
+#workspace [hidden]{display:none!important}.setupStep{overflow-wrap:anywhere}.setupStep h3{margin-top:0}
+.lessonVideo{display:block;width:100%;aspect-ratio:16/9;border:0;margin-block:1rem}
+.lessonVideo:fullscreen{height:100%}
+
+.setupTrack{display:flex;flex-wrap:wrap;list-style:none;gap:.45rem;padding:0;counter-reset:step}
+.setupTrack li{border-bottom:3px solid #b4c6d5;padding:.5rem;font-size:.85rem;flex:1 1 7rem;counter-increment:step}
+.setupTrack li:before{content:counter(step) "  ";font-weight:800}
+.setupTrack li.done{border-color:#198579}
+.setupTrack li[aria-current]{background:#103959;color:white;border-color:#efba49;border-radius:.45rem .45rem 0 0}
+.setupLink,.setupChecklist code{display:block;overflow-wrap:anywhere;background:#edf5fa;color:#123b5b;padding:.75rem;border-radius:.5rem}
+.setupChecklist li{padding:.75rem 0;border-bottom:1px solid #abbcca66}
+.setupChecklist p{margin:.4rem 0}
+.setupStep select{max-width:100%}
+
+.schoolShare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px;align-items:start}
+.schoolShare .tile{min-width:0;padding:clamp(16px,2.5vw,28px);margin:0;border-radius:18px}
+.schoolShare .schoolNumber{display:block;color:var(--accent);font-size:clamp(2rem,5vw,3rem);letter-spacing:.12em;font-variant-numeric:tabular-nums;line-height:1.2}
+.schoolShare small{letter-spacing:.14em;font-weight:700;color:var(--muted)}
+.schoolShare .check{min-height:38px}
+.schoolShare code{display:block;padding:12px;border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+.schoolShare .sharePreview{display:flex;align-items:center;gap:14px;background:#122944;border:1px solid #305071;padding:16px;border-radius:14px}
+.schoolShare .sharePreview img{border-radius:13px}
+.schoolShare .sharePreview p{margin:3px 0 0;font-size:.9rem;color:#b2cae6}
+.shareQR{display:grid;justify-items:center;gap:10px}
+.shareQR canvas,.privateCodeQR{max-width:100%;width:225px;height:auto;border-radius:12px}
+.schoolShare .muted{font-size:.92rem;line-height:1.5}
+
