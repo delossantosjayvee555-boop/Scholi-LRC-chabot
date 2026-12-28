@@ -11,3 +11,4 @@
 #results strong{color:#00675f;font-size:14px}
 #status{white-space:pre-wrap;overflow-wrap:anywhere}
 #loginStatus:empty{display:none}
+#results a{color:#00675f;overflow-wrap:anywhere} #results li{margin-bottom:8px}

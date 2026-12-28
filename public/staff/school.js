@@ -47,6 +47,7 @@
    if(!s.enabled||!(Date.parse(s.license_until)>Date.now())||s.subscription_status==='awaiting_payment'||!has('catalog'))throw Error('Catalog access is unavailable. Please contact your librarian.');
    school=slug;
    $('ask').hidden=!has('assistant');
+   $('resourceHint').hidden=!has('assistant')||!has('resources');
    $('name').textContent=s.name;
    $('welcome').hidden=true;$('desk').hidden=$('exit').hidden=false;
    $('query').focus();
@@ -67,6 +68,29 @@
    if(token!==session)return;
    const books=data.answer?.books||data.books||[];
    $('status').textContent=data.answer?.reply||(books.length?'Matching records · Availability reflects the last catalog update.':'No matching records in this school’s catalog.');
+   function links(title,rows){
+    if(!rows?.length)return;
+    const heading=document.createElement('h3');heading.textContent=title;
+    const list=document.createElement('ul');
+    for(const r of rows){
+     const label=r.text||r.title||r.intext;
+     if(!label)continue;
+     const li=document.createElement('li');li.textContent=label;
+     if(r.url){
+      try{
+       const url=new URL(r.url);
+       if(url.protocol==='https:'&&!url.username&&!url.password){
+        const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
+        a.textContent=label;li.replaceChildren(a);
+       }
+      }catch{}
+     }
+     list.append(li);
+    }
+    if(list.children.length)$('results').append(heading,list);
+   }
+   links('Related resources from your library',data.answer?.schoolResources);
+   links('References',data.answer?.references);
    for(const b of books){
     const row=document.createElement('article');
     const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;row.append(el);};
