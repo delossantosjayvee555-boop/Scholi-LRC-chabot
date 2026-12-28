@@ -143,3 +143,64 @@ aside{padding:20px 22px}
   #tour{padding:0 11px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Study controls stay inside the lab's shadow root. */
+header {background:#102942;color:white;border-color:#244561;gap:9px}
+.brand small {color:#89ede2}
+nav button {color:#d9eefc}
+nav button:hover,nav button[aria-pressed=true] {background:#224e6b;color:#a0fff0}
+#close {color:#183652}
+#manualButton,#returnLab,#seeAnswer,#hearManual {background:#8df3df;color:#0b3440;white-space:nowrap}
+#manualButton:hover,#returnLab:hover,#seeAnswer:hover,#hearManual:hover {background:#c5fff6}
+#manualButton {margin-left:auto}
+.stage {background:radial-gradient(ellipse at 47% 42%,#234d62,#102c48 58%,#08182d)}
+canvas {filter:drop-shadow(2px 9px 9px #030e214d)}
+canvas[data-detail=low] {filter:none}
+#orbit {color:#8ff8eb}
+#manual {width:min(710px,96vw);height:min(780px,94dvh);border-radius:20px;background:#f1f7fb;overflow:hidden}
+.manualTop,.settings {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.manualTop {padding:12px 18px;background:#102942;color:white;justify-content:space-between}
+.manualTop strong {font-size:19px}
+.pages {overflow:auto;overscroll-behavior:contain;padding:18px}
+.intro,.challenge,.pages details {background:white;border:1px solid #d6e6f0;border-radius:15px;padding:16px}
+.intro {background:radial-gradient(ellipse at top right,#12646b,#103054 76%);color:white}
+.intro small {color:#8df3df}
+.intro ol {padding-left:23px;margin:10px 0 16px}
+.intro li+li {margin-top:5px}
+.pages h3 {margin:5px 0 12px;font-size:19px;line-height:1.25}
+.settings {margin:14px 0;justify-content:space-between;font-size:14px}
+.settings select,#lookup {font:inherit;padding:8px;border:1px solid #97b9ca;border-radius:9px;color:#143e59;background:white}
+.settings input {accent-color:#007d77}
+#lookup {width:100%}
+.challenge {margin-bottom:20px;border-left:4px solid #0c9687}
+#answers button,#directory button {background:#e8f3fa;color:#134666;margin:3px}
+#answers button:hover,#directory button:hover {background:#b4f1e6}
+#feedback:empty {display:none}
+#feedback {color:#144e54}
+#matches {font-size:14px;color:#406073;margin:8px 0}
+.pages details {padding:0 12px;margin-bottom:8px}
+.pages details[open] {padding-bottom:12px}
+.pages summary {margin:0;padding:12px 0;font-weight:700;color:#193f60}
+@media(max-width:760px){
+ .brand strong {font-size:16px}
+ #manualButton,#returnLab {font-size:13px;padding:9px}
+ .pages {padding:12px}
+ .manualTop {padding:10px}
+ .manualTop strong {font-size:16px}
+ .toolbar button {padding-inline:7px}
+}
+@media(max-width:370px){
+ .brand img,.toolbar i {display:none}
+ header {gap:4px;padding-inline:6px}
+ .toolbar button {padding-inline:6px;font-size:12px}
+}
+@media(max-width:370px){
+ nav {gap:0;justify-content:space-between}
+ nav button {font-size:11px;padding:9px 2px}
+}
+@media(min-width:761px) and (max-width:1030px) and (min-height:521px){
+ header {flex-wrap:wrap;padding:8px 16px}
+ nav {order:3;width:100%;justify-content:center}
+}
+.intro li.current {color:#ffedac;text-decoration:underline;text-underline-offset:4px}
+#readStatus {display:block;margin-top:6px}

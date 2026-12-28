@@ -1,3 +1,4 @@
+import {manualMarkup,bindManual} from './manual.mjs';
 import {cycle,periods} from './motion.mjs';
 import {chapters,lesson} from './lesson.mjs';
 import {speaker} from './speech.mjs';
@@ -8,7 +9,7 @@ const markup=`
 <link rel="stylesheet" href="/anatomy/lab.css">
 <dialog aria-labelledby="title">
   <header><div class="brand"><img src="/favicon.svg" width="36" height="36" alt=""><div><small>SCHOLI NEXUS</small><strong id="title">3D Anatomy Lab</strong></div></div>
-    <nav aria-label="Body systems"></nav><button id="close" aria-label="Close anatomy lab" title="Back to chat">×</button>
+    <nav aria-label="Body systems"></nav><button id="manualButton" aria-haspopup="dialog">Guide &amp; quiz</button><button id="close" aria-label="Close anatomy lab" title="Back to chat">×</button>
   </header>
   <main>
     <section class="stage">
@@ -20,6 +21,7 @@ const markup=`
         <button id="plus" aria-label="Zoom in" title="Zoom in">+</button>
         <i></i>
         <button id="pan" aria-pressed="false" title="Move the model">Pan</button>
+        <button id="orbit" aria-pressed="false" title="Rotate the model one full turn">360°</button>
         <button id="turn" title="Rotate by 90 degrees">Turn 90°</button>
         <button id="reset" title="Reset orientation and zoom">Reset</button>
       </div>
@@ -63,6 +65,7 @@ const markup=`
       </details></footer>
     </aside>
   </main>
+  ${manualMarkup}
 </dialog>`;
 
 export function launch(initial='breathing',part=''){
@@ -73,9 +76,9 @@ export function launch(initial='breathing',part=''){
   const dialog=$('dialog'),canvas=$('canvas'),stage=$('.stage'),status=$('.status');
   const scene=renderer(canvas);
   let system,parts=[],colors={},solo=false,playing=false,panning=false,version=0,frame,timer;
-  const view={selected:'',breath:0,phase:0};
+  const view={detail:'auto',selected:'',breath:0,phase:0};
   const narration=speaker($);
-  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  let reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   let segment=0,tween,voice=true,touring=false,paused=false,reading=false,showPaths=true;
   const order=()=>chapters[system];
   const index=()=>order().indexOf(view.selected);
@@ -94,6 +97,7 @@ export function launch(initial='breathing',part=''){
     if(!dialog.open||!parts.length)return;
     view.routes=showPaths&&!solo&&system!=='skeleton'&&(playing||view.phase>0);
     view.cutaway=!!view.selected&&!solo;
+    if(canvas.dataset && canvas.dataset.detail!==view.detail)canvas.dataset.detail=view.detail||'auto';
     scene.draw(visible(),colors,view,fast);
     $('#percent').textContent=Math.round(view.zoom*100)+'%';
     const a=(Math.round(view.yaw*180/Math.PI)%360+360)%360;
@@ -104,7 +108,14 @@ export function launch(initial='breathing',part=''){
     clearTimeout(timer);
     if(!frame)frame=requestAnimationFrame(tick);
   }
+  let orbit;
+  function stopOrbit(){
+    orbit=null;sync('orbit',false);
+    $('#orbit').textContent=reduced?'45°':'360°';
+    $('#orbit').title=reduced?'Turn by 45 degrees':'Rotate the model one full turn';
+  }
   function freeze(){
+    stopOrbit();
     playing=false;tween=null;cancelAnimationFrame(frame);frame=0;clearTimeout(timer);
     sync('play',false);$('#play').textContent='▶ Animate';
   }
@@ -120,6 +131,11 @@ export function launch(initial='breathing',part=''){
   function tick(now){
     frame=0;
     if(!dialog.open||!parts.length)return;
+    if(orbit){
+      const progress=Math.min(1,Math.max(0,(now-orbit.time)/11000));
+      view.yaw=orbit.start+progress*Math.PI*2;
+      if(progress===1)stopOrbit();
+    }
     if(tween){
       const {from,to,time}=tween;
       const t=Math.min(1,Math.max(0,(now-time)/720)),k=t*t*(3-2*t);
@@ -132,7 +148,7 @@ export function launch(initial='breathing',part=''){
       phase((view.phase+dt/(periods[system]*1000))%1);
     }
     if(!playing||tween||now-prevTime>=30){draw(true);prevTime=now}
-    if(tween||playing)redraw();else timer=setTimeout(()=>draw(),120);
+    if(tween||playing||orbit)redraw();else timer=setTimeout(()=>draw(),120);
   }
   function target(id,detail=false){
     const region={
@@ -223,7 +239,7 @@ export function launch(initial='breathing',part=''){
     $('#hint').textContent=solo?'Isolated view · Restore the system for motion':showPaths&&system!=='skeleton'&&(playing||view.phase)?labels[system]:'Drag to rotate · Pinch or scroll to zoom';
     $('#routes').hidden=system==='skeleton';sync('routes',showPaths);
     for(const key of ['play','time','routes'])$('#'+key).disabled=!parts.length||solo;
-    for(const key of ['tour','next','prev','all','replay','listen'])$('#'+key).disabled=!parts.length;
+    for(const key of ['orbit','tour','next','prev','all','replay','listen'])$('#'+key).disabled=!parts.length;
     for(const b of root.querySelectorAll('#parts button'))b.setAttribute('aria-pressed',String(b.dataset.id===id));
     for(const b of root.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.id===system));
   }
@@ -335,6 +351,23 @@ export function launch(initial='breathing',part=''){
     view.zoom*=factor;redraw();
   }
   $('#plus').onclick=()=>zoom(1.3);$('#minus').onclick=()=>zoom(1/1.3);
+  $('#still').checked=!!reduced;
+  stopOrbit();
+  $('#orbit').onclick=()=>{
+    if(!parts.length)return;
+    if(orbit){stopOrbit();draw();return}
+    if(reduced){move({...view,yaw:view.yaw+Math.PI/4},true);return}
+    tween=null;
+    orbit={start:view.yaw,time:performance.now()};
+    sync('orbit',true);$('#orbit').textContent='Stop';redraw();
+  };
+  for(const event of ['pointerdown','keydown','wheel'])canvas.addEventListener(event,stopOrbit);
+  for(const id of ['turn','reset','focus','minus','plus'])$('#'+id).addEventListener('click',stopOrbit);
+  bindManual({$,system:()=>system,open:change,view,narration,
+    pause:()=>{endTour();freeze();draw()},
+    redraw:()=>draw(),
+    motion:value=>{reduced=value;stopOrbit()}
+  });
   $('#turn').onclick=()=>{if(parts.length)move({...view,yaw:view.yaw+Math.PI/2})};
   $('#reset').onclick=()=>{panMode(false);if(parts.length)move(target(solo?view.selected:''))};
   $('#pan').onclick=()=>panMode(!panning);

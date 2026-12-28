@@ -49,7 +49,9 @@ export function renderer(canvas){
     const {yaw,pitch,zoom,cx,cy,center,span,selected,breath}=view;
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(!width||!height||!parts.length)return;
-    const ratio=Math.min(fast?1.05:Math.max(1.4,window.devicePixelRatio),Math.sqrt((fast?460000:1550000)/(width*height)));
+    const low=view.detail==='low',high=view.detail==='high';
+    const budget=low?260000:fast?460000:high?2300000:1550000;
+    const ratio=Math.min(low?.9:fast?1.05:Math.max(high?2:1.4,window.devicePixelRatio),Math.sqrt(budget/(width*height)));
     const W=Math.round(width*ratio),H=Math.round(height*ratio);
     if(W!==w||H!==h||canvas.width!==W||canvas.height!==H){
       w=canvas.width=W;h=canvas.height=H;
@@ -62,6 +64,7 @@ export function renderer(canvas){
     const ox=w*(.5+cx),oy=h*(.5+cy);
     const mtn=view.motion||{};
     const palette=[[0,0,0]];
+    const tissue=view.system!=='skeleton'&&!low;
     for(let m=0;m<parts.length;m++){
       const {id,points:p,indices:t,normals:n,screen:s}=parts[m];
       const color=colors[id];
@@ -105,7 +108,9 @@ export function renderer(canvas){
         const nz0=n[i+2]*cos+n[i+1]*sin,ny0=n[i+1]*cos-n[i+2]*sin;
         const f=nz0*cyaw-n[i]*sy,nx=n[i]*cyaw+nz0*sy,ny=ny0*cp-f*sp,nz=f*cp+ny0*sp;
         const lit=(nz<0?-1:1)*(-nx*.42+ny*.59+nz*.68);
-        s[j+3]=.44+.63*Math.max(0,lit)+.11*(1-Math.abs(nz))+.13*Math.max(0,lit)**14;
+        // Wrapped diffuse lighting softens the transition into shadow on tissue.
+        const rim=1-Math.min(1,Math.abs(nz));
+        s[j+3]=.4+.65*Math.max(0,tissue?(lit+.22)/1.22:lit)+.16*rim+.14*Math.max(0,lit)**14;
       }
       for(let i=0;i<t.length;i+=3){
         const a=t[i]*4,b=t[i+1]*4,c=t[i+2]*4;
@@ -134,15 +139,17 @@ export function renderer(canvas){
     for(let i=0,k=0;i<ids.length;i++,k+=4){
       const id=ids[i];
       if(!id){rgba[k+3]=0;continue}
-      if(active===id&&(ids[i-1]!==id||ids[i+1]!==id||ids[i+w]!==id||ids[i-w]!==id)){
+      if(view.outline!==false && active===id&&(ids[i-1]!==id||ids[i+1]!==id||ids[i+w]!==id||ids[i-w]!==id)){
         rgba[k]=97;rgba[k+1]=245;rgba[k+2]=228;rgba[k+3]=255;continue;
       }
       let ao=0;
-      if(!fast)for(let j=0;j<offsets.length;j++){
+      if(!fast&&!low)for(let j=0;j<offsets.length;j++){
         const delta=depth[i+offsets[j]]-depth[i];
         if(delta>(j<4?2:6)&&delta<95)ao+=.032;
       }
-      const value=light[i]*(1-ao),c=palette[id],gloss=Math.max(0,value-1)*115;
+      // Use thin seams in overview mode without drawing over route markers.
+      const edge=view.outline!==false&&!active&&(ids[i-1]!==id||ids[i-w]!==id);
+      const value=light[i]*(1-ao)*(edge?.77:1),c=palette[id],gloss=Math.max(0,value-1)*115;
       rgba[k]=c[0]*value+gloss;rgba[k+1]=c[1]*value+gloss;rgba[k+2]=c[2]*value+gloss;rgba[k+3]=255;
     }
     ctx.putImageData(img,0,0);
