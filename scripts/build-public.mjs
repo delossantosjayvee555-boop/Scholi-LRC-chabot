@@ -1,7 +1,7 @@
 import './build-library.mjs';
 import './build-offline-lessons.mjs';
 /** Package the audited, pinned PDF.js assets on the same origin. No document leaves the browser. */
-import {mkdir,copyFile,cp} from 'node:fs/promises';
+import {mkdir,copyFile,cp,readFile,writeFile} from 'node:fs/promises';
 const base=new URL('../node_modules/pdfjs-dist/',import.meta.url);
 const out=new URL('../public/vendor/pdfjs/',import.meta.url);
 await mkdir(out,{recursive:true});
@@ -34,3 +34,6 @@ await cp(new URL('media/',blockly),new URL('media/',blocklyOut),{recursive:true}
 const rapierOut=new URL('../public/vendor/rapier/',import.meta.url);
 await mkdir(rapierOut,{recursive:true});
 await copyFile(new URL('../node_modules/@dimforge/rapier3d-compat/rapier.mjs',import.meta.url),new URL('rapier.mjs',rapierOut));
+// Use the same pinned Three.js instance in the planar mirror and the studio.
+const reflector = await readFile(new URL('examples/jsm/objects/Reflector.js',three),'utf8');
+await writeFile(new URL('Reflector.js',threeOut),reflector.replace("from 'three';","from './three.module.js';"));

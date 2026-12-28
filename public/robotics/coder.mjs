@@ -23,7 +23,7 @@ export async function startCoder() {
     return { parts: TEMPLATES[name](), practice: name };
   }
   const world = () => physicsWorld(R, mission(), specs(robot().parts), Number($('#strength').value));
-  function draw() { const w = world(); view.load(mission(), robot().parts, w.pose()); w.free(); }
+  function draw(running = false) { const w = world(); view.load(mission(), robot().parts, w.pose(), running); w.free(); }
   let worker;
   const stop = () => { clearTimeout(timer); worker?.terminate(); worker = null; };
   const reset = () => { stop(); pending = null; ws.highlightBlock(null); draw(); };
@@ -87,7 +87,7 @@ export async function startCoder() {
     try {
       const why = cannot(specs(robot().parts), mission().arena, mission().needs); if (why) throw new Error(why);
       const { tree, loose } = toTree(ws); if (!tree.length) throw new Error('Snap blocks under "when run" first.');
-      draw();
+      draw(true);
       if (window.Worker) {
         worker = new Worker(new URL('./physics-worker.mjs',import.meta.url),{type:'module'});
         worker.onmessage = ({data}) => {

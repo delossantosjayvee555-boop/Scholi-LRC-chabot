@@ -1,3 +1,4 @@
+import {powerLeds} from './led.mjs';
 // A visual demonstration. The Program screen handles code and physics.
 export function movement(parts) {
   const has = type => parts.some(p => p.type === type);
@@ -33,12 +34,14 @@ export function installRun({T, scene, robot, canvas, draw, stopSpin, design}) {
   stage.add(pad,carrier);
   scene.add(stage);
   stage.visible = false;
-  let frame = 0, step = 0, mode, name, pose, count;
+  let leds, frame = 0, step = 0, mode, name, pose, count;
   function reset(message = '') {
     cancelAnimationFrame(frame);
     frame = 0;
     stage.visible = false;
     robot.visible = true;
+    leds?.dispose();
+    leds = null;
     carrier.clear(); // Copies share the original geometry and materials.
     note.textContent = message;
     stop.hidden = true;
@@ -59,8 +62,8 @@ export function installRun({T, scene, robot, canvas, draw, stopSpin, design}) {
     carrier.position.set(-2.35*Math.cos(angle), -1.48+height, 2.35*Math.sin(angle));
     carrier.rotation.y = angle - (Math.max(0,t-.93)/.07)*Math.PI;
     pad.position.set(carrier.position.x,-1.47,carrier.position.z);
-    carrier.children.forEach((mesh,i) => {
-      const {type,rotation,side} = pose[i];
+    pose.forEach(({type,rotation,side},i) => {
+      const mesh = carrier.children[i];
       mesh.quaternion.copy(rotation);
       if (type==='wheel') mesh.rotateX(angle*2.35/(.4*mesh.scale.y*carrier.scale.x));
       if (type==='propeller') mesh.rotateY(angle*32);
@@ -111,6 +114,7 @@ export function installRun({T, scene, robot, canvas, draw, stopSpin, design}) {
       carrier.add(clone);
       return {type:parts[i].type,rotation:mesh.quaternion.clone(),side:mesh.position.x<0?-1:1};
     });
+    leds = powerLeds(T,carrier,parts);
     count = -1;
     step = elapsed = 0;
     stage.visible = true;
@@ -131,5 +135,5 @@ export function installRun({T, scene, robot, canvas, draw, stopSpin, design}) {
     }
     frame = requestAnimationFrame(tick);
   }
-  return {stage,cancel};
+  return {stage,carrier,playing:()=>!!frame,cancel};
 }

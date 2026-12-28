@@ -104,3 +104,7 @@ nav a[aria-current] {background:#1551ab;color:white}
  .manualBody {padding:0 8px 8px}
  .fieldGuide>summary {padding:10px;gap:6px;font-size:14px}
 }
+.buildOutline {background:#eff7ff;padding:10px 12px;border-radius:12px;margin-top:14px}
+.buildOutline summary {font-weight:650;color:#164883;cursor:pointer}
+#outlineList {display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:10px 0 0}
+#outlineList li {font-size:14px;padding:4px 8px;background:white;border-radius:8px}

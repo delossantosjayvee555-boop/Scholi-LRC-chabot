@@ -1,3 +1,4 @@
+import {stageEffects,scatter} from './stage-fx.mjs';
 import {installRun} from './run-demo.mjs';
 import {ratio} from './graphics.mjs';
 import { TYPES, SHAPES, MATERIALS, PATTERNS, TEMPLATES, part, check, SHAPEABLE, PERSONALITIES, greeting } from './design.mjs';
@@ -45,17 +46,18 @@ export async function startStudio() {
     if (p.type === 'motor') return cyl(0.18, 0.18, 0.4).rotateZ(Math.PI / 2);
     return { propeller: () => box(1.3, 0.06, 0.18), battery: () => box(0.8, 0.45, 0.35), board: () => box(0.7, 0.5, 0.08) }[p.type]();
   };
+  const renderStage = stageEffects(T,renderer,scene,sun);
   const draw = () => {
     if (demo.stage.visible) {
       camera.position.set(0, 3.5, Math.max(10, 12.5/camera.aspect));
       camera.lookAt(0,0,1);
-      renderer.render(scene,camera);
+      renderStage(camera,demo.carrier,demo.playing());
       return;
     }
     const angle = Math.round(T.MathUtils.radToDeg(yaw));
     $('#bearing').textContent = ((angle % 360 + 360) % 360) + '°';
     camera.position.set(dist * Math.sin(yaw) * Math.cos(pitch), dist * Math.sin(pitch), dist * Math.cos(yaw) * Math.cos(pitch));
-    camera.lookAt(0, 0, 0); renderer.render(scene, camera);
+    camera.lookAt(0, 0, 0); renderStage(camera,robot,!!frame);
   };
   function stopSpin() {
     cancelAnimationFrame(frame);
@@ -148,6 +150,8 @@ export async function startStudio() {
       const mat = new T.MeshStandardMaterial({ color: plain ? p.color : '#ffffff', map: plain ? null : texture(p.color, p.pattern), metalness: p.material === 'metal' ? 0.7 : 0, roughness: p.material === 'metal' ? 0.3 : 0.6, transparent: p.material === 'glass', opacity: p.material === 'glass' ? 0.45 : 1, emissive: p.material === 'glow' ? p.color : i === sel ? '#7c4a03' : '#000000' });
       const m = new T.Mesh(geometry(p), mat); m.position.set(p.x, p.y, p.z); m.scale.set(p.sx, p.sy, p.sz); m.rotation.set(...[p.rx, p.ry, p.rz].map(T.MathUtils.degToRad)); m.userData.i = i;
       if (i === sel) m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 20), new T.LineBasicMaterial({ color: 0xb45309 })));
+      if (p.material === 'plastic') mat.onBeforeCompile = scatter;
+      m.castShadow = m.receiveShadow = true;
       robot.add(m);
     });
     draw();
@@ -160,6 +164,14 @@ export async function startStudio() {
     $('#selName').textContent = p ? TYPES[p.type] : 'No part selected';
     if (p) { for (const k of ['color','material','pattern','shape','sx','sy','sz','y','rx','ry','rz']) $('#e-' + k).value = p[k]; $('#e-shape').disabled = !SHAPEABLE.includes(p.type); }
     $('#partSelect').replaceChildren(new Option('Choose a part…', -1), ...parts.map((q, i) => new Option(`${i + 1}. ${TYPES[q.type]}`, i))); $('#partSelect').value = sel;
+    const counts = new Map();
+    for (const {type} of parts) counts.set(type,(counts.get(type) || 0)+1);
+    $('#outlineTitle').textContent = 'Robot overview · ' + parts.length + (parts.length === 1 ? ' part' : ' parts');
+    $('#outlineList').replaceChildren(...Array.from(counts,([type,count]) => {
+      const row = document.createElement('li');
+      row.textContent = count + ' × ' + TYPES[type];
+      return row;
+    }));
     const problems = check(parts);
     $('#checks').textContent = guide?.groups[guide.index] ? 'Follow the blue outline. You can change any part as you go.' : problems.length ? problems.join(' ') : 'All build checks pass.';
     $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length;

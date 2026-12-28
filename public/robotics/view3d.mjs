@@ -1,9 +1,11 @@
+import {powerLeds} from './led.mjs';
 import {ratio} from './graphics.mjs';
 // Phase 7: draws the physics result with the pupil's own parts.
 import * as T from '/vendor/three/three.module.js';
 import { SIZE } from './program.mjs';
 export function startView(canvas) {
   const low = document.querySelector('#quality').value==='low', gl = new T.WebGLRenderer({ canvas, antialias: !low }), cam = new T.PerspectiveCamera(50, 4 / 3, 0.1, 100);
+  let leds;
   let scene = new T.Scene(), robot = new T.Group(), top = false;
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, ...o });
   const mesh = (g, m, x, y, z) => { const n = new T.Mesh(g, m); n.position.set(x, y, z); return n; };
@@ -16,10 +18,12 @@ export function startView(canvas) {
   const place = ([x, y, z, yaw]) => { robot.position.set(x, y, z); robot.rotation.y = yaw; draw(); };
   return {
     place,
-    flash(on) { robot.traverse((o) => o.material?.emissive?.set(on ? 0xfacc15 : 0x000000)); draw(); },
+    flash(on) { if (leds) { leds.boost(on); draw(); return; } robot.traverse((o) => o.material?.emissive?.set(on ? 0xfacc15 : 0x000000)); draw(); },
     camera() { top = !top; draw(); },
     resize() { const w = canvas.clientWidth || 360; gl.setPixelRatio(ratio()); gl.setSize(w, w * 0.75, false); draw(); },
-    load(mission, parts, pose) {
+    load(mission, parts, pose, running) {
+      leds?.dispose();
+      leds = null;
       scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
       scene = new T.Scene(); scene.background = new T.Color(0xf8fafc); robot = new T.Group();
       scene.add(new T.HemisphereLight(0xffffff, 0x64748b, 2.5));
@@ -41,6 +45,9 @@ export function startView(canvas) {
         n.rotation.set(...[q.rx, q.ry, q.rz].map((d) => d * Math.PI / 180));
         if (q.type === 'wheel') n.rotation.z += Math.PI / 2;
         model.add(n);
+      }
+      if (running && parts.some(p => p.type === 'light') && parts.some(p => p.type === 'battery')) {
+        leds = powerLeds(T,model,parts);
       }
       model.scale.setScalar(0.6); model.rotation.y = Math.PI / 2;
       robot.add(model); scene.add(robot); place(pose);
