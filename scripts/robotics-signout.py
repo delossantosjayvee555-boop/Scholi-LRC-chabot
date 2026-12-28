@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright, expect
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("BROWSER_PATH"))
     page = browser.new_page()
-    page.route("**/api/read/account/verify", lambda r: r.fulfill(json={"token":"test-session"}))
+    page.route("**/api/robotics/account/verify", lambda r: r.fulfill(json={"token":"test-session"}))
     pending = []
     page.route("**/api/robotics/gallery", lambda r: pending.append(r))
     page.goto("http://127.0.0.1:8123/robotics-lab.html#missions")

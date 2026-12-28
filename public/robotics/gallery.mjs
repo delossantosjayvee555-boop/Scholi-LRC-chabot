@@ -46,12 +46,12 @@ export function startGallery(button,save) {
     note(teacher?'Teacher view. Check for personal details before publishing.':'Only published work and your own submissions are shown.');
   };
   $('#class-actions').append(
-    action('Send code',async()=>{await request('read/account/start','POST',{email:email()});note('Check your school email.');}),
+    action('Send code',async()=>{await request('robotics/account/start','POST',{email:email()});note('Check your school email.');}),
     action('Sign in',async()=>{
       const code=$('#class-code').value.trim();
       clearSession();
       const version=sessionVersion;
-      const session=await request('read/account/verify','POST',{email:email(),code});
+      const session=await request('robotics/account/verify','POST',{email:email(),code});
       if(version!==sessionVersion) return;
       token=session.token; $('#class-code').value=''; await refresh();
     }),action('Refresh gallery',refresh),action('Sign out',()=>{clearSession();$('#class-email').value='';note('Signed out.');}));

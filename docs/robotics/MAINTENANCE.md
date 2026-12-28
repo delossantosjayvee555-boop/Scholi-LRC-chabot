@@ -4,7 +4,9 @@ The historical handoff describes the incoming zip. The integration branch starts
 
 ## Accounts and access
 
-Use an isolated school test project. Apply the existing Read migrations first, then review and apply 004_robotics.sql once. The gateway expects SUPABASE_URL and SUPABASE_ANON_KEY, the existing school email OTP setup and the scholi_read schema exposed to PostgREST. Keep privileged credentials out of the app. The authenticated role needs schema usage. Verify grants after migration.
+For a new installation apply 004_robotics.sql once to a Supabase project with the public schema available to PostgREST. It creates public.robot_members and public.robot_projects with row-level security. The hosted school installation already has these tables. The Robotics gateway uses ROBOTICS_SUPABASE_URL and ROBOTICS_SUPABASE_PUBLISHABLE_KEY. Never use a service role key here. Configure the Supabase email template to include the numeric code before inviting participants.
+
+Enrollment is closed. The sign-in endpoint sets create_user to false and the gallery requires an explicit roster entry. No school-wide roles are inherited. Only provision pre-existing approved accounts after enrollment is authorized. Update the enrollment notice at that point.
 
 Provision robot_members from a trusted roster. Use the authenticated user's UUID as user_id and a shared classroom UUID for classmates. Set teacher true only for approved instructors. Revoke membership before moving a user between classes. Retain project records under the school's deletion policy. Test private submission, publishing, hiding, sign-out and isolation between classes with synthetic accounts first. The gallery syncs submitted snapshots on demand. Refresh to retrieve copies. The device remains the source of personal notes and individual mission progress.
 
