@@ -1,0 +1,118 @@
+body.link-route,body.link-view,.link-route #welcome,.link-view #workspace{background:#0a1425;color:var(--ink)}
+.link-view .workhead,.link-view #schoolBrand,.link-view #nav,.link-view #schoolLabel,.link-view #support{display:none!important}
+.link-view #workspace{margin:0 auto;width:100%}
+.link-view #workspace .shell{display:block}
+.link-view #content{border:0;box-shadow:none;background:none;padding:0}
+.linkHub{width:min(980px,91%);margin:0 auto;padding:clamp(28px,5vw,60px) 0 70px;color:var(--ink);overflow-wrap:anywhere}
+.linkHub .hubHead{display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:28px}
+.linkHub .hubHead>div:first-child{flex:1 1 340px}
+.linkHub .hubHead small{color:#69e4cc;font-size:11px;letter-spacing:.18em;font-weight:750}
+.linkHub .hubHead h1{font-size:clamp(36px,5vw,54px);color:#fff;letter-spacing:-.045em;line-height:1.1;margin:7px 0 10px}
+.linkHub .hubHead p,.linkHub .hubSchool>p,.linkHub .hubDialog p{color:#b5c7dd;margin:0;font-size:15px;line-height:1.5}
+.linkHub .hubActions,.linkHub .hubTools{display:flex;flex-wrap:wrap;gap:8px}
+.linkHub svg{display:block;width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+:is(#content,#publicLinks) .hubActions button,:is(#content,#publicLinks) .hubRow button{margin:0;display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:42px;font-size:14px;padding:10px 13px;border-radius:10px}
+.linkHub .hubActions button.ghost,.linkHub .hubTools button.ghost{background:#122139;color:#e0ebfa;border:1px solid #304763}
+.linkHub .hubGroup{margin:26px 0 20px}
+.linkHub .hubGroup h2,.linkHub .hubDialog h2{color:var(--ink);font-size:21px;letter-spacing:-.025em;margin:0 0 14px}
+.linkHub .hubGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.linkHub .hubRow{display:flex;align-items:center;gap:3px;background:#112238;border:1px solid #2b4059;border-radius:15px;padding-right:10px;transition:border-color .16s}
+.linkHub .hubRow:hover,.linkHub .hubRow:focus-within{border-color:#5e9baf}
+.linkHub .hubRow a{flex:1;display:flex;align-items:center;text-decoration:none;padding:17px 6px 17px 18px;gap:13px;min-width:0;font-weight:650;font-size:16px;color:#f5f9ff}
+.linkHub .hubRow a:hover{color:#7af0d8}
+.linkHub .hubRow a>svg{width:40px;height:40px;padding:9px;border-radius:11px;background:#163947;color:#79edd6}
+.linkHub .hubRow:nth-child(even) a>svg{background:#1b3658;color:#9fc5ff}
+.linkHub .hubArrow svg{width:15px;height:15px}
+.linkHub .hubArrow{color:#86a3c6;font-weight:400}
+:is(#content,#publicLinks) .hubRow button{background:none;border:0;color:#bbcee6;width:42px;padding:0;flex:none}
+:is(#content,#publicLinks) :is(.hubActions,.hubRow,.hubTools) button.ghost:hover{background:#254567;color:white}
+.linkHub .hubMore{margin:0;padding:0;border:0;border-top:1px solid #2b4059;background:transparent}
+.linkHub .hubMore summary{padding:18px 2px;color:#d1e2f6;cursor:pointer;font-size:16px;font-weight:650}
+.linkHub .hubMore .hubGroup{margin-top:0}
+.linkHub .hubPrivate{margin-bottom:6px}
+.linkHub .hubPrivate summary{color:#79edd6}
+.linkHub .hubTools{padding-bottom:18px}
+.linkHub .hubSchool{margin:0 0 28px;padding:clamp(14px,2vw,24px);background:#0e1c30;border:1px solid #2e4964;border-radius:18px}
+.linkHub .hubSchool>label{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:17px;color:white;margin:0 0 10px}
+.linkHub .hubSchool select{width:min(100%,390px);margin:0;min-width:0}
+.linkHub .hubSchool .hubGroup{margin:18px 0}
+.linkHub .hubSchool .hubRow:first-child{grid-column:1/-1;background:#103337;border-color:#27615d}
+.linkHub .hubSchool summary{padding-bottom:0}
+.linkHub .hubSchool details[open] summary{padding-bottom:16px}
+.linkHub .hubDialog{border-radius:18px;border:1px solid #355572;color:var(--ink);background:#101f33;padding:26px;text-align:center;width:min(90%,395px)}
+.linkHub .hubDialog::backdrop{background:#030913c9}
+.linkHub .hubDialog canvas{width:245px;max-width:100%;height:auto;border-radius:9px}
+.linkHub .hubDialog button{margin:14px 4px 0}
+.linkHub .hubStatus:not(:empty){position:fixed;bottom:28px;left:50%;transform:translateX(-50%);padding:12px 18px;background:#a8f1db;color:#08192c;z-index:20;border-radius:12px;font-weight:650;box-shadow:0 6px 30px #08122966}
+@media(max-width:850px){
+ .linkHub .hubGrid{grid-template-columns:minmax(0,1fr)}
+ .linkHub .hubRow a{padding:14px 0 14px 12px;gap:10px;font-size:15px}
+ .linkHub .hubArrow{display:none}
+ .linkHub .hubRow{gap:0;padding-right:5px}
+ .linkHub .hubActions{gap:6px}
+ :is(#content,#publicLinks) .hubActions button{font-size:13px;padding:9px 10px}
+}
+@media(max-width:480px){
+ .linkHub .hubRow a>svg{width:32px;height:32px;padding:6px}
+ .linkHub .hubSchool .hubRow a svg{display:none}
+ .link-view header .brand small,.link-route header .brand small{display:none}
+ .link-view header .brand,.link-route header .brand{font-size:16px;letter-spacing:0}
+}
+
+#welcome #publicLinks h2,#welcome #publicLinks h1{color:var(--ink)}
+.link-route #publicLinks{color-scheme:dark}
+@media(max-width:380px){
+ .link-route header .brand{font-size:14px;gap:5px}
+}
+#content .hubActions .hubOpen{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:10px 13px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:700;color:#08233c;background:#8debd6}
+#content .hubActions .hubOpen:hover{background:#b3f6e7}
+.linkHub .hubOpen svg{width:15px;height:15px}
+.linkHub .hubRow:has(> a[href="/pilot"]){background:linear-gradient(115deg,#12366a,#132b4e);border-color:#406195}
+.linkHub .hubRow:has(> a[href="/pilot"]) a>svg{background:#ffce59;color:#112548}
+.linkHub :is(a,button,summary):focus-visible{outline:3px solid #ffce59;outline-offset:2px}
+@media(max-width:850px){
+ #content .hubActions .hubOpen{font-size:13px;padding:9px 10px}
+}
+
+/* Audience notes are visible on touch screens as well as desktop. */
+.linkHub .hubRow .hubLabel{display:grid;gap:5px;min-width:0;flex:1;line-height:1.25}
+.linkHub .hubLabel small,.linkHub .hubSchool .hubMore>p{color:#b9cde5;font-size:13px;line-height:1.45;letter-spacing:0;font-weight:400}
+.linkHub .hubRow{flex-wrap:wrap;align-content:center}
+.linkHub .hubRow a{flex:1 1 210px}
+.linkHub .hubRow a>svg{align-self:flex-start}
+.linkHub .launchGuide{margin:15px 0 22px;padding:0 18px;border-radius:16px;border:1px solid #38647b;background:linear-gradient(110deg,#103149,#10223b)}
+.linkHub .launchGuide>summary{cursor:pointer;padding:17px 0;color:#9af5e1;font-size:18px;font-weight:700}
+.linkHub .launchGuide>summary small{display:block;margin:5px 0 0 20px;color:#bed5e9;font-size:14px;font-weight:450}
+.linkHub .launchSteps{list-style:none;counter-reset:step;padding:0;margin:0}
+.linkHub .launchSteps>li{counter-increment:step;position:relative;border-top:1px solid #314d66;padding:19px 0 19px 48px}
+.linkHub .launchSteps>li::before{content:counter(step);position:absolute;left:0;top:17px;border-radius:50%;background:#214862;color:#bcf6f0;font-weight:750;width:32px;height:32px;display:grid;place-items:center}
+.linkHub .launchSteps h3{font-size:17px;margin:0 0 6px;color:#f4f8ff}
+.linkHub .launchSteps p{font-size:14px;line-height:1.55;margin:6px 0 12px;color:#c4d7e9}
+.linkHub .launchSteps summary{cursor:pointer;color:#a9eaff;font-weight:650;padding:5px 0}
+.linkHub .launchSteps details[open]>summary{padding-bottom:10px}
+.linkHub .launchSteps .tile{padding:14px}
+.linkHub .launchSteps a,.linkHub .launchSteps button{font-size:14px}
+.linkHub .launchSteps textarea{font-size:14px;line-height:1.5;resize:vertical;min-height:150px}
+.linkHub .launchReport ul{padding:0;list-style:none;display:grid;gap:6px}
+.linkHub .launchReport li{display:grid;grid-template-columns:65px 1fr;align-items:baseline;gap:4px 10px;background:#0d1c30;color:white;padding:10px 14px;border-radius:9px;font-size:14px}
+.linkHub .launchReport strong{color:#86ead6;font-size:13px}
+.linkHub .launchReport .attention strong{color:#ffd684}
+.linkHub .launchReport small{grid-column:2;color:#cddded;font-size:13px;line-height:1.5}
+@media(max-width:600px){
+ .linkHub .hubRow{padding:0 10px 6px;justify-content:flex-end;gap:0}
+ .linkHub .hubRow a{flex:1 0 100%;padding:14px 2px 4px}
+ .linkHub .hubSchool .hubRow .hubLabel{padding-left:2px}
+ .linkHub .hubRow a>svg{height:34px;width:34px;padding:7px}
+ .linkHub .launchGuide{padding:0 12px}
+ .linkHub .launchSteps>li{padding:17px 0}
+ .linkHub .launchSteps h3{padding-left:36px;min-height:28px}
+ .linkHub .launchSteps>li::before{top:14px;width:26px;height:26px}
+ .linkHub .launchSteps .tile{padding:10px}
+ .linkHub .launchReport small{grid-column:1/-1}
+ .linkHub .launchSteps button{max-width:calc(100% - 8px)}
+}
+.linkHub .hubPrivate>p{margin:0 0 14px;font-size:14px;color:#c4d7e9}
+.linkHub .hubTools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.linkHub .hubShortcut{padding:12px;background:#102037;border:1px solid #2a4360;border-radius:13px}
+#content .hubShortcut button{width:100%;margin:0 0 6px;text-align:left;font-size:14px}
+.linkHub .hubShortcut small{display:block;color:#bed2e7;line-height:1.4;font-size:13px}

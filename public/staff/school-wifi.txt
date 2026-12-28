@@ -1,0 +1,124 @@
+'use strict';
+// Run with Node.js 22+ on a trusted school network. No credentials needed.
+// Only the public school redirect is available to other computers.
+const http=require('node:http');
+const os=require('node:os');
+const number='__SCHOOL_NUMBER__';
+const port=__SCHOOL_PORT__;
+const defaultPlain=__PLAIN__;
+const site='https://scholinexus.com';
+const base=site+'/s/'+number;
+function privateIP(address){
+ const parts=address.split('.');
+ if(parts.length!==4||!parts.every(x=>/^(0|[1-9]\d{0,2})$/.test(x)&&Number(x)<=255))return false;
+ const [a,b]=parts.map(Number);
+ return a===10||(a===192&&b===168)||(a===172&&b>=16&&b<=31);
+}
+function interfaces(network){
+ const adapters=[];
+ for(const [name,entries] of Object.entries(network)){
+  for(const entry of entries||[]){
+   const {family,internal,address}=entry;
+   if(internal||!(family==='IPv4'||family===4)||!privateIP(address))continue;
+   // Avoid selecting a virtual adapter just because it owns a private IP.
+   const virtual=/virtual|vpn|veth|docker|bridge|vbox|vmnet|vethernet|^br-|^tun|^tap|wireguard|^wg\d|tailscale|wi-?fi direct|hyper-v/i.test(name);
+   const wifi=!virtual&&/wi[ -]?fi|wireless|^wl(?:an|p|x|o|s)/i.test(name);
+   adapters.push({name,address,wifi,virtual});
+  }
+ }
+ return adapters;
+}
+function automatic(adapters){
+ const wifi=adapters.filter(x=>x.wifi);
+ if(wifi.length)return wifi.length===1?wifi[0]:null;
+ const physical=adapters.filter(x=>!x.virtual);
+ return physical.length===1?physical[0]:null;
+}
+async function choose(adapters,requested){
+ if(!adapters.length)throw Error('Connect to the private school network first.');
+ if(requested){
+  const match=adapters.find(x=>x.address===requested);
+  if(!match)throw Error('That private address is not assigned to this computer.');
+  return match;
+ }
+ const selected=automatic(adapters);
+ if(selected)return selected;
+ console.log('Choose the trusted school network:');
+ adapters.forEach((x,i)=>console.log((i+1)+'. '+x.name+' ('+x.address+')'));
+ if(process.stdin.isTTY){
+  const prompt=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
+  try{
+   const answer=(await prompt.question('Network number: ')).trim();
+   if(/^[1-9]\d*$/.test(answer)&&adapters[Number(answer)-1])return adapters[Number(answer)-1];
+  }finally{prompt.close();}
+ }
+ throw Error('Run again and select a listed network, or append its IP to the command.');
+}
+function redirect(req,res){
+ res.setHeader('Cache-Control','no-store');
+ res.setHeader('Referrer-Policy','no-referrer');
+ res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; form-action 'none'");
+ if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
+ const path='/s/'+number;
+ if(!['/',path,path+'/plain'].includes(req.url)){res.writeHead(404);return res.end();}
+ const plain=req.url==='/'?defaultPlain:req.url===path+'/plain';
+ res.writeHead(302,{Location:base+(plain?'/plain':'')});
+ res.end();
+}
+// A separate listener on this computer only. Never expose discovery on the LAN.
+function discovery(ip){
+ return (req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  if(req.headers.host!=='127.0.0.1:'+port||req.headers.origin!==site||req.url!=='/scholinexus/wifi/'+number){
+   res.writeHead(404);return res.end();
+  }
+  res.setHeader('Access-Control-Allow-Origin',site);
+  if(req.method==='OPTIONS'){
+   res.setHeader('Access-Control-Allow-Methods','GET');
+   res.setHeader('Access-Control-Allow-Private-Network','true');
+   res.writeHead(204);return res.end();
+  }
+  if(req.method!=='GET'){res.writeHead(405);return res.end();}
+  res.writeHead(200,{'Content-Type':'application/json'});
+  res.end(JSON.stringify({number,port,ip}));
+ };
+}
+function listen(server,ip){
+ return new Promise((resolve,reject)=>{
+  server.once('error',reject);
+  server.listen(port,ip,()=>{server.removeListener('error',reject);resolve();});
+ });
+}
+async function start(){
+ const adapter=await choose(interfaces(os.networkInterfaces()),process.argv[2]);
+ const ip=adapter.address;
+ const lan=http.createServer(redirect),local=http.createServer(discovery(ip));
+ let timer;
+ function stop(error){
+  clearInterval(timer);
+  for(const server of [local,lan]){
+   server.close();server.closeAllConnections();
+  }
+  if(error){console.error(error);process.exitCode=1;}
+ }
+ try{
+  await listen(lan,ip);
+  await listen(local,'127.0.0.1');
+ }catch(err){
+  return stop('Could not start school sharing on port '+port+' ('+err.code+'). Check the connection or choose a different port and download again.');
+ }
+ for(const server of [local,lan])server.on('error',err=>stop('School sharing stopped ('+err.code+').'));
+ console.log('ScholiNexus school '+number+' | '+adapter.name+' | '+ip);
+ console.log('Keep this window open. Press Ctrl+C to stop.');
+ console.log('In All links on this computer, select Detect school IP.');
+ console.log('Local sign-in: http://'+ip+':'+port+'/s/'+number+(defaultPlain?'/plain':''));
+ console.log('Secure destination: '+base+(defaultPlain?'/plain':''));
+ // A network change could move this computer off campus. Require a fresh start.
+ timer=setInterval(()=>{
+  const connected=interfaces(os.networkInterfaces()).some(x=>x.name===adapter.name&&x.address===ip);
+  if(!connected)stop('School network address changed. Reconnect and restart the launcher to refresh your link and QR code.');
+ },5000);
+}
+if(require.main===module)start().catch(e=>{console.error(e.message);process.exitCode=1;});
+module.exports={redirect,privateIP,interfaces,automatic,choose,discovery};
