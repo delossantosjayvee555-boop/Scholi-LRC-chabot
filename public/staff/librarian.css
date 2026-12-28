@@ -126,3 +126,36 @@ main{max-width:1400px;padding:28px 40px}
  #content .staffTabs button[aria-pressed=true]{background:#e5f6f3;border-radius:6px}
  #content .staffSection>div.tile>button{width:100%;margin-right:0}
 }
+
+/* School selection and staff authentication */
+body:has(#welcome:not([hidden])){background:linear-gradient(145deg,#f7fafc,#dce9ee)}
+#loginSection{max-width:960px;grid-template-columns:1fr 1fr;margin:clamp(12px,7vh,80px) auto;border:1px solid #d4dfe7;box-shadow:0 24px 65px #102f4c1a;border-radius:20px}
+.staffIntro{background:linear-gradient(148deg,#0c2442 2%,#154567 65%,#207676);position:relative;justify-content:flex-start;padding:42px 42px 198px;min-height:508px}
+.staffIntro:after{content:"";position:absolute;inset:auto 0 0;aspect-ratio:600/260;background:url(/staff/academy.svg) bottom center/contain no-repeat;pointer-events:none}
+.staffIntro img{width:56px;height:56px}
+.staffIntro .eyebrow{margin:23px 0 10px;font-size:11px;color:#ffda92}
+.staffIntro h1{font-size:42px;letter-spacing:-1.7px;margin-bottom:14px;color:white}
+#staffSchool,#staffInfo{font-size:16px;line-height:1.55;color:#d8edf3;font-weight:400;max-width:340px}
+.staffForm{background:#fff;color:#102b49;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:44px;color-scheme:light}
+.staffForm h2{font-size:30px;letter-spacing:-1px;line-height:1.25}
+.staffForm p{font-size:15px;color:#54677c}
+.staffForm label{font-size:14px;font-weight:600;color:#273e54}
+.staffForm input:not([type=checkbox]){background:#fbfdff;border-color:#b9cbd9;color:#102b49}
+.staffForm input:focus{outline-color:#087d77}
+.staffForm button{margin:6px 0 0;background:#00766c;color:#fff;font-size:15px;min-height:48px}
+.staffForm button:hover{background:#005d57}
+.staffForm #setupHelp{border-color:#dce5ef;margin:0}
+.staffForm a,.staffForm #loginStatus{color:#006961}
+.staffForm #memberSignIn{padding-top:18px;border-top:1px solid #dce5ef;font-weight:600}
+#schoolPicker[hidden]{display:none}
+@media(max-width:760px){
+ #loginSection{grid-template-columns:1fr;margin:0 auto}
+ .staffIntro{padding:24px 22px 14px;min-height:175px;isolation:isolate}
+ .staffIntro:after{width:160px;left:auto;z-index:-1;opacity:.55}
+ .staffIntro img{display:none}
+ .staffIntro .eyebrow{margin-top:0}
+ .staffIntro h1{font-size:29px;margin-bottom:10px}
+ #staffSchool,#staffInfo{font-size:14px;max-width:64%}
+ .staffForm{padding:24px}
+ .staffForm h2{font-size:24px}
+}

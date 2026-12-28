@@ -1,0 +1,38 @@
+#chatLogin #schoolLibraryLink,#chatBar #schoolLibraryShortcut{display:inline-block;background:#daf6ee!important;color:#074f53!important;font:650 14px/1.35 system-ui,sans-serif!important;text-decoration:none!important;border:1px solid #94cfc3!important;border-radius:10px;padding:9px 14px}
+#chatBar #schoolLibraryShortcut[hidden]{display:none!important}
+#adm.on{background:rgba(4,21,40,.76)!important;backdrop-filter:blur(7px);padding:clamp(10px,4vh,42px) 16px!important;z-index:10001}
+#adm .panel{margin:auto!important;width:min(1100px,100%)!important;max-height:none!important;overflow:visible!important;background:#fff!important;color:#102d49!important;border-radius:18px!important;box-shadow:0 32px 100px #06183066!important;border:0!important;padding:0!important;font:15px/1.55 system-ui,sans-serif;color-scheme:light}
+#adm .panel:has(#admLogin:not([hidden])){display:grid!important;grid-template-columns:46% 54%;max-width:870px!important}
+#adm .panel>div:first-child{grid-column:1/-1;padding:18px 26px!important;background:#0b233f!important;color:#fff!important;border-radius:17px 17px 0 0}
+#adm .panel>div:first-child h2{color:white!important;font:650 21px/1.25 system-ui!important;letter-spacing:-.6px;margin:0!important}
+#adm #admClose{background:transparent!important;color:white!important;border:1px solid #7893ad!important;padding:7px 15px!important;border-radius:8px!important}
+#adm .deskBanner{background:url(/staff/academy.svg) bottom center/contain no-repeat,linear-gradient(150deg,#103457,#186677)!important;padding:32px 30px 170px;color:white!important;border-radius:0 0 0 17px}
+#adm .deskBanner span{color:#ffd88f!important;font-size:11px;letter-spacing:2px;font-weight:700}
+#adm .deskBanner h3,#adm #admLogin h3{font:700 27px/1.2 system-ui!important;margin:10px 0!important;letter-spacing:-.9px;color:inherit!important}
+#adm .deskBanner p{color:#deeff7!important;margin:10px 0 20px;font-size:15px}
+#adm .deskBanner a{display:inline-block;background:#e1f6f0!important;color:#08494c!important;font-weight:700;text-decoration:none;padding:11px 16px;border-radius:8px}
+#adm .panel:has(#admLogin[hidden]) .deskBanner{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;gap:12px;flex-wrap:wrap;background:#134864!important;border-radius:0}
+#adm .panel:has(#admLogin[hidden]) .deskBanner :is(span,p){display:none}
+#adm .panel:has(#admLogin[hidden]) .deskBanner h3{font-size:17px!important}
+#adm #admLogin:not([hidden]){display:flex;flex-direction:column;justify-content:center;padding:32px 38px;color:#132f4b!important}
+#adm #admLogin .small,#adm #admMain .small{font-size:14px!important;color:#4b6277!important}
+#adm #admLogin label{font-size:14px;font-weight:650;color:#19344b!important}
+#adm #pin,#adm #admMain :is(input:not([type=checkbox]),select,textarea){background:#f9fbfd!important;color:#14324d!important;border:1px solid #b6cadb!important;border-radius:8px!important;padding:12px!important}
+#adm #pin{width:100%!important;max-width:none!important;margin:6px 0 16px;box-sizing:border-box}
+#adm #pinGo,#adm #saveAll{background:#00766b!important;color:white!important;border:0!important;border-radius:8px!important;padding:13px 18px!important;font-weight:700}
+#adm #pinMsg{color:#a02d33!important}
+#adm #admMain{padding:22px 28px}
+#adm #tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px;background:#eef4f8;border-radius:12px}
+#adm #tabs button{background:white!important;border:1px solid #cbd9e4!important;color:#1a3955!important;border-radius:8px!important;padding:9px 14px!important}
+#adm #tabs :is(button.on,button.active,button[aria-selected=true]){background:#006d65!important;color:white!important}
+#adm :is(a,button):hover{filter:brightness(.94)}
+@media(max-width:680px){
+ #adm .panel:has(#admLogin:not([hidden])){grid-template-columns:100%}
+ #adm .deskBanner{border-radius:0;padding:18px 20px 22px;background-size:120px auto,cover!important;background-position:bottom right,center!important}
+ #adm .deskBanner p{font-size:14px;margin-bottom:12px}
+ #adm .deskBanner a{font-size:13px;padding:10px}
+ #adm .deskBanner h3,#adm #admLogin h3{font-size:22px!important}
+ #adm #admLogin:not([hidden]),#adm #admMain{padding:16px 20px}
+ #adm .panel>div:first-child{padding:14px 18px!important}
+ #adm .panel>div:first-child h2{font-size:18px!important}
+}

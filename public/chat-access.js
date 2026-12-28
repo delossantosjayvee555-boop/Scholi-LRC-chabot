@@ -1,18 +1,30 @@
 (()=>{
  const el=id=>document.getElementById(id);
+ const staffStyle=document.createElement('link');
+ staffStyle.rel='stylesheet';staffStyle.href='/staff/desk.css?v=2';document.head.append(staffStyle);
+ const panel=el('adm')?.querySelector('.panel');
+ if(panel&&el('admLogin')){
+  const banner=document.createElement('aside');
+  banner.className='deskBanner';
+  banner.innerHTML='<span>LIBRARY SERVICES</span><h3>School workspace</h3><p>Manage books, import your catalog and control patron access with your school account.</p><a href="/librarian">Open school dashboard &nbsp; →</a>';
+  el('admLogin').before(banner);
+  const title=document.createElement('h3');title.textContent='Staff PIN access';
+  el('admLogin').prepend(title);
+  el('pinGo').textContent='Open staff panel';
+ }
  const staffLink=document.createElement('a');
  staffLink.href='/librarian';
  staffLink.textContent='School librarian dashboard';
  staffLink.id='schoolLibraryLink';
  staffLink.style.cssText='display:block;text-align:center;padding:10px 12px;border:1px solid currentColor;border-radius:10px;font-size:14px;font-weight:600;margin:10px 0';
- el('chatLogin')?.append(staffLink);
+ el('chatLogin')?.querySelector('small')?.before(staffLink);
  function schoolTools(j){
   const member=j.phase9===true&&/^[a-z0-9][a-z0-9-]{1,62}$/.test(j.tenant||'');
   const url=member?'/librarian?school='+encodeURIComponent(j.tenant):'/librarian';
   let link=el('schoolLibraryShortcut');
   if(!link){
    link=document.createElement('a');link.id='schoolLibraryShortcut';
-   link.textContent='School library';
+   link.textContent='School dashboard';
    el('chatBar')?.insertBefore(link,el('chatUsage'));
   }
   link.href=url;

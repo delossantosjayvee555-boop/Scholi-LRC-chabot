@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/staff/style.css">
 <link rel="stylesheet" href="/staff/workspace.css">
 <link rel="stylesheet" href="/staff/link-hub.css">
-<link rel="stylesheet" href="/staff/librarian.css">
+<link rel="stylesheet" href="/staff/librarian.css?v=2">
 <script defer src="/staff/read-aloud.js"></script>
 <script defer src="/staff/console.js"></script>
 <script defer src="/staff/app.js"></script>
@@ -26,16 +26,16 @@
 <section id="loginSection" aria-labelledby="heading">
 <div class="staffIntro">
  <img src="/staff/owl.svg" width="74" height="74" alt="">
- <p class="eyebrow">LIBRARY STAFF</p>
+ <p class="eyebrow">SCHOOL LIBRARY SERVICES</p>
  <h1 id="heading">Librarian dashboard</h1>
- <p id="staffSchool">Use the link from your school’s welcome email.</p>
+ <p id="staffSchool">Manage your catalog, resources and patron access in one place.</p>
  <p id="staffInfo" hidden>Manage your school’s collection, learning resources and patron access.</p>
 </div>
 <div class="staffForm">
  <form id="schoolPicker" action="/librarian" method="get" hidden>
   <h2>Find your library</h2>
-  <p>Enter the school name used in your sign-in link. For example, use <b>north</b> from ?school=north.</p>
-  <label>School identifier<input name="school" required minlength="2" maxlength="63" pattern="[a-z0-9][a-z0-9\-]{1,62}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="north"></label>
+  <p>Enter the school identifier from your welcome email.</p>
+  <label>School identifier<input name="school" required minlength="2" maxlength="63" pattern="[a-z0-9][a-z0-9\-]{1,62}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. north"></label>
   <button type="submit">Continue to staff sign-in</button>
  </form>
  <form id="login" method="post" hidden>
