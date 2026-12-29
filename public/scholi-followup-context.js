@@ -19,7 +19,12 @@ function contextualFollowUp(text){
  || /^(?:please\s+)?(?:explain|describe|summari[sz]e|simplify|elaborate on|tell me more about)\s+(?:it|this|that|them|the topic)\b/i.test(q)
  || /^(?:what|why|how|when|where|which|who)\s+(?:(?:is|are|was|were|do|does|did|can|could|would|should|has|have|will)\s+)?(?:it|this|that|they|them|its|their|these|those|the two)\b/i.test(q)
  || /^(?:bakit|paano|ano ang|ipaliwanag)\s+(?:ito|iyon|nito|niyon|iyan|mga halimbawa nito)\b/i.test(q)
- || /^(?:in simpler terms|simpler|simplify|in more detail|mas simple|sa madaling salita)$/i.test(q);
+ || /^(?:in simpler terms|simpler|simplify|in more detail|mas simple|sa madaling salita)$/i.test(q)
+ // Bare or elliptical follow-ups: "where?", "and at night?", "what about in cacti?"
+ || /^(?:what|who|when|where|which|sino|saan|kailan)$/i.test(q)
+ || /^(?:and|what about|how about)\s+(?:in|on|at|during|for|with|without|if|after|before)\s+\S+(?:\s+\S+){0,4}$/i.test(q)
+ || /^(?:sino|saan|kailan|bakit|paano)\s+(?:ito|iyon|iyan|siya|sila)(?:\s+\S+){0,3}$/i.test(q)
+ || /^(?:give|show|answer|explain)\s+(?:me\s+)?(?:the\s+)?(?:5\s*)?wh[- ]?(?:and h\s+)?questions?(?:\s+(?:about|for|of)\s+(?:it|this|that))?$/i.test(q);
 }
 function contextualMessages(messages,reviewedTopic,question){
  // Only a public reviewed lesson title is carried from the local session.
