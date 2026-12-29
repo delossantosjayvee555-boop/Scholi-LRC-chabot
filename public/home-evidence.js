@@ -55,7 +55,56 @@
   panel.oninput=e=>{if(e.target===lines||e.target===title)output.replaceChildren()};
   box.append(panel);
  }
- window.ScholiHomeEvidence={attach};
+ // Enrich a completed answer without holding up the next turn or storing
+ // search results in the model's conversation. Use the existing gated API.
+ async function support(row,j,text){
+  const box=row.querySelector('.bub');
+  const privateText=/@|https?:|www\.|\d{5}|\b(?:i|my|our|your|you|we|student id|account|phone|address|password|email|borrower|private|login|personal|ako|aking|ko|namin)\b/i;
+  if(!box||!can('citation_export')||privateText.test(text+' '+j.reply)||j.reply.length>5000)return;
+  const statements=j.reply.replace(/^General knowledge:\s*/i,'').replace(/^#{1,4} .*$/gm,'')
+   .split(/(?<=[.!?])\s+|\n+/).map(s=>s.replace(/[*_]/g,'').trim())
+   .filter(s=>s.length>=32&&s.length<=380&&!s.endsWith('?')).slice(0,3);
+  if(!statements.length)return;
+  const panel=el('section',null,'scholi-learning-card home-evidence');
+  panel.append(el('small','Checking for supporting literature…'));
+  const anchor=box.querySelector('.scholi-response-actions,.scholi-next-questions');
+  if(anchor)anchor.before(panel);else box.append(panel);
+  const terms=s=>new Set(s.toLowerCase().match(/[\p{L}]{4,}/gu)?.filter(w=>!['that','this','these','which','were','with','from','have','some','also','about','their','they'].includes(w))||[]);
+  try{
+   const response=await fetch('/api/references',{method:'POST',headers:{'content-type':'application/json',...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{})},
+    body:JSON.stringify({question:text.slice(0,350),statements}),signal:AbortSignal.timeout(45000)});
+   if(!response.ok)throw Error();
+   const data=await response.json();
+   if(!panel.isConnected||!data.ok||!can('citation_export')){panel.remove();return;}
+   const refs=new Map(),items=[];
+   for(const [i,claim] of statements.entries()){
+    for(const match of data.citations?.[i]||[]){
+     const r=data.references?.find(x=>x.id===match.source);
+     if(!r?.text||!match.quote||refs.has(r.url))continue;
+     let url;try{url=new URL(r.url)}catch{continue}
+     if(url.protocol!=='https:'||url.username||url.password)continue;
+     const words=terms(claim),other=terms(match.quote);
+     const neg=/\b(?:not|never|no|without|cannot|hindi|walang)\b/i;
+     if(neg.test(claim)!==neg.test(match.quote)||[...words].filter(w=>other.has(w)).length<Math.max(2,words.size*.35))continue;
+     const numbers=new Set(match.quote.match(/\d+(?:\.\d+)?/g)||[]);
+     if((claim.match(/\d+(?:\.\d+)?/g)||[]).some(n=>!numbers.has(n)))continue;
+     refs.set(r.url,r);
+     const quote=el('blockquote','“'+match.quote+'”');
+     quote.append(el('cite',r.intext||r.record?.title||'Source'));
+     items.push(el('p',claim),quote);break;
+    }
+   }
+   if(!refs.size){panel.replaceChildren(el('small','No matching supporting passage was verified.'));return;}
+   panel.replaceChildren(el('h3',[...refs.values()].some(r=>r.kind==='scholarly')?'Supplementary literature':'Supporting sources'),...items,el('h3','References (APA 7)'));
+   for(const r of refs.values()){
+    const link=el('a','View source');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
+    const p=el('p',r.text+' ');p.append(link);panel.append(p);
+   }
+  }catch{
+   if(panel.isConnected)panel.replaceChildren(el('small','Source check unavailable. The answer above is unverified.'));
+  }
+ }
+ window.ScholiHomeEvidence={attach,support};
 function diagramDownloads(tile,diagram){
  const canvas=el('canvas'),ctx=canvas.getContext('2d');
  if(!ctx)return;

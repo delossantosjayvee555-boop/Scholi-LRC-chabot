@@ -489,6 +489,7 @@ const safe = { get(k) { try { return localStorage.getItem(k); } catch (e) { retu
 const FALLBACK = { catalog_url:"http://121.58.237.99:8080/", email: "gslibrary@ssam.edu.ph", location: "Near Gate 3", hours: [{ days: "Monday to Friday", time: "7:00 AM to 4:30 PM" }, { days: "Saturday", time: "8:00 AM to 12:00 NN" }], links: [], notices: [], announcements: [], reservation_url: "", pda_url: "" };
 let CFG = Object.assign({}, FALLBACK);
 let localLessonTopic = "";
+let conversationVersion=0;
 let deviceHistory = [];
 let msgs = [];          // conversation context for this session only
 let busy = false;
@@ -793,6 +794,7 @@ async function send(text, already) {
   if(scholar)$('scholarFocus').checked=false;
   if(scholar&&!navigator.onLine){addBot('<p>Scholarly search needs an internet connection.</p>');return;}
   const localEngine=scholar?null:home?.create({lesson:(q,l)=>window.ScholiOffline?.answer(q,l),search:(mode,q)=>window.ScholiIndexClient.search(mode,q)});
+  const version=conversationVersion;
   const previousReviewedTopic=localLessonTopic;
   const publicHistory=localLessonTopic
     ? (window.ScholiFollowupContext?.contextualFollowUp(text)?[{role:"user",content:localLessonTopic}]:[])
@@ -801,11 +803,12 @@ async function send(text, already) {
   const typing = addBot('<span class="typing" aria-label="ScholiNexus is typing"><i></i><i></i><i></i></span>');
   try {
     let j, res;
-    if(!scholar&&route.mode==="normal"){
+    const continuing=!!(localLessonTopic||publicHistory.length)&&window.ScholiFollowupContext?.contextualFollowUp(text);
+    if(!continuing&&!scholar&&route.mode==="normal"){
       const guide=await import("/library-guide.mjs").catch(()=>null);
       j=guide?.guide(text,AUD||"learner",CFG,publicHistory.at(-1)?.content);
     }
-    j ||= await localEngine?.localResult(route,options);
+    if(!continuing||!options.online||options.noAI||visualFollow)j ||= await localEngine?.localResult(route,options);
     if(!j&&!options.online&&window.ScholiOffline)j=ScholiOffline.answer(text,options.level);
     if(j){
       res=Response.json(j);
@@ -855,6 +858,7 @@ async function send(text, already) {
         j=local;res=Response.json(local);
       }finally{clearTimeout(to);}
     }
+    if(version!==conversationVersion)return;
     j=j||{};
     if(j.local&&window.ScholiHomePresentation)j=ScholiHomePresentation.enrich(route.original,j);
     typing.remove();
@@ -862,7 +866,7 @@ async function send(text, already) {
     else {
       if(!j.local&&localLessonTopic)msgs=[...publicHistory,{role:"user",content:route.original}];
       localLessonTopic=j.local&&j.lessonTitle?j.lessonTitle:"";
-      if(j.local)msgs.pop();else msgs.push({ role: "assistant", content: j.reply });
+      if(j.local)msgs.pop();else msgs.push({ role: "assistant", content: j.reply.split(/\n## (?:Supplementary RRL|Supporting literature|References)\b/i)[0].slice(0,1200) });
       deviceHistory=j.onDevice?[...(deviceHistory.length?deviceHistory:publicHistory),{role:'user',content:text},{role:'assistant',content:j.reply}].slice(-4):[];
       if(j.local)msgs=[];
       let extra = null;
@@ -906,6 +910,20 @@ async function send(text, already) {
       }
       if (j.books && j.books.items) row.querySelector(".bub").appendChild(renderBooks(j.books, text));
       if (j.answerStatus && j.answerStatus!=="Conversational response") { const st=document.createElement("p");st.className="small";st.textContent=j.answerStatus;row.querySelector(".bub").append(st); }
+      if(j.literature?.length){
+        const panel=document.createElement('section');panel.className='scholi-learning-card home-evidence';
+        const h=document.createElement('h3');h.textContent='Supplementary literature';panel.append(h);
+        for(const r of j.literature){
+          const quote=document.createElement('blockquote'),cite=document.createElement('cite');
+          quote.textContent='“'+r.quote+'”';cite.textContent=r.label;quote.append(cite);panel.append(quote);
+        }
+        row.querySelector('.bub').append(panel);
+      }
+      if(j.supplement){
+        const panel=document.createElement('section');panel.className='scholi-learning-card home-evidence';
+        const h=document.createElement('h3');h.textContent='Supplementary literature';
+        const p=document.createElement('p');p.textContent=j.supplement;panel.append(h,p);row.querySelector('.bub').append(panel);
+      }
       if (j.references?.length) {const box=document.createElement("div");box.className="scholi-learning-card scholi-ref-list small";const h=document.createElement("h3");h.textContent="References (APA 7 style)";box.append(h);for(const r of j.references){const p=document.createElement("p");if(Array.isArray(r.runs)){for(const run of r.runs){const n=document.createElement(run.i?"em":"span");n.textContent=run.t;p.append(n);}}else p.textContent=r.text;if(r.kind){const n=document.createElement("small");n.textContent=" · "+({educational:"Educational source",encyclopedia:"Encyclopedia background",scholarly:"Scholarly reference (abstract evidence)"}[r.kind]||"Reference");p.append(n);}if(r.record?.source){const n=document.createElement("small");n.textContent=" · Retrieved via "+r.record.source;p.append(n);}if(typeof r.url==="string"&&/^https:\/\//i.test(r.url)){const a=document.createElement("a");a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · View source";p.append(a);}if(typeof r.openAccessUrl==="string"&&/^https:\/\//i.test(r.openAccessUrl)&&r.openAccessUrl!==r.url){const a=document.createElement("a");a.href=r.openAccessUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" · Open-access copy";p.append(a);}box.append(p);}row.querySelector(".bub").append(box);}
       if (j.savedMetadata?.length) {
         const d=document.createElement("section");d.className="scholi-learning-card small";
@@ -916,17 +934,9 @@ async function send(text, already) {
       }
       if (j.consulted?.length) {const d=document.createElement("details");d.className="scholi-learning-card small";const h=document.createElement("summary");h.textContent="Further reading / retrieved materials ("+j.consulted.length+")";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
       if (!j.scholar && window.ScholiResponse) ScholiResponse.attach(row,j,q=>send(q));
-      window.ScholiHomeEvidence?.attach(row,j,text);
-      const generalReply = j.general === true || (!j.answerStatus && !j.intent);
-      if (!j.scholar && generalReply && !j.references?.length && !j.sources?.length && !j.book && !j.books &&
-          options.online && !options.noAI && !j.local && !j.onDevice && window.ScholiRefs) {
-        const bubble=row.querySelector('.bub');
-        if(bubble.querySelector('.gk.gk-general')){
-          const find=document.createElement('button');
-          find.className='pill-btn';find.type='button';find.textContent='Check sources for this answer';
-          find.onclick=()=>{find.remove();ScholiRefs.attach(row,text);};
-          bubble.append(find);
-        }
+      try{window.ScholiHomeEvidence?.attach(row,j,text);}catch{/* Keep the completed answer and turn history. */}
+      if(options.online&&!options.noAI&&!j.local&&!j.onDevice&&!j.scholar&&j.general&&!j.references?.length&&!j.book&&!j.books){
+        window.ScholiHomeEvidence?.support?.(row,j,text);
       }
       const explicitOpenVisual=/\b(?:photos?|photographs?|pictures?|images?|maps?|Wikimedia|open[- ]access visuals?)\b/i.test(text);
       if (!j.scholar && options.online && window.ScholiVisuals && (j.answerStatus && !/^Institutional index/.test(j.answerStatus) || explicitOpenVisual) && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?publicHistory.filter(m=>previousReviewedTopic&&m.content===previousReviewedTopic):publicHistory, AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
@@ -946,6 +956,8 @@ async function send(text, already) {
       if (j.chips && j.chips.length) { const cr = chipRow(j.chips.map((c) => ({ label: c.label, alt: true, run: () => ask(c.q) }))); cr.classList.add("next"); row.querySelector(".bub").appendChild(cr); scroll(); }
     }
   } catch (e) {
+    if(version!==conversationVersion)return;
+    if(!typing.isConnected&&msgs.at(-1)?.role==='assistant'){busy=false;$('send').disabled=false;return;}
     typing.remove(); msgs.pop();
     const rr = addBot("<p>" + (e && e.name === "AbortError" ? "That is taking too long." : "I cannot connect right now. Please check the internet.") + "</p>" + contactHtml()); retryBtn(rr, text);
   }
@@ -978,7 +990,7 @@ async function suggest(s, holder) {
   cp.onclick = async () => { try { await navigator.clipboard.writeText(body); cp.textContent = "Copied!"; } catch (e) { window.prompt("Copy this request:", body); } };
   row.appendChild(cp); d.appendChild(row); holder.appendChild(d); scroll();
 }
-$("f").addEventListener("submit", (e) => { e.preventDefault(); const v = $("q").value; $("q").value = ""; $("cnt").textContent = "0 / 4000"; send(v); });
+$("f").addEventListener("submit", (e) => { e.preventDefault(); if(busy)return; const v = $("q").value; $("q").value = ""; $("cnt").textContent = "0 / 4000"; send(v); });
 $("q").addEventListener("input", () => { $("cnt").textContent = $("q").value.length + " / " + $("q").maxLength; });
 
 const STARTERS_FALLBACK = { learner: ["How many books can I borrow?", "Can you recommend a funny book?", "What time is the library open?", "Gusto ko ng libro tungkol sa hayop", "How do I find a book about space?", "Tell me a joke"], teacher: ["How do I reserve a library section?", "Show me the teachers' professional reading list", "How do I request books for my subject?", "What are the collection plan priorities?", "Does the library meet the standards?", "Can the librarian teach my class?"], parent: ["How many books can my child borrow?", "What is the late fine?", "How does the library choose books?", "I have a concern about a book", "Can I donate books?", "What online resources can my child use at home?"] };
@@ -989,6 +1001,7 @@ function starters(kind) {
   addBot("<p>" + (kind === "learner" ? "Super! 🎉 Here are some things kids like to ask. Tap one, or type your own question in English, Filipino or Taglish." : "Thank you. Here are common questions from " + label + "s. Tap one, or type your own.") + "</p>", chipRow(list.map((q) => ({ label: q, alt: true, run: () => ask(q) }))));
 }
 function welcome() {
+  conversationVersion++;busy=false;$("send").disabled=false;
   $("log").innerHTML = ""; msgs = []; deviceHistory = []; localLessonTopic = ""; AUD = ""; $("scholarFocus").checked=false; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
   addBot("<p>Hello! I am <b>ScholiNexus</b>, your AI learning, research and discovery companion. 🦉 Ask me about any subject, explore evidence, learn with diagrams and charts, or use your school resources.</p><p>Please do not tell me your name or other personal details. Who am I talking to today?</p>",
     chipRow([["learner", "I'm a learner"], ["teacher", "I'm a teacher"], ["parent", "I'm a parent"]].map(([k, l]) => ({ label: l, run: () => { addMe(l); starters(k); } }))));

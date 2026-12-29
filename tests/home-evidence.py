@@ -17,11 +17,16 @@ with sync_playwright() as pw:
   def handler(route):
    u=urlsplit(route.request.url);path=u.path
    if u.hostname!='chat.scholinexus.com':return route.abort()
-   if path=='/api/chat/account':return route.fulfill(json=dict(email='test@example.org',phase9=True,features=['chat','research_toolkit','visuals'] if paid else ['chat'],ttl=3600,limit=30,used=1,plan='individual' if paid else 'free'))
+   if path=='/api/chat/account':return route.fulfill(json=dict(email='test@example.org',phase9=True,features=['chat','research_toolkit','visuals','citation_export'] if paid else ['chat'],ttl=3600,limit=30,used=1,plan='individual' if paid else 'free'))
+   if path=='/api/references':
+    assert 'messages' not in route.request.post_data_json
+    return route.fulfill(json=dict(ok=True,references=[dict(id='A',text='Supported study (2020).',kind='scholarly',url='https://example.edu/paper'),dict(id='B',text='Unrelated study.',url='https://example.edu/other')],citations=[[dict(source='A',quote='Smith explained how specialization could increase productivity.'),dict(source='B',quote='Clouds form when air cools.')]]))
    if path=='/api/ask':
     calls.append(route.request.post_data_json)
     if calls[-1]['messages'][-1]['content']=='the father of economics':
      return route.fulfill(content_type='application/x-ndjson',body=first)
+    if calls[-1]['messages'][-1]['content']=='What did he write?':
+     return route.fulfill(json=dict(reply='Smith explained how specialization could increase productivity.',general=True))
     answer=dict(reply='Water evaporates.\nClouds form.',scholar=paid,answerStatus='Test',passages=[dict(quote='Water evaporates from the surface.',label='Test study',url='https://example.org')],suggestions=['How do clouds form?'])
     return route.fulfill(content_type='application/x-ndjson',body=json.dumps(dict(answer=answer))+'\n')
    if path=='/':path='/index.html'
@@ -42,11 +47,21 @@ with sync_playwright() as pw:
   t.locator('.scholi-next-questions button').first.wait_for()
   assert len(calls)==1 and not calls[0].get('sourceFocus')
   assert t.locator('.scholi-next-questions button').count()==3
+  t.get_by_text('Supplementary literature',exact=True).first.wait_for()
+  t.fill('#q','What did he write?')
+  t.click('#send')
+  t.get_by_text('Smith explained how specialization could increase productivity.',exact=True).first.wait_for()
+  assert calls[-1]['messages'][0]['content']=='the father of economics'
+  assert 'Adam Smith' in calls[-1]['messages'][1]['content']
+  assert 'Project Gutenberg' not in str(calls[-1]['messages'])
+  if paid:
+   t.get_by_text('Supported study (2020).',exact=False).first.wait_for()
+   assert not t.get_by_text('Unrelated study.',exact=False).count()
   calls.clear()
   if paid:t.check('#scholarFocus')
   t.fill('#q','What affects water evaporation?')
   t.click('#send')
-  t.locator('.home-evidence summary').filter(has_text='Supporting excerpts').first.wait_for()
+  t.get_by_text('Clouds form.',exact=False).first.wait_for()
   assert not t.is_checked('#scholarFocus')
   assert (calls[0].get('sourceFocus')=='scholar')==paid
   assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')

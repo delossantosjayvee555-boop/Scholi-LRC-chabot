@@ -10,6 +10,9 @@ function questionLanguage(q){
 /** Explicit contextual requests, not standalone questions about a new subject. */
 function contextualFollowUp(text){
  const q=String(text||'').trim().replace(/[.!?]+$/,'');
+ // Short references to a person or prior explanation can span several turns.
+ if(/^(?:(?:and|but|so)\s+)?(?:(?:what|how) about|(?:tell me|explain|describe|list|give me)(?: more)?(?: about)?|(?:what|why|when|where|how|which|who)(?:\s+(?:else|much|many|old|long|exactly))?(?:\s+(?:is|are|was|were|did|does|do|can|could|has|have|had|would|should|will))?|did|does|is|was|can|could)\s+(?:he|she|him|her|his|their|they|them|its|it|this|that|those|these)\b/i.test(q))return true;
+ if(/^(?:his|her|its|their)\s+(?:life|work|books?|contributions?|purpose|effects?|importance|meaning|history)\b|^(?:sino|kailan|saan|paano|bakit|ano)\b.{0,30}\b(?:siya|niya|kaniya|kanya|kaniyang|kanyang|ito|nito)\b|^(?:and )?(?:what else|why is that|go on|more details|another example|elaborate further|can you elaborate|explain further|go deeper|continue please)$/i.test(q))return true;
  return /^(?:paki[- ]?explain (?:ito|iyan|naman)|explain mo (?:ito|iyan)|(?:isa pang |magbigay ng )?halimbawa(?: pa| nito)?|give (?:me )?an example naman|(?:in|sa) (?:english|taglish|filipino|tagalog)|(?:make it |explain it )(?:shorter|simpler|for grade \d+)|show (?:it|that) (?:as|in) a table|gawing talahanayan)$/i.test(q)
  || /^(?:why|how|examples?|more|tell me more|elaborate|continue|references?|sources?|citations?|rrl|supporting evidence|bakit|paano|halimbawa|sanggunian)$/i.test(q)
  || /^(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:give|show|provide|add|make|draw|create|list|explain|cite)\s+(?:me\s+)?(?:some\s+|a\s+|an\s+|the\s+)?(?:more\s+|simple\s+|supporting\s+|related\s+|practical\s+)*(?:examples?|references?|sources?|citations?|research studies|evidence|diagram|concept map|mind map|flowchart|summary table|table|photos?|photographs?|pictures?|images?|maps?|charts?)(?:\s+(?:of|for|about|on)\s+(?:it|this|that|them|the topic))?$/i.test(q)
@@ -21,6 +24,18 @@ function contextualFollowUp(text){
 function contextualMessages(messages,reviewedTopic,question){
  // Only a public reviewed lesson title is carried from the local session.
  // Never send the local answer, saved metadata or private documents.
+ // Keep the latest explicit topic and its reply across short follow-ups.
+ // Fit three exchanges within the existing history and request budgets.
+ if(!reviewedTopic&&contextualFollowUp(question)){
+  const prior=messages.slice(0,-1);
+  let i=prior.length-1;
+  while(i>=0&&(prior[i].role!=='user'||contextualFollowUp(prior[i].content)))i--;
+  if(i>=0){
+   const turns=prior.slice(i);
+   const selected=turns.length>6?[...turns.slice(0,2),...turns.slice(-4)]:turns;
+   return [...selected.map(m=>({role:m.role,content:String(m.content).slice(0,m.role==='user'?650:1100)})),...messages.slice(-1)];
+  }
+ }
  return reviewedTopic
   ? [...(contextualFollowUp(question)?[{role:'user',content:String(reviewedTopic).slice(0,140)}]:[]),...messages.slice(-1)]
   : messages.slice(-8);
