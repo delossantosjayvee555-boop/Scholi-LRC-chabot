@@ -1,0 +1,30 @@
+Who discovered penicillin?|Penicillin|Alexander Fleming discovered penicillin in 1928.
+Who wrote Hamlet?|Hamlet|William Shakespeare wrote Hamlet.
+What is evaporation?|Evaporation|Evaporation converts liquid water into water vapor.
+What is condensation?|Condensation|Condensation converts water vapor into liquid water.
+What is the capital of Japan?|Tokyo|Tokyo is the capital of Japan.
+Who painted the Mona Lisa?|Mona Lisa|Leonardo da Vinci painted the Mona Lisa.
+Who wrote Noli Me Tangere?|Noli Me Tangere|José Rizal wrote Noli Me Tangere.
+What is gravity?|Gravity|Gravity attracts objects with mass toward one another.
+What is photosynthesis?|Photosynthesis|Photosynthesis converts light energy into chemical energy.|https://openstax.org/books/biology-2e/pages/8-1-overview-of-photosynthesis
+What is the largest planet?|Jupiter|Jupiter is the largest planet in the solar system.
+Who wrote Pride and Prejudice?|Pride and Prejudice|Jane Austen wrote Pride and Prejudice.
+What is friction?|Friction|Friction opposes relative motion between surfaces in contact.
+What is inflation?|Inflation|Inflation is a sustained increase in the general price level.
+What is the capital of France?|Paris|Paris is the capital of France.
+What is a polygon?|Polygon|A polygon is a closed figure with straight sides.
+What is a triangle?|Triangle|A triangle has three sides.
+What is a prime number?|Prime number|A prime number has exactly two positive divisors.
+What is mitosis?|Mitosis|Mitosis produces two genetically identical daughter nuclei.
+What is an earthquake?|Earthquake|Earthquakes release energy as seismic waves.
+What is the largest ocean?|Pacific Ocean|The Pacific Ocean is the largest ocean on Earth.
+What is the function of the heart?|Heart|The heart pumps blood through the circulatory system.
+What is the capital of Italy?|Rome|Rome is the capital of Italy.
+What does DNA store?|DNA|DNA stores genetic information.
+What is the nearest star to Earth?|Sun|The Sun is the nearest star to Earth.
+Who wrote The Hobbit?|The Hobbit|J. R. R. Tolkien wrote The Hobbit.
+What is the capital of Canada?|Ottawa|Ottawa is the capital of Canada.|none
+What is the capital of Spain?|Madrid|Madrid is the capital of Spain.|none
+Who wrote Macbeth?|Macbeth|William Shakespeare wrote Macbeth.|none
+What is the capital of Egypt?|Cairo|Cairo is the capital of Egypt.|none
+What is the capital of China?|Beijing|Beijing is the capital of China.|none

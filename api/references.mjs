@@ -1,4 +1,6 @@
-import {protectNodeRoute} from '../lib/feature-routes.mjs';
+import {requireFeature,phase9Enabled} from '../lib/chat-access.mjs';
+import {withScope} from '../lib/school-scope.mjs';
+import {checkAnswer} from '../lib/post-references.mjs';
 /**
  * ScholiNexus APA 7 references.
  * Route: POST /api/references  { question, statements: [] }
@@ -36,15 +38,24 @@ function rateLimited(req, max = Number(process.env.REFERENCES_RATE_PER_MIN) || 2
 async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' });
   if (rateLimited(req)) return send(res, 429, { ok: false, error: 'Many references are being prepared right now. Please wait a minute and try again.' });
-  let input;
+  let input,post;
   try {
     let raw = '';
     if (typeof req.body === 'object' && req.body) raw = JSON.stringify(req.body);
     else if (typeof req.body === 'string') raw = req.body;
     else for await (const c of req) { raw += c.toString(); if (raw.length > MAX_BODY) break; }
     if (raw.length > MAX_BODY) return send(res, 413, { ok: false, error: 'The answer is too long to reference.' });
-    input = readRequest(JSON.parse(raw || '{}'));
+    const body=JSON.parse(raw || '{}');
+    input=readRequest(body);
+    post=body.mode==='after-answer';
   } catch (e) { return send(res, 400, { ok: false, error: e instanceof SyntaxError ? 'The request was not readable.' : e.message }); }
+  if(post){
+    if(!phase9Enabled())return send(res,403,{ok:false,error:'School access verification required.'});
+    if(input.statements.length>3||/@|https?:|www\.|\d{5}|\b(?:password|student id|email|phone|private|account|borrower)\b/i.test([input.question,...input.statements].join(' ')))
+      return send(res,400,{ok:false,error:'Use short public facts only.'});
+    try{return send(res,200,{ok:true,...await checkAnswer(input,{ai})})}
+    catch{return send(res,502,{ok:false})}
+  }
   if (!hasAI()) return send(res, 503, { ok: false, error: 'References need the AI service. Ask the librarian to set OPENCHEAP_API_KEY.' });
   const key = createHash('sha256').update(JSON.stringify(input)).digest('hex');
   const hit = cache.get(key);
@@ -60,4 +71,11 @@ async function handler(req, res) {
 }
 
 
-export default function protectedHandler(req,res){return protectNodeRoute('/api/references',handler,req,res);}
+export default function protectedHandler(req,res){
+ return withScope(async()=>{
+  const request=new Request('https://chat.scholinexus.com/api/references',{method:req.method,headers:req.headers});
+  const denied=await requireFeature(request,'citation_export');
+  if(denied)return send(res,denied.status,await denied.json());
+  return handler(req,res);
+ });
+}

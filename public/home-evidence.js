@@ -57,51 +57,55 @@
  }
  // Enrich a completed answer without holding up the next turn or storing
  // search results in the model's conversation. Use the existing gated API.
- async function support(row,j,text){
+ async function support(row,j,text,previous=''){
   const box=row.querySelector('.bub');
-  const privateText=/@|https?:|www\.|\d{5}|\b(?:i|my|our|your|you|we|student id|account|phone|address|password|email|borrower|private|login|personal|ako|aking|ko|namin)\b/i;
-  if(!box||!can('citation_export')||privateText.test(text+' '+j.reply)||j.reply.length>5000)return;
-  const statements=j.reply.replace(/^General knowledge:\s*/i,'').replace(/^#{1,4} .*$/gm,'')
-   .split(/(?<=[.!?])\s+|\n+/).map(s=>s.replace(/[*_]/g,'').trim())
-   .filter(s=>s.length>=32&&s.length<=380&&!s.endsWith('?')).slice(0,3);
-  if(!statements.length)return;
+  if(!box||!can('citation_export')||!j.reply)return;
+  const sensitive=/@|https?:|www\.|\d{5}|\b(?:i|my|our|student id|account|phone|address|password|email|borrower|private|login|personal|ako|aking|ko|namin)\b/i;
   const panel=el('section',null,'scholi-learning-card home-evidence');
-  panel.append(el('small','Checking for supporting literature…'));
+  panel.setAttribute('aria-live','polite');
   const anchor=box.querySelector('.scholi-response-actions,.scholi-next-questions');
   if(anchor)anchor.before(panel);else box.append(panel);
-  const terms=s=>new Set(s.toLowerCase().match(/[\p{L}]{4,}/gu)?.filter(w=>!['that','this','these','which','were','with','from','have','some','also','about','their','they'].includes(w))||[]);
+  const empty=()=>el('small','No verified source found');
+  if(sensitive.test(text+' '+previous)){panel.append(empty());return}
+  const sentences=j.reply.slice(0,6000).replace(/^General knowledge:\s*/i,'').replace(/^#{1,4} .*$/gm,'')
+   .split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+|\n+/).map(s=>s.replace(/[*_]/g,'').replace(/^\s*(?:[-•]|\d+[.)])\s+/,'').trim())
+   .filter(s=>s.length>=16&&s.length<=380&&s.split(/\s+/).length>=3&&!/[?:]$/.test(s)&&!sensitive.test(s)&&!/^you\b/i.test(s));
+  const statements=[...new Set(sentences)].slice(0,3);
+  if(!statements.length){panel.append(empty());return}
+  panel.append(el('small','Checking sources…'));
+  function source(r){
+   if(!r?.text)return;
+   let url;try{url=new URL(r.url)}catch{return}
+   if(url.protocol!=='https:'||url.username||url.password)return;
+   const link=el('a','View source');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
+   const p=el('p',r.text+' ');p.append(link);return p;
+  }
   try{
+   const question=[previous.slice(0,140),text.slice(0,300)].filter(Boolean).join(' — ');
    const response=await fetch('/api/references',{method:'POST',headers:{'content-type':'application/json',...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{})},
-    body:JSON.stringify({question:text.slice(0,350),statements}),signal:AbortSignal.timeout(45000)});
+    body:JSON.stringify({mode:'after-answer',question,statements}),signal:AbortSignal.timeout(35000)});
    if(!response.ok)throw Error();
    const data=await response.json();
-   if(!panel.isConnected||!data.ok||!can('citation_export')){panel.remove();return;}
-   const refs=new Map(),items=[];
+   if(!panel.isConnected||!can('citation_export')){panel.remove();return}
+   if(!data.ok)throw Error();
+   const items=[],missing=[];
    for(const [i,claim] of statements.entries()){
-    for(const match of data.citations?.[i]||[]){
-     const r=data.references?.find(x=>x.id===match.source);
-     if(!r?.text||!match.quote||refs.has(r.url))continue;
-     let url;try{url=new URL(r.url)}catch{continue}
-     if(url.protocol!=='https:'||url.username||url.password)continue;
-     const words=terms(claim),other=terms(match.quote);
-     const neg=/\b(?:not|never|no|without|cannot|hindi|walang)\b/i;
-     if(neg.test(claim)!==neg.test(match.quote)||[...words].filter(w=>other.has(w)).length<Math.max(2,words.size*.35))continue;
-     const numbers=new Set(match.quote.match(/\d+(?:\.\d+)?/g)||[]);
-     if((claim.match(/\d+(?:\.\d+)?/g)||[]).some(n=>!numbers.has(n)))continue;
-     refs.set(r.url,r);
-     const quote=el('blockquote','“'+match.quote+'”');
-     quote.append(el('cite',r.intext||r.record?.title||'Source'));
-     items.push(el('p',claim),quote);break;
-    }
+    const match=data.citations?.[i]?.[0];
+    const r=match?.quote&&data.references?.find(x=>x.id===match.source);
+    const entry=source(r);
+    if(!entry){missing.push(claim);continue}
+    items.push(el('p',claim),el('blockquote','“'+match.quote+'”'),entry);
    }
-   if(!refs.size){panel.replaceChildren(el('small','No matching supporting passage was verified.'));return;}
-   panel.replaceChildren(el('h3',[...refs.values()].some(r=>r.kind==='scholarly')?'Supplementary literature':'Supporting sources'),...items,el('h3','References (APA 7)'));
-   for(const r of refs.values()){
-    const link=el('a','View source');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
-    const p=el('p',r.text+' ');p.append(link);panel.append(p);
+   panel.replaceChildren();
+   if(items.length)panel.append(el('h3','Supporting sources'),...items);
+   if(missing.length){
+    panel.append(empty());
+    if(items.length)for(const claim of missing)panel.append(el('p',claim));
    }
+   const further=(data.further||[]).map(source).filter(Boolean);
+   if(further.length)panel.append(el('h3','Further reading'),...further);
   }catch{
-   if(panel.isConnected)panel.replaceChildren(el('small','Source check unavailable. The answer above is unverified.'));
+   if(panel.isConnected)panel.replaceChildren(empty(),el('small',' Source check unavailable.'));
   }
  }
  window.ScholiHomeEvidence={attach,support};

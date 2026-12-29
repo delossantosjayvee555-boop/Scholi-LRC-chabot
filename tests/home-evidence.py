@@ -14,12 +14,15 @@ with sync_playwright() as pw:
   t=b.new_page(viewport=dict(width=width,height=850),service_workers='block',reduced_motion='reduce')
   t.set_default_timeout(5500)
   calls=[]
+  checks=[]
   def handler(route):
    u=urlsplit(route.request.url);path=u.path
    if u.hostname!='chat.scholinexus.com':return route.abort()
    if path=='/api/chat/account':return route.fulfill(json=dict(email='test@example.org',phase9=True,features=['chat','research_toolkit','visuals','citation_export'] if paid else ['chat'],ttl=3600,limit=30,used=1,plan='individual' if paid else 'free'))
    if path=='/api/references':
-    assert 'messages' not in route.request.post_data_json
+    checks.append(route.request.post_data_json)
+    assert paid and checks[-1]['mode']=='after-answer' and 'messages' not in checks[-1]
+    if len(checks)==1:return route.fulfill(json=dict(ok=True,references=[],citations=[]))
     return route.fulfill(json=dict(ok=True,references=[dict(id='A',text='Supported study (2020).',kind='scholarly',url='https://example.edu/paper'),dict(id='B',text='Unrelated study.',url='https://example.edu/other')],citations=[[dict(source='A',quote='Smith explained how specialization could increase productivity.'),dict(source='B',quote='Clouds form when air cools.')]]))
    if path=='/api/ask':
     calls.append(route.request.post_data_json)
@@ -47,7 +50,9 @@ with sync_playwright() as pw:
   t.locator('.scholi-next-questions button').first.wait_for()
   assert len(calls)==1 and not calls[0].get('sourceFocus')
   assert t.locator('.scholi-next-questions button').count()==3
-  t.get_by_text('Supplementary literature',exact=True).first.wait_for()
+  t.get_by_text('Further reading',exact=True).first.wait_for()
+  if paid:t.get_by_text('No verified source found',exact=True).first.wait_for()
+  else:assert not checks
   t.fill('#q','What did he write?')
   t.click('#send')
   t.get_by_text('Smith explained how specialization could increase productivity.',exact=True).first.wait_for()
@@ -57,6 +62,9 @@ with sync_playwright() as pw:
   if paid:
    t.get_by_text('Supported study (2020).',exact=False).first.wait_for()
    assert not t.get_by_text('Unrelated study.',exact=False).count()
+   assert 'the father of economics' in checks[-1]['question']
+   assert t.get_by_text('Supporting sources',exact=True).count()==1
+  else:assert not checks
   calls.clear()
   if paid:t.check('#scholarFocus')
   t.fill('#q','What affects water evaporation?')
