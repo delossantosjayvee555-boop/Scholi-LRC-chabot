@@ -76,7 +76,7 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
   for(const b of shown){
    const row=el('article',undefined,'tile');
    row.append(el('strong',b.title),el('p',[b.author,b.call_number,b.isbn].filter(Boolean).join(' · ')),
-    btn('Edit',()=>edit(b),'ghost'),btn('Remove',run(async()=>{
+    btn('Book cover',run(()=>cover(b)),'ghost'),btn('Edit',()=>edit(b),'ghost'),btn('Remove',run(async()=>{
      if(!confirm('Remove “'+b.title+'” (#'+b.id+') from '+slug+'?'))return;
      await call('catalogRemove',{id:b.id,version:b.updated_at});
      editor.replaceChildren();status.textContent='Record removed.';await refresh();
@@ -86,6 +86,52 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
   pager.append(el('p','Page '+offsets.length));
   if(offsets.length>1)pager.append(btn('Previous',run(async()=>{offsets.pop();await refresh();}),'ghost'));
   if(shown.length===100)pager.append(btn('Next',run(async()=>{offsets.push(shown.at(-1).id);await refresh();}),'ghost'));
+ }
+ async function cover(b){
+  const data={id:b.id,version:b.updated_at};
+  const {image}=await call('catalogCover',{id:b.id});
+  if(!current())return;
+  const pane=el('div'),preview=el('img'),file=el('input'),note=el('p');
+  editor.replaceChildren(pane);
+  preview.width=108;preview.alt='Cover for '+b.title;
+  preview.hidden=!image;
+  if(image)preview.src='data:image/webp;base64,'+image;
+  file.type='file';file.accept='image/jpeg,image/png,image/webp';file.setAttribute('aria-label','Choose cover');
+  async function save(value){
+   if(!current()||!pane.isConnected)return;
+   await call('catalogCover',{...data,image:value});
+   if(!current())return;
+   pane.remove();status.textContent=value?'Book cover saved.':'Book cover removed.';await refresh();
+  }
+  const upload=btn('Save cover',run(()=>save(preview.src.split(',')[1])));
+  upload.disabled=true;
+  note.setAttribute('role','status');
+  file.onchange=async()=>{
+   upload.disabled=true;
+   const f=file.files[0];if(!f)return;
+   note.textContent='Preparing preview…';
+   try{
+    if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>8388608)throw Error();
+    const bitmap=await createImageBitmap(f);
+    try{
+     if(file.files[0]!==f)return;
+     const c=el('canvas'),ctx=c.getContext('2d',{alpha:false});
+     for(const max of [320,240,160]){
+      const scale=Math.min(1,max/bitmap.height,max*.75/bitmap.width);
+      c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height);
+      const src=c.toDataURL('image/webp',.78);
+      if(src.startsWith('data:image/webp;base64,')&&src.length<=32023){
+       preview.src=src;preview.hidden=false;upload.disabled=false;note.textContent='Preview ready. Choose Save cover to publish.';return;
+      }
+     }
+     throw Error();
+    }finally{bitmap.close()}
+   }catch{note.textContent='Choose a valid JPEG, PNG or WebP up to 8 MB in a WebP-capable browser.'}
+  };
+  pane.append(el('h4','Book cover · '+b.title),el('p','Upload artwork you have permission to share. JPEG, PNG or WebP up to 8 MB.'),preview,file,note,upload);
+  if(image)pane.append(btn('Remove cover',run(async()=>{if(confirm('Remove the cover for '+b.title+'?'))await save(null)}),'ghost'));
+  pane.append(btn('Cancel',()=>pane.remove(),'ghost'));file.focus();
  }
  function edit(b){
   editor.replaceChildren(el('h4',b?'Edit record #'+b.id:'New catalog record'));
@@ -106,7 +152,13 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
    if(rows.length<100)return books;
   }
  }
- panel.append(el('h3','Manage catalog'),el('p','Only imported records for '+slug+' are editable here. Linked external holdings stay at their source.'),
+ const shortcuts=el('details');
+ shortcuts.append(el('summary','Offline library and campus tools'),el('p','Download the guide while online. Use Export public snapshot below for approved titles only. Covers stay online.'));
+ for(const [label,path] of [['Open offline library','offline.html'],['Campus server and setup guide','campus-download.html']]){
+  const link=el('a',label+' ↗');link.href='https://chat.scholinexus.com/'+path;link.target='_blank';link.rel='noopener noreferrer';
+  const line=el('p');line.append(link);shortcuts.append(line);
+ }
+ panel.append(shortcuts,el('h3','Manage catalog'),el('p','Only imported records for '+slug+' are editable here. Choose Browse records, then Book cover to add or replace artwork. Linked external holdings stay at their source.'),
   btn('Add book',()=>edit()),btn('Browse records',run(async()=>{offsets=[0];await refresh();}),'ghost'),
   btn('Download catalog CSV',run(async()=>{
    const books=await allBooks();

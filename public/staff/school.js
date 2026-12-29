@@ -113,7 +113,10 @@
    for(const b of books){
     const row=document.createElement('article');
     const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;row.append(el);};
-    add('h3',b.title);add('p',[b.author,b.subject,b.call_number&&'Call number '+b.call_number,b.isbn&&'ISBN '+b.isbn].filter(Boolean).join(' · '));
+    if(typeof b.cover_webp==='string'&&/^UklGR[A-Za-z0-9+/]+=*$/.test(b.cover_webp)){
+ const picture=document.createElement('img');picture.width=88;picture.loading='lazy';picture.alt='Cover for '+b.title;
+ picture.onerror=()=>picture.remove();picture.src='data:image/webp;base64,'+b.cover_webp;row.append(picture);
+}add('h3',b.title);add('p',[b.author,b.subject,b.call_number&&'Call number '+b.call_number,b.isbn&&'ISBN '+b.isbn].filter(Boolean).join(' · '));
     add('strong',b.available==null?'Check availability with your library':b.available+' of '+b.copies+' available');
     $('results').append(row);
    }

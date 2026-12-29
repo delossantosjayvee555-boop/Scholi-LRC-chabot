@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 school=dict(name='Alpha School',slug='alpha',account_kind='institution',modules=['assistant','catalog','resources','research'],license_until='2099-01-01',enabled=True,role='learner')
-book=dict(title='The Book of Stars',author='Maria Rivera',subject='Astronomy',copies=3,available=2,call_number='520 R52',isbn='9781234567897')
+book=dict(cover_webp='UklGRjgAAABXRUJQVlA4ICwAAABQAwCdASoqADoAPnk8m0okoyKhoqgAkA8JaQAAE/GOHwhFgAD++teAAAAAAA==',title='The Book of Stars',author='Maria Rivera',subject='Astronomy',copies=3,available=2,call_number='520 R52',isbn='9781234567897')
 def handler(route):
     req=route.request
     path=urlsplit(req.url).path
@@ -38,10 +38,12 @@ with sync_playwright() as p:
         t.fill('#query','Astronomy')
         t.click('#search button:first-of-type')
         t.get_by_text('The Book of Stars').wait_for()
+        t.wait_for_function('document.querySelector("#results img")?.naturalWidth === 42')
         t.check('#scholar')
         t.fill('#query','Is The Book of Stars available?')
         t.click('#ask')
         t.get_by_text('Matching titles').wait_for()
+        t.wait_for_function('document.querySelector("#results img")?.naturalWidth === 42')
         t.get_by_text('2 of 3 available').wait_for()
         assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
         t.get_by_text('Read supporting excerpts').click()

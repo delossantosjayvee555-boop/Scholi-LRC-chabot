@@ -19,6 +19,13 @@ def serve(route):
         w=dict(**labels,owner=owner,schools=[s],access={'onboarding':True})
         if action.endswith('Login'):r.update(token='fixture',workspace=w)
         else:r.update(w)
+    elif action=='catalogCover':
+        assert d['school']=='alpha' and d['id']==1
+        if 'image' in d:
+            assert d['version']==records[0]['updated_at']
+            if d['image']:assert d['image'].startswith('UklGR') and len(d['image'])<=32000
+            records[0]['cover_webp']=d['image']
+        else:r.update(image=records[0].get('cover_webp'))
     elif action=='catalogPage':r.update(records=records)
     elif action=='catalogImport':
         assert d['school']=='alpha'
@@ -65,6 +72,19 @@ with sync_playwright() as p:
             t.locator('.staffTabs').get_by_text('Catalog',exact=True).click()
             assert t.locator('.recordEdit input').first.input_value()=='Plants'
             click('Save record')
+            click('Offline library and campus tools')
+            assert t.locator('a[href$="/offline.html"]').first.is_visible()
+            click('Book cover')
+            f=t.get_by_label('Choose cover')
+            f.set_input_files(dict(name='image.png',mimeType='image/png',buffer=t.screenshot()))
+            click('Save cover')
+            t.get_by_text('Book cover saved.',exact=True).wait_for()
+            click('Book cover')
+            t.wait_for_function('document.querySelector(".recordEdit img")?.naturalWidth > 0')
+            assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            click('Remove cover')
+            t.get_by_text('Book cover removed.',exact=True).wait_for()
+            assert records[0]['cover_webp']==None
             click('Edit')
             t.get_by_label('Title',exact=True).first.fill('Trees')
             click('Save record')

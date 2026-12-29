@@ -159,3 +159,11 @@ body:has(#welcome:not([hidden])){background:linear-gradient(145deg,#f7fafc,#dce9
  .staffForm{padding:24px}
  .staffForm h2{font-size:24px}
 }
+
+#content .recordList article.tile{grid-template-columns:minmax(0,1fr) auto auto auto;column-gap:6px}
+#content .recordList article button:nth-of-type(2){grid-column:3}
+#content .recordList article button:last-child{grid-column:4}
+.recordEdit>div{grid-column:1/-1;min-width:0}
+.recordEdit img:not([hidden]){display:block;border-radius:6px;margin-block:12px;box-shadow:0 3px 10px #15345224}
+.recordEdit input[type=file]{width:100%;box-sizing:border-box}
+@media(max-width:920px){#content .recordList article.tile{display:block}#content .recordList article button{margin:6px 4px 0 0}}
