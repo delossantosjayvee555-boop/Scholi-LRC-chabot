@@ -2,7 +2,12 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from urllib.parse import urlsplit
-import json,mimetypes,os
+import json,mimetypes,os,subprocess
+first=subprocess.check_output(['node','--input-type=module','-e',"""
+import {ask} from './lib/pilot/ask.mjs';
+const r=await ask(new Request('https://chat.scholinexus.com/api/ask',{method:'POST',headers:{'content-type':'application/json',accept:'application/x-ndjson'},body:JSON.stringify({messages:[{role:'user',content:'the father of economics'}]})}));
+process.stdout.write(await r.text());
+"""])
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for width,paid in [(360,True),(1280,True),(390,False)]:
@@ -15,6 +20,8 @@ with sync_playwright() as pw:
    if path=='/api/chat/account':return route.fulfill(json=dict(email='test@example.org',phase9=True,features=['chat','research_toolkit','visuals'] if paid else ['chat'],ttl=3600,limit=30,used=1,plan='individual' if paid else 'free'))
    if path=='/api/ask':
     calls.append(route.request.post_data_json)
+    if calls[-1]['messages'][-1]['content']=='the father of economics':
+     return route.fulfill(content_type='application/x-ndjson',body=first)
     answer=dict(reply='Water evaporates.\nClouds form.',scholar=paid,answerStatus='Test',passages=[dict(quote='Water evaporates from the surface.',label='Test study',url='https://example.org')],suggestions=['How do clouds form?'])
     return route.fulfill(content_type='application/x-ndjson',body=json.dumps(dict(answer=answer))+'\n')
    if path=='/':path='/index.html'
@@ -29,17 +36,25 @@ with sync_playwright() as pw:
   t.goto('https://chat.scholinexus.com/',wait_until='domcontentloaded')
   t.wait_for_function('!!window.scholiAccess')
   assert t.is_disabled('#scholarFocus')!=paid
+  t.fill('#q','the father of economics')
+  t.click('#send')
+  t.locator('.bub').filter(has_text='Adam Smith is commonly').first.wait_for()
+  t.locator('.scholi-next-questions button').first.wait_for()
+  assert len(calls)==1 and not calls[0].get('sourceFocus')
+  assert t.locator('.scholi-next-questions button').count()==3
+  calls.clear()
   if paid:t.check('#scholarFocus')
   t.fill('#q','What affects water evaporation?')
   t.click('#send')
-  t.locator('.home-evidence summary').first.wait_for()
+  t.locator('.home-evidence summary').filter(has_text='Supporting excerpts').first.wait_for()
+  assert not t.is_checked('#scholarFocus')
   assert (calls[0].get('sourceFocus')=='scholar')==paid
   assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
   if paid:
    t.get_by_text('How do clouds form?',exact=True).first.click()
    assert t.input_value('#q')=='How do clouds form?' and len(calls)==1
-   t.get_by_text('Create a visual',exact=False).first.click()
-   t.get_by_text('Prepare downloads').click()
+   t.get_by_text('Create a visual',exact=False).last.click()
+   t.get_by_text('Prepare downloads').last.click()
    t.get_by_text('OpenHiggsfield project export').click()
    with t.expect_download() as job:t.get_by_text('Export Image JSON').click()
    assert json.loads(job.value.path().read_text())['model']=='soul-2'

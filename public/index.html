@@ -393,7 +393,7 @@ if (!window.scholiOwnerView) {
 
     <div id="dock">
       <div id="quick" aria-label="Quick replies"></div>
-      <label class="home-focus"><input id="scholarFocus" type="checkbox" disabled><span id="scholarLabel">Scholarly sources only</span></label>
+      <label class="home-focus"><input id="scholarFocus" autocomplete="off" type="checkbox" disabled><span id="scholarLabel">Scholarly sources only</span></label>
       <form id="f" autocomplete="off" role="search">
         <label for="q" style="position:absolute;left:-9999px">Ask ScholiNexus or search the library catalog</label>
         <input id="q" maxlength="4000" placeholder="Ask a question or search books..." enterkeyhint="send">
@@ -790,6 +790,7 @@ async function send(text, already) {
   if(localLessonTopic&&visualFollow&&route.mode==="normal"){route.query=localLessonTopic+" with a "+visualFollow[1];options.noAI=true;}
   if(localLessonTopic&&window.ScholiFollowupContext?.contextualFollowUp(text)&&!visualFollow&&route.mode==="normal")route.contextTopic=localLessonTopic;
   const scholar=$('scholarFocus').checked&&!$('scholarFocus').disabled;
+  if(scholar)$('scholarFocus').checked=false;
   if(scholar&&!navigator.onLine){addBot('<p>Scholarly search needs an internet connection.</p>');return;}
   const localEngine=scholar?null:home?.create({lesson:(q,l)=>window.ScholiOffline?.answer(q,l),search:(mode,q)=>window.ScholiIndexClient.search(mode,q)});
   const previousReviewedTopic=localLessonTopic;
@@ -914,10 +915,18 @@ async function send(text, already) {
         row.querySelector(".bub").append(d);
       }
       if (j.consulted?.length) {const d=document.createElement("details");d.className="scholi-learning-card small";const h=document.createElement("summary");h.textContent="Further reading / retrieved materials ("+j.consulted.length+")";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
+      if (!j.scholar && window.ScholiResponse) ScholiResponse.attach(row,j,q=>send(q));
+      window.ScholiHomeEvidence?.attach(row,j,text);
       const generalReply = j.general === true || (!j.answerStatus && !j.intent);
       if (!j.scholar && generalReply && !j.references?.length && !j.sources?.length && !j.book && !j.books &&
           options.online && !options.noAI && !j.local && !j.onDevice && window.ScholiRefs) {
-        ScholiRefs.attach(row, text);
+        const bubble=row.querySelector('.bub');
+        if(bubble.querySelector('.gk.gk-general')){
+          const find=document.createElement('button');
+          find.className='pill-btn';find.type='button';find.textContent='Check sources for this answer';
+          find.onclick=()=>{find.remove();ScholiRefs.attach(row,text);};
+          bubble.append(find);
+        }
       }
       const explicitOpenVisual=/\b(?:photos?|photographs?|pictures?|images?|maps?|Wikimedia|open[- ]access visuals?)\b/i.test(text);
       if (!j.scholar && options.online && window.ScholiVisuals && (j.answerStatus && !/^Institutional index/.test(j.answerStatus) || explicitOpenVisual) && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?publicHistory.filter(m=>previousReviewedTopic&&m.content===previousReviewedTopic):publicHistory, AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
@@ -925,8 +934,6 @@ async function send(text, already) {
         const records=j.research.map(r=>({...r,apa7:r.reference?.text||r.reference?.markdown||"",source:r.provider}));
         row.querySelector(".bub").append(ScholiMetadataLibrary.saveButton(records));
       }
-      window.ScholiHomeEvidence?.attach(row,j,text);
-      if (!j.scholar && window.ScholiResponse) ScholiResponse.attach(row,j,q=>send(q));
       if(j.classroomDiagram&&window.ScholiVisuals)ScholiVisuals.attachLocal(row,j.classroomDiagram);
       if (!j.scholar && window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
       if (!j.scholar && options.online && window.ScholiCompanion) ScholiCompanion.attach(row, text);
@@ -982,7 +989,7 @@ function starters(kind) {
   addBot("<p>" + (kind === "learner" ? "Super! 🎉 Here are some things kids like to ask. Tap one, or type your own question in English, Filipino or Taglish." : "Thank you. Here are common questions from " + label + "s. Tap one, or type your own.") + "</p>", chipRow(list.map((q) => ({ label: q, alt: true, run: () => ask(q) }))));
 }
 function welcome() {
-  $("log").innerHTML = ""; msgs = []; deviceHistory = []; localLessonTopic = ""; AUD = ""; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
+  $("log").innerHTML = ""; msgs = []; deviceHistory = []; localLessonTopic = ""; AUD = ""; $("scholarFocus").checked=false; $("study-language").value="english"; if(window.ScholiLearning)ScholiLearning.stopReading();
   addBot("<p>Hello! I am <b>ScholiNexus</b>, your AI learning, research and discovery companion. 🦉 Ask me about any subject, explore evidence, learn with diagrams and charts, or use your school resources.</p><p>Please do not tell me your name or other personal details. Who am I talking to today?</p>",
     chipRow([["learner", "I'm a learner"], ["teacher", "I'm a teacher"], ["parent", "I'm a parent"]].map(([k, l]) => ({ label: l, run: () => { addMe(l); starters(k); } }))));
 }

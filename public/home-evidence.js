@@ -6,7 +6,7 @@
  function sync(){
   focus.disabled=!can('research_toolkit');
   if(focus.disabled)focus.checked=false;
-  document.getElementById('scholarLabel').textContent=focus.disabled?'Scholarly sources only · Upgrade':'Scholarly sources only';
+  document.getElementById('scholarLabel').textContent=focus.disabled?'Scholarly sources only · Upgrade':'Scholarly sources only · Next question';
  }
  window.addEventListener('scholi-access',sync);sync();
  function attach(row,j,text){
@@ -32,6 +32,7 @@
   if(j.scholar&&j.suggestions?.length){
    const list=el('div',null,'chips home-evidence');
    for(const q of j.suggestions)list.append(btn(q,()=>{
+    if(!focus.disabled)focus.checked=true;
     const field=document.getElementById('q');field.value=q;field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
    }));
    box.append(list);
