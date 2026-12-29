@@ -802,13 +802,13 @@ async function send(text, already) {
     : msgs.slice(-8);
   const drawTopic=!scholar&&route.mode==="normal"&&window.ScholiVisuals?.requested?.(text,
     localLessonTopic||publicHistory.findLast(m=>m.role==="user"&&!window.ScholiFollowupContext?.contextualFollowUp(m.content))?.content);
-  if(typeof drawTopic==="string"||drawTopic?.photo){
+  if(typeof drawTopic==="string"){
     const row=addBot("");
     busy=true;$("send").disabled=true;
     try{
       const done=await ScholiVisuals.draw(row,drawTopic,options);
       if(done&&version===conversationVersion&&row.isConnected){
-        msgs.push({role:"user",content:text},{role:"assistant",content:drawTopic.photo?"AI-generated scene of "+drawTopic.subject:"Classroom diagram of "+drawTopic});
+        msgs.push({role:"user",content:text},{role:"assistant",content:"Classroom diagram of "+drawTopic});
         localLessonTopic="";
       }
     }finally{busy=false;$("send").disabled=false;$("q").focus()}
