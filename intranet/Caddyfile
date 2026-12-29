@@ -1,0 +1,7 @@
+{$CAMPUS_ORIGIN} {
+ tls internal
+ basic_auth {
+  {$CAMPUS_USER} {$CAMPUS_PASSWORD_HASH}
+ }
+ reverse_proxy 127.0.0.1:8787
+}

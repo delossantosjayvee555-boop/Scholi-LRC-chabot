@@ -29,7 +29,7 @@ with sync_playwright() as pw:
   p.wait_for_function('!!window.scholiAccess')
   p.fill('#q','Generate an image of the water cycle')
   p.click('#send')
-  p.get_by_text('Expand',exact=True).first.click()
+  p.locator('#log .scholi-visual').get_by_text('Expand',exact=True).first.click()
   assert len(sent)==1 and 'water cycle' in sent[0]['prompt']
   dialog=p.locator('dialog.sv-viewer')
   dialog.locator('.sv-stage img').wait_for()

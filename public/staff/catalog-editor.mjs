@@ -98,20 +98,35 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
   })),btn('Cancel',()=>editor.replaceChildren(),'ghost'));
   inputs[0][1].focus();
  }
+ async function allBooks(){
+  const books=[];
+  for(;;){
+   const rows=await page(books.at(-1)?.id||0);
+   books.push(...rows);
+   if(rows.length<100)return books;
+  }
+ }
  panel.append(el('h3','Manage catalog'),el('p','Only imported records for '+slug+' are editable here. Linked external holdings stay at their source.'),
   btn('Add book',()=>edit()),btn('Browse records',run(async()=>{offsets=[0];await refresh();}),'ghost'),
   btn('Download catalog CSV',run(async()=>{
-   const books=[];
-   for(;;){
-    const rows=await page(books.at(-1)?.id||0);
-    books.push(...rows);
-    if(rows.length<100)break;
-   }
+   const books=await allBooks();
    if(!current())return;
    const a=el('a');a.href=URL.createObjectURL(new Blob([catalogCSV(slug,books)],{type:'text/csv;charset=utf-8'}));
    a.download=slug+'-catalog.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
    status.textContent=books.length+' records exported.';
   }),'ghost'),editor);
+ const offline=el('details');panel.append(offline);
+ offline.append(el('summary','Offline catalog for public sharing'),
+  el('p','Only use this for an entirely public collection. Anyone with a copy can keep it after access expires. Includes title, author, subject, call number and ISBN only.'),
+  btn('Export public snapshot',run(async()=>{
+   if(!confirm('Confirm that all imported catalog descriptions for '+slug+' are approved for public sharing. Copies cannot be revoked.'))return;
+   const books=await allBooks();if(!current())return;
+   const file=new Blob([JSON.stringify(publicSnapshot(slug,books))],{type:'application/json'});
+   if(file.size>16000000)throw Error('Snapshot exceeds 16 MB.');
+   const a=el('a');a.href=URL.createObjectURL(file);a.download=slug+'-public.json';a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+   status.textContent=books.length+' public descriptions exported.';
+  }),'ghost'));
  const help=el('details');panel.append(help);
  help.append(el('summary','Import or update from CSV'),el('p','In a download, change keep to update or remove for selected rows. Leave school, ID and version unchanged. For new rows use add and leave ID and version blank. Omitted rows stay unchanged. Preserve ISBNs as text.'),
   el('p','A plain CSV with a title column adds records. Optional columns are author, call_number, subject, isbn, copies and available. Do not include borrower data.'));
@@ -140,4 +155,14 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
   file.value='';editor.replaceChildren();offsets=[0];await refresh();notice('Catalog changes saved.');
  })));
  panel.append(status,list,pager);
+}
+
+export function publicSnapshot(school,rows){
+ if(rows.length>50000)throw Error('Snapshot exceeds 50,000 titles.');
+ const books=rows.map(row=>Object.fromEntries(['title','author','subject','call_number','isbn'].map(k=>{
+  const value=String(row[k]??'').trim();
+  if(value.length>500||(!value&&k==='title'))throw Error('Check catalog fields before exporting.');
+  return [k,value];
+ })));
+ return {school,books,date:new Date().toISOString().slice(0,10),format:'scholi-public-v1'};
 }

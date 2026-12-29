@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10334a"><title>Offline library · SCHOLI Nexus</title>
+<link rel="stylesheet" href="/offline-library.css">
+<script defer src="/scholi-offline-lessons.js"></script><script defer src="/scholi-offline-diagrams.js"></script>
+<script defer src="/scholi-local-knowledge.js"></script><script defer src="/scholi-offline.js"></script>
+<script defer src="/offline-library.js"></script></head>
+<body><header><b>SCHOLI Nexus</b><a href="/" id="return">Return to online chat</a></header>
+<main><p class="tag" id="connection">ON THIS DEVICE</p><h1>Offline library</h1>
+<p>Browse reviewed lessons and their saved references. Links to external sources need internet access.</p>
+<div class="row"><button id="offline-download">Download offline guide</button><span id="offline-status" role="status"></span></div>
+<section><h2>Learning guide</h2>
+<form id="learn"><input aria-label="Lesson topic" id="topic" placeholder="Try photosynthesis" maxlength="500" required><button>Find lesson</button></form>
+<div id="choices" class="row"></div><article id="lesson" aria-live="polite"></article></section>
+<section><h2>School catalog</h2>
+<p id="policy">Open a librarian-approved public catalog snapshot (.json). Keep the file on this device for offline use. Closing the page clears the open copy.</p>
+<label id="pick">Open snapshot <input type="file" id="file" accept=".json,application/json"></label>
+<p id="catalogStatus" role="status"></p>
+<form id="search" hidden><input id="terms" aria-label="Search saved catalog" placeholder="Title, author, subject or ISBN" maxlength="120" required><button>Search</button></form>
+<div id="results" aria-live="polite"></div></section>
+<section><h2>Local tutor</h2><p id="help">Uses a browser model already installed on this device. Answers may contain errors. Check facts in the guide. Leave out personal details.</p>
+<form id="ask"><input id="question" aria-label="Local tutor question" maxlength="800" required placeholder="Ask a short study question"><button>Ask</button></form>
+<article id="answer" role="status"></article></section>
+</main></body></html>
