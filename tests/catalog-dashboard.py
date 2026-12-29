@@ -72,7 +72,7 @@ with sync_playwright() as p:
             t.locator('.staffTabs').get_by_text('Catalog',exact=True).click()
             assert t.locator('.recordEdit input').first.input_value()=='Plants'
             click('Save record')
-            click('Offline library and campus tools')
+            click('Manage book covers')
             assert t.locator('a[href$="/offline.html"]').first.is_visible()
             click('Book cover')
             f=t.get_by_label('Choose cover')

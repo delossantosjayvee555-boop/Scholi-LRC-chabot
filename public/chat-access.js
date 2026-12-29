@@ -1,10 +1,15 @@
 (()=>{
  const el=id=>document.getElementById(id);
  const staffStyle=document.createElement('link');
- staffStyle.rel='stylesheet';staffStyle.href='/staff/desk.css?v=2';document.head.append(staffStyle);
+ staffStyle.rel='stylesheet';staffStyle.href='/staff/desk.css?v=3';document.head.append(staffStyle);
  const panel=el('adm')?.querySelector('.panel');
  if(panel&&el('admLogin')){
   const title=document.createElement('h3');title.textContent='Staff PIN access';
+  const tools=document.createElement('section');
+  tools.className='deskLibrary';
+  tools.setAttribute('aria-label','School library tools');
+  tools.innerHTML='<h3>School library tools</h3><p>Sign in with your school account to edit titles, upload covers and export an approved catalog.</p><a href="/librarian" id="deskCatalog" target="_blank" rel="noopener">Catalog &amp; book covers ↗</a><a href="/offline.html" target="_blank" rel="noopener">Offline library ↗</a><a href="/campus-download.html" target="_blank" rel="noopener">Campus server &amp; guide ↗</a>';
+  el('admLogin').before(tools);
   el('admLogin').prepend(title);
   el('pinGo').textContent='Open staff panel';
  }
@@ -16,6 +21,7 @@
  function schoolTools(j){
   const member=j.phase9===true&&/^[a-z0-9][a-z0-9-]{1,62}$/.test(j.tenant||'');
   const url=member?'/librarian?school='+encodeURIComponent(j.tenant):'/librarian';
+  if(el('deskCatalog'))el('deskCatalog').href=url;
   let search=el('memberCatalog');
   if(!search){
    search=document.createElement('a');search.id='memberCatalog';search.textContent='School catalog';

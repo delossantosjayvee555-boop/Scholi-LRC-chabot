@@ -152,14 +152,20 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
    if(rows.length<100)return books;
   }
  }
- const shortcuts=el('details');
+ const shortcuts=el('details');shortcuts.open=true;
  shortcuts.append(el('summary','Offline library and campus tools'),el('p','Download the guide while online. Use Export public snapshot below for approved titles only. Covers stay online.'));
  for(const [label,path] of [['Open offline library','offline.html'],['Campus server and setup guide','campus-download.html']]){
   const link=el('a',label+' ↗');link.href='https://chat.scholinexus.com/'+path;link.target='_blank';link.rel='noopener noreferrer';
   const line=el('p');line.append(link);shortcuts.append(line);
  }
  panel.append(shortcuts,el('h3','Manage catalog'),el('p','Only imported records for '+slug+' are editable here. Choose Browse records, then Book cover to add or replace artwork. Linked external holdings stay at their source.'),
-  btn('Add book',()=>edit()),btn('Browse records',run(async()=>{offsets=[0];await refresh();}),'ghost'),
+  btn('Manage book covers',run(async()=>{
+   offsets=[0];await refresh();
+   if(!current())return;
+   if(!shown.length){status.textContent='Add or import a book first, then choose Book cover.';return}
+   status.textContent='Choose Book cover beside a title to upload, replace or remove its image.';
+   list.querySelector('button')?.focus();
+  })),btn('Add book',()=>edit()),btn('Browse records',run(async()=>{offsets=[0];await refresh();}),'ghost'),
   btn('Download catalog CSV',run(async()=>{
    const books=await allBooks();
    if(!current())return;

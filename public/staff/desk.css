@@ -36,3 +36,14 @@
  #adm .panel>div:first-child{padding:14px 18px!important}
  #adm .panel>div:first-child h2{font-size:18px!important}
 }
+
+#adm .deskLibrary{display:grid;align-content:center;gap:10px;background:#103956;color:white;padding:26px;min-width:0;font:15px/1.45 system-ui,sans-serif}
+#adm .deskLibrary h3{color:white!important;margin:0;font-size:21px}
+#adm .deskLibrary p{margin:0 0 6px;color:#deedf6!important;font-size:14px}
+#adm .deskLibrary a{display:block;padding:12px 14px;border-radius:9px;border:1px solid #7196aa;color:white!important;text-decoration:none;font-weight:600}
+#adm .deskLibrary a:first-of-type{background:#bcf1df;color:#073f42!important;border-color:transparent}
+#adm .deskLibrary a:focus-visible{outline:3px solid #f9c96b;outline-offset:2px}
+#adm .panel:has(#admLogin[hidden]) .deskLibrary{display:flex;align-items:center;flex-wrap:wrap;padding:14px 22px}
+#adm .panel:has(#admLogin[hidden]) .deskLibrary p{display:none}
+#adm .panel:has(#admLogin[hidden]) .deskLibrary h3{font-size:17px}
+@media(max-width:680px){#adm .deskLibrary{padding:16px 20px;gap:7px}#adm .deskLibrary a{padding:10px 12px}}
