@@ -23,7 +23,7 @@ def handler(route):
     assert d['action']=='ask'
     if d['text']=='Search school resources for astronomy':
         return route.fulfill(json=dict(ok=True,answer=dict(reply='Your library recommends these resources.',schoolResources=[dict(title='Stars',url='https://library.example.org/stars')],references=[dict(text='An example reference',url='javascript:alert(1)')])))
-    return route.fulfill(json=dict(ok=True,answer=dict(books=[book],reply='Matching titles')))
+    return route.fulfill(json=dict(ok=True,answer=dict(passages=[dict(title='Astronomy',quote='Stars radiate light.')],questions=['How do stars radiate light?'],books=[book],reply='Matching titles')))
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     for width in [360,1280]:
@@ -41,6 +41,11 @@ with sync_playwright() as p:
         t.click('#ask')
         t.get_by_text('Matching titles').wait_for()
         t.get_by_text('2 of 3 available').wait_for()
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        t.get_by_text('Read supporting excerpts').click()
+        t.get_by_text('Stars radiate light.',exact=False).first.wait_for()
+        t.get_by_text('How do stars radiate light?',exact=True).click()
+        assert t.input_value('#query')=='How do stars radiate light?'
         assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
         t.fill('#query','Search school resources for astronomy')
         t.click('#ask')

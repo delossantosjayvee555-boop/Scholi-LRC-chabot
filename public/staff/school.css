@@ -12,3 +12,8 @@
 #status{white-space:pre-wrap;overflow-wrap:anywhere}
 #loginStatus:empty{display:none}
 #results a{color:#00675f;overflow-wrap:anywhere} #results li{margin-bottom:8px}
+#results summary{cursor:pointer;font-weight:650;color:#075e60}
+#results blockquote{margin:12px 0;padding:14px 18px;background:#eff7fa;border-left:4px solid #00766b;overflow-wrap:anywhere}
+#results cite{display:block;margin-top:8px;font-size:.9em;color:#365571}
+#desk #results button{display:block;max-width:100%;margin:8px 0;padding:10px 14px;white-space:normal;overflow-wrap:anywhere;text-align:left;color:#075e60;background:#edf8f6;border:1px solid #a0d6cc}
+#desk #results button:hover{background:#d6efeb}

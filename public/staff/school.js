@@ -91,6 +91,23 @@
    }
    links('Related resources from your library',data.answer?.schoolResources);
    links('References',data.answer?.references);
+   if(data.answer?.passages?.length){
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='Read supporting excerpts';details.append(summary);
+    for(const r of data.answer.passages){
+     const quote=document.createElement('blockquote'),source=document.createElement('cite');
+     quote.textContent=r.quote;source.textContent=r.title;quote.append(source);details.append(quote);
+    }
+    $('results').append(details);
+   }
+   if(data.answer?.questions?.length){
+    const heading=document.createElement('h3');heading.textContent='Explore further';$('results').append(heading);
+    for(const question of data.answer.questions){
+     const choice=document.createElement('button');choice.type='button';choice.textContent=question;
+     choice.onclick=()=>{$('query').value=question;$('query').focus();};
+     $('results').append(choice);
+    }
+   }
    for(const b of books){
     const row=document.createElement('article');
     const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;row.append(el);};

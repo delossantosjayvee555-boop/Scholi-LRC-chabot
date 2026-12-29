@@ -209,6 +209,15 @@ async function assist(){
    for(const r of a.schoolResources)out.append(add(el('p'),link(r.url,r.title)));
   }
   if(a.references?.length){out.append(el('h4','References (APA 7)'));for(const r of a.references){const card=el('div',undefined,'tile');const ref=el('p');for(const run of (r.runs||[{t:r.text||r.intext}]))ref.append(el(run.i?'em':'span',run.t));card.append(ref);if(r.url)card.append(link(r.url,'Source'));out.append(card);}}
+  if(a.passages?.length){
+   const panel=el('details');panel.append(el('summary','Read supporting excerpts'));
+   for(const r of a.passages)panel.append(el('blockquote',r.quote),link(r.url,r.title));
+   out.append(panel);
+  }
+  if(a.questions?.length){
+   out.append(el('h4','Explore further'));
+   for(const question of a.questions)out.append(btn(question,()=>{q.value=question;q.focus();},'ghost'));
+  }
   if(a.consulted?.length){const d=el('details');d.append(el('summary','Retrieved materials (not all support claims)'));for(const src of a.consulted)d.append(add(el('p'),link(src.url,src.title),el('small',' · '+src.provider)));out.append(d);}
   out.append(btn('Copy answer',async()=>{await navigator.clipboard.writeText(a.reply);},'ghost'));if(!a.localLookup&&school.modules.includes('visuals')&&portalHas('visual_search'))try{const v=await api('visuals',{text,history:prior});if(now!==epoch)return;const holder=el('div');out.insertBefore(holder,out.children[2]||null);for(const x of v.visuals)showVisual(holder,x);if(v.generate)holder.append(btn('Draw labelled AI diagram',async()=>{const {diagram}=await api('diagram',{text:v.label});const tile=el('div',undefined,'tile');tile.append(el('h3',diagram.title));diagram.steps.forEach((step,i)=>{if(i)tile.append(el('div','↓','arrow'));tile.append(el('div',step,'step'));});tile.append(el('small',diagram.notice));holder.replaceChildren(tile);diagramDownloads(tile,diagram);},'ghost'));}catch{}
  });actions.append(ask,btn('New conversation',()=>{history=[];drawNav();},'ghost'));q.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!ask.disabled){e.preventDefault();ask.click();}});p.append(el('small','Ctrl/⌘ + Enter to send.'));
