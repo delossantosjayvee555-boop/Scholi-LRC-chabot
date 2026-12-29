@@ -58,6 +58,7 @@ async function handler(req,res){
  if(isPhoto){
   try{return send(res,200,await photo(prompt));}
   catch(e){
+   if(e.status===422)return send(res,422,{ok:false,error:'The image provider declined this request. Please describe another school-safe scene.'});
    console.warn('Photo request failed',e.status||'invalid response or timeout');
    return send(res,e.status===429?429:502,{ok:false,error:'Could not generate this photo. Try another scene or try again later.'});
   }
