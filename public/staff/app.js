@@ -210,8 +210,75 @@ async function assist(){
   }
   if(a.references?.length){out.append(el('h4','References (APA 7)'));for(const r of a.references){const card=el('div',undefined,'tile');const ref=el('p');for(const run of (r.runs||[{t:r.text||r.intext}]))ref.append(el(run.i?'em':'span',run.t));card.append(ref);if(r.url)card.append(link(r.url,'Source'));out.append(card);}}
   if(a.consulted?.length){const d=el('details');d.append(el('summary','Retrieved materials (not all support claims)'));for(const src of a.consulted)d.append(add(el('p'),link(src.url,src.title),el('small',' · '+src.provider)));out.append(d);}
-  out.append(btn('Copy answer',async()=>{await navigator.clipboard.writeText(a.reply);},'ghost'));if(!a.localLookup&&school.modules.includes('visuals')&&portalHas('visual_search'))try{const v=await api('visuals',{text,history:prior});if(now!==epoch)return;const holder=el('div');out.insertBefore(holder,out.children[2]||null);for(const x of v.visuals)showVisual(holder,x);if(v.generate)holder.append(btn('Draw labelled AI diagram',async()=>{const {diagram}=await api('diagram',{text:v.label});const tile=el('div',undefined,'tile');tile.append(el('h3',diagram.title));diagram.steps.forEach((step,i)=>{if(i)tile.append(el('div','↓','arrow'));tile.append(el('div',step,'step'));});tile.append(el('small',diagram.notice));holder.replaceChildren(tile);},'ghost'));}catch{}
+  out.append(btn('Copy answer',async()=>{await navigator.clipboard.writeText(a.reply);},'ghost'));if(!a.localLookup&&school.modules.includes('visuals')&&portalHas('visual_search'))try{const v=await api('visuals',{text,history:prior});if(now!==epoch)return;const holder=el('div');out.insertBefore(holder,out.children[2]||null);for(const x of v.visuals)showVisual(holder,x);if(v.generate)holder.append(btn('Draw labelled AI diagram',async()=>{const {diagram}=await api('diagram',{text:v.label});const tile=el('div',undefined,'tile');tile.append(el('h3',diagram.title));diagram.steps.forEach((step,i)=>{if(i)tile.append(el('div','↓','arrow'));tile.append(el('div',step,'step'));});tile.append(el('small',diagram.notice));holder.replaceChildren(tile);diagramDownloads(tile,diagram);},'ghost'));}catch{}
  });actions.append(ask,btn('New conversation',()=>{history=[];drawNav();},'ghost'));q.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!ask.disabled){e.preventDefault();ask.click();}});p.append(el('small','Ctrl/⌘ + Enter to send.'));
+}
+// Export only the bounded diagram already returned to this member.
+function diagramDownloads(tile,diagram){
+ const canvas=el('canvas'),ctx=canvas.getContext('2d');
+ if(!ctx)return;
+ canvas.width=1600;canvas.height=1200;
+ function draw(active){
+  ctx.fillStyle='#eef4fa';ctx.fillRect(0,0,1600,1200);
+  ctx.fillStyle='#102b49';ctx.fillRect(0,0,1600,196);
+  ctx.fillStyle='#7ee4d3';ctx.font='bold 26px sans-serif';ctx.fillText('SCHOLI   /   VISUAL LEARNING',76,64);
+  ctx.fillStyle='white';ctx.font='bold 52px sans-serif';ctx.fillText(diagram.title,76,146,1440);
+  const h=880/diagram.steps.length;
+  diagram.steps.forEach((step,i)=>{
+   const y=236+i*h;
+   ctx.fillStyle=active===i?'#075e60':'white';ctx.fillRect(76,y,1448,h-14);
+   ctx.fillStyle=active===i?'#a1f5dc':'#087570';ctx.font='bold 42px sans-serif';ctx.fillText(String(i+1).padStart(2,'0'),114,y+h/2+7);
+   ctx.fillStyle=active===i?'white':'#102b49';ctx.font='34px sans-serif';
+   const lines=[''];
+   for(const word of step.split(/\s+/)){
+    const line=(lines.at(-1)+' '+word).trim();
+    if(ctx.measureText(line).width>1240&&lines.at(-1)&&lines.length<3)lines.push(word);
+    else lines[lines.length-1]=line;
+   }
+   lines.forEach((line,j)=>ctx.fillText(line,218,y+h/2+4+(j-(lines.length-1)/2)*38,1240));
+  });
+  ctx.fillStyle='#425975';ctx.font='26px sans-serif';ctx.fillText(diagram.notice,76,1160,1440);
+ }
+ const save=(blob,ext)=>{
+  if(!blob?.size)throw Error('Export unavailable. Try another browser.');
+  const a=el('a');a.download='scholi-diagram.'+ext;a.href=URL.createObjectURL(blob);
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ };
+ const row=el('div',undefined,'actions');
+ tile.append(row);
+ const png=btn('Download PNG',async()=>{
+  draw(-1);save(await new Promise(resolve=>canvas.toBlob(resolve)),'png');
+ },'ghost');
+ row.append(png);
+ if(!canvas.captureStream||!window.MediaRecorder?.isTypeSupported?.('video/webm'))return;
+ const video=btn('Download video (WebM)',async()=>{
+  const stream=canvas.captureStream(10);
+  png.disabled=true;
+  try{
+   const recorder=new MediaRecorder(stream,{mimeType:'video/webm'}),chunks=[];
+   recorder.ondataavailable=e=>chunks.push(e.data);
+   await new Promise((resolve,reject)=>{
+    let index=0,timer,pulse;
+    recorder.onerror=()=>{clearInterval(pulse);clearTimeout(timer);reject(Error('Video export failed.'));};
+    recorder.onstop=()=>{clearInterval(pulse);clearTimeout(timer);resolve();};
+    function next(){
+     if(!tile.isConnected||index===diagram.steps.length){recorder.stop();return;}
+     video.textContent='Recording step '+(index+1)+' of '+diagram.steps.length;
+     draw(index++);timer=setTimeout(next,3500);
+    }
+    recorder.start();next();
+    let ticks=0;
+    pulse=setInterval(()=>{
+     ctx.fillStyle='#0e978c';
+     ctx.fillRect(0,1190,1600*Math.min(1,++ticks/(14*diagram.steps.length)),10);
+    },250);
+   });
+   if(tile.isConnected)save(new Blob(chunks,{type:'video/webm'}),'webm');
+  }finally{
+   stream.getTracks().forEach(track=>track.stop());png.disabled=false;video.textContent='Download video (WebM)';
+  }
+ },'ghost');
+ row.append(video);
 }
 function exportResearch(refs,format){const clean=v=>String(v??'').replace(/[\r\n]+/g,' ').trim();const esc=v=>clean(v).replace(/[{}\\]/g,'');return refs.map((r,i)=>{const m=r.record||{},title=clean(m.title),url=clean(r.url),doi=clean(m.doi)||url.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i,'');const authors=(m.authors||[]).map(a=>clean(a.family?[a.family,a.given].filter(Boolean).join(', '):a.name)).filter(Boolean);const fields={title,author:authors.join(' and '),year:m.year,journal:m.container_title,publisher:m.publisher,volume:m.volume,number:m.issue,pages:m.pages,doi:doi.startsWith('10.')?doi:'',url};if(format==='ris')return ['TY  - '+(m.type==='book'?'BOOK':m.container_title?'JOUR':'GEN'),'TI  - '+title,...authors.map(x=>'AU  - '+x),...Object.entries({PY:m.year,JO:m.container_title,PB:m.publisher,VL:m.volume,IS:m.issue,SP:m.pages,DO:fields.doi,UR:url}).filter(([,v])=>v).map(([k,v])=>k+'  - '+clean(v)),'ER  - '].join('\n');return '@'+(m.type==='book'?'book':m.container_title?'article':'misc')+'{scholi'+(i+1)+',\n'+Object.entries(fields).filter(([,v])=>v).map(([k,v])=>'  '+k+' = {'+esc(v)+'}').join(',\n')+'\n}';}).join('\n\n');}
 function downloadResearch(refs,format){if(!refs.length)throw Error('Find publications first.');const url=URL.createObjectURL(new Blob([exportResearch(refs,format)],{type:'text/plain'}));const a=el('a');a.href=url;a.download='scholi-references.'+(format==='ris'?'ris':'bib');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
