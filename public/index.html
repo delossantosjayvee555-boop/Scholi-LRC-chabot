@@ -267,7 +267,17 @@ body.chatting #hero{max-height:0}
 #main .side.left #homeTiles{flex:none;order:initial;min-height:auto;display:flex;gap:8px}#main .side.left .sidebar-video{order:initial}#main .side.left #homeTiles .tabs-home{display:flex;flex-wrap:wrap;gap:5px}#main .side.left #homeTiles .tiles-grid{grid-template-columns:minmax(0,1fr);height:auto}#main .side.left #homeTiles .tabpan{flex:none;overflow:visible}#main .side.left #homeTiles .tile{min-width:0;padding:9px}#main .side.left #homeTiles .tile b{overflow-wrap:anywhere}#main .side.left .feature-heading{margin:0;font-size:1rem}#main .side.left .sidebar-video .tile{display:flex}#main .side.left #homeTiles .areas{flex-wrap:wrap} @media(min-width:900px){#main .side.left{overflow-y:auto;min-height:0}}
 </style>
 <link rel="stylesheet" href="/chat-access.css">
-<link rel="stylesheet" href="/scholi-back.css"><script defer src="/scholi-back.js"></script></head>
+<link rel="stylesheet" href="/scholi-back.css"><script defer src="/scholi-back.js"></script><style>
+#dock .home-focus{display:flex;align-items:center;gap:7px;width:fit-content;font-size:13px;color:#18526a;font-weight:650;margin:0 0 7px;cursor:pointer}
+.home-focus input{accent-color:#076861;width:16px;height:16px;margin:0}
+.home-evidence{overflow-wrap:anywhere;white-space:normal;min-width:0}
+.home-evidence summary{cursor:pointer;font-weight:650}
+.home-evidence blockquote{margin:12px 0;padding:10px 14px;border-left:3px solid #148272;background:#eff8f7;color:#163549}
+.home-evidence blockquote a,.home-evidence cite{display:block;margin-top:6px;color:#066355;font-size:.9em}
+.home-evidence input,.home-evidence textarea,.home-evidence select{font:inherit;display:block;color:#163549;background:white;box-sizing:border-box;width:100%;padding:9px;border-radius:9px;border:1px solid #abc6d0;margin:8px 0}
+.home-evidence button{max-width:100%;white-space:normal;margin:4px;overflow-wrap:anywhere}
+</style>
+</head>
 <body>
 <script>document.documentElement.classList.add('chat-locked')</script>
 <div id="ownerWaiting" hidden><p role="status">Checking Super Admin access…</p><a href="https://scholinexus.com/?owner=1&amp;chat=1#loginSection">Open through Super Admin →</a></div>
@@ -383,6 +393,7 @@ if (!window.scholiOwnerView) {
 
     <div id="dock">
       <div id="quick" aria-label="Quick replies"></div>
+      <label class="home-focus"><input id="scholarFocus" type="checkbox" disabled><span id="scholarLabel">Scholarly sources only</span></label>
       <form id="f" autocomplete="off" role="search">
         <label for="q" style="position:absolute;left:-9999px">Ask ScholiNexus or search the library catalog</label>
         <input id="q" maxlength="4000" placeholder="Ask a question or search books..." enterkeyhint="send">
@@ -778,7 +789,9 @@ async function send(text, already) {
   const visualFollow=/^(?:please\s+)?(?:(?:show(?: me)?|draw|make|give(?: me)?|create)\s+(?:a\s+)?)(diagram|concept map|mind map|flowchart|summary table|table)(?:\s+(?:of it|for it|of this|for this))?[.!?]*$/i.exec(text);
   if(localLessonTopic&&visualFollow&&route.mode==="normal"){route.query=localLessonTopic+" with a "+visualFollow[1];options.noAI=true;}
   if(localLessonTopic&&window.ScholiFollowupContext?.contextualFollowUp(text)&&!visualFollow&&route.mode==="normal")route.contextTopic=localLessonTopic;
-  const localEngine=home?.create({lesson:(q,l)=>window.ScholiOffline?.answer(q,l),search:(mode,q)=>window.ScholiIndexClient.search(mode,q)});
+  const scholar=$('scholarFocus').checked&&!$('scholarFocus').disabled;
+  if(scholar&&!navigator.onLine){addBot('<p>Scholarly search needs an internet connection.</p>');return;}
+  const localEngine=scholar?null:home?.create({lesson:(q,l)=>window.ScholiOffline?.answer(q,l),search:(mode,q)=>window.ScholiIndexClient.search(mode,q)});
   const previousReviewedTopic=localLessonTopic;
   const publicHistory=localLessonTopic
     ? (window.ScholiFollowupContext?.contextualFollowUp(text)?[{role:"user",content:localLessonTopic}]:[])
@@ -787,7 +800,7 @@ async function send(text, already) {
   const typing = addBot('<span class="typing" aria-label="ScholiNexus is typing"><i></i><i></i><i></i></span>');
   try {
     let j, res;
-    if(route.mode==="normal"){
+    if(!scholar&&route.mode==="normal"){
       const guide=await import("/library-guide.mjs").catch(()=>null);
       j=guide?.guide(text,AUD||"learner",CFG,publicHistory.at(-1)?.content);
     }
@@ -804,7 +817,7 @@ async function send(text, already) {
     else {
       const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 62000);
       try {
-        res=await fetch("/api/ask", { method:"POST",headers:{...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{}),"content-type":"application/json",accept:typeof TextDecoderStream==="function"?"application/x-ndjson":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,learning:{level:options.level,language:options.language}}),signal:ac.signal}); window.dispatchEvent(new Event('chat-request'));
+        res=await fetch("/api/ask", { method:"POST",headers:{...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{}),"content-type":"application/json",accept:typeof TextDecoderStream==="function"?"application/x-ndjson":"application/json"},body:JSON.stringify({messages:window.ScholiFollowupContext?.contextualMessages(msgs,localLessonTopic,text)||msgs.slice(-8),audience:AUD,noAI:options.noAI,sourceFocus:scholar?'scholar':undefined,learning:{level:options.level,language:options.language}}),signal:ac.signal}); window.dispatchEvent(new Event('chat-request'));
         if(res.headers.get("content-type")?.includes("application/x-ndjson")){
           const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
           let buffer="";
@@ -902,21 +915,22 @@ async function send(text, already) {
       }
       if (j.consulted?.length) {const d=document.createElement("details");d.className="scholi-learning-card small";const h=document.createElement("summary");h.textContent="Further reading / retrieved materials ("+j.consulted.length+")";d.append(h);for(const src of j.consulted){try{const u=new URL(src.url);if(u.protocol!=="https:")continue;const a=document.createElement("a");a.href=u.href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=src.title;const p=document.createElement("p");p.append(a);d.append(p);}catch{}}row.querySelector(".bub").append(d);}
       const generalReply = j.general === true || (!j.answerStatus && !j.intent);
-      if (generalReply && !j.references?.length && !j.sources?.length && !j.book && !j.books &&
+      if (!j.scholar && generalReply && !j.references?.length && !j.sources?.length && !j.book && !j.books &&
           options.online && !options.noAI && !j.local && !j.onDevice && window.ScholiRefs) {
         ScholiRefs.attach(row, text);
       }
       const explicitOpenVisual=/\b(?:photos?|photographs?|pictures?|images?|maps?|Wikimedia|open[- ]access visuals?)\b/i.test(text);
-      if (options.online && window.ScholiVisuals && (j.answerStatus && !/^Institutional index/.test(j.answerStatus) || explicitOpenVisual) && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?publicHistory.filter(m=>previousReviewedTopic&&m.content===previousReviewedTopic):publicHistory, AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
+      if (!j.scholar && options.online && window.ScholiVisuals && (j.answerStatus && !/^Institutional index/.test(j.answerStatus) || explicitOpenVisual) && j.intent !== "practice" && (!j.research?.length || explicitOpenVisual) && j.presentation?.kind !== "chart" && (!j.local || explicitOpenVisual || j.lessonId&&!j.classroomDiagram)) ScholiVisuals.attach(row, text, j.local?publicHistory.filter(m=>previousReviewedTopic&&m.content===previousReviewedTopic):publicHistory, AUD,{noAI:options.noAI||j.local===true,preferOpen:explicitOpenVisual});
       if (!j.local && j.research?.length && window.ScholiMetadataLibrary) {
         const records=j.research.map(r=>({...r,apa7:r.reference?.text||r.reference?.markdown||"",source:r.provider}));
         row.querySelector(".bub").append(ScholiMetadataLibrary.saveButton(records));
       }
-      if (window.ScholiResponse) ScholiResponse.attach(row,j,q=>send(q));
+      window.ScholiHomeEvidence?.attach(row,j,text);
+      if (!j.scholar && window.ScholiResponse) ScholiResponse.attach(row,j,q=>send(q));
       if(j.classroomDiagram&&window.ScholiVisuals)ScholiVisuals.attachLocal(row,j.classroomDiagram);
-      if (window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
-      if (options.online && window.ScholiCompanion) ScholiCompanion.attach(row, text);
-      if (options.online && route.mode === "normal" && !j.guideId && !j.books && !j.book) {
+      if (!j.scholar && window.ScholiLearning) ScholiLearning.attach(row, j, $("study-language").value);
+      if (!j.scholar && options.online && window.ScholiCompanion) ScholiCompanion.attach(row, text);
+      if (!j.scholar && options.online && route.mode === "normal" && !j.guideId && !j.books && !j.book) {
         window.ScholiAnatomy?.attach(row,text);
         window.ScholiVideos?.attach?.(row, text, {intent:j.intent, audience:AUD, context:route.contextTopic});
       }
@@ -1282,6 +1296,7 @@ function deepLink() {
 <script src="/scholi-nexus-collection.js" defer></script>
 <script src="/gate-fx.js" defer></script>
 <script src="/glass-break.js" defer></script>
+<script src="/home-evidence.js" defer></script>
 <script src="/chat-access.js" defer></script>
 <script src="/chat-sphere.js" defer></script>
 </body>

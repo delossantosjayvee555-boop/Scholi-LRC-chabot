@@ -1,0 +1,48 @@
+"""Run with Playwright and Chromium. Only public static assets can use the network."""
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+from urllib.parse import urlsplit
+import json,mimetypes,os
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ for width,paid in [(360,True),(1280,True),(390,False)]:
+  t=b.new_page(viewport=dict(width=width,height=850),service_workers='block',reduced_motion='reduce')
+  t.set_default_timeout(5500)
+  calls=[]
+  def handler(route):
+   u=urlsplit(route.request.url);path=u.path
+   if u.hostname!='chat.scholinexus.com':return route.abort()
+   if path=='/api/chat/account':return route.fulfill(json=dict(email='test@example.org',phase9=True,features=['chat','research_toolkit','visuals'] if paid else ['chat'],ttl=3600,limit=30,used=1,plan='individual' if paid else 'free'))
+   if path=='/api/ask':
+    calls.append(route.request.post_data_json)
+    answer=dict(reply='Water evaporates.\nClouds form.',scholar=paid,answerStatus='Test',passages=[dict(quote='Water evaporates from the surface.',label='Test study',url='https://example.org')],suggestions=['How do clouds form?'])
+    return route.fulfill(content_type='application/x-ndjson',body=json.dumps(dict(answer=answer))+'\n')
+   if path=='/':path='/index.html'
+   if path.endswith(('.js','.css','.mjs','.html')):
+    for root in ['public'] + ([os.environ['SCHOLI_TEST_ASSETS']] if 'SCHOLI_TEST_ASSETS' in os.environ else []):
+     f=Path(root,path.lstrip('/'))
+     if f.is_file():return route.fulfill(path=f,content_type=mimetypes.guess_type(str(f))[0])
+    if not path.startswith('/api/'):return route.continue_()
+   return route.abort()
+  t.route('**/*',handler)
+  t.on('pageerror',lambda e:print(str(e)[:100]))
+  t.goto('https://chat.scholinexus.com/',wait_until='domcontentloaded')
+  t.wait_for_function('!!window.scholiAccess')
+  assert t.is_disabled('#scholarFocus')!=paid
+  if paid:t.check('#scholarFocus')
+  t.fill('#q','What affects water evaporation?')
+  t.click('#send')
+  t.locator('.home-evidence summary').first.wait_for()
+  assert (calls[0].get('sourceFocus')=='scholar')==paid
+  assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  if paid:
+   t.get_by_text('How do clouds form?',exact=True).first.click()
+   assert t.input_value('#q')=='How do clouds form?' and len(calls)==1
+   t.get_by_text('Create a visual',exact=False).first.click()
+   t.get_by_text('Prepare downloads').click()
+   t.get_by_text('OpenHiggsfield project export').click()
+   with t.expect_download() as job:t.get_by_text('Export Image JSON').click()
+   assert json.loads(job.value.path().read_text())['model']=='soul-2'
+  else:assert not t.get_by_text('Create a visual',exact=False).count()
+  print(width,paid,'passed');t.close()
+ b.close()
