@@ -3,7 +3,7 @@ import mimetypes
 from urllib.parse import urlsplit
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-school=dict(name='Alpha School',slug='alpha',account_kind='institution',modules=['assistant','catalog','resources'],license_until='2099-01-01',enabled=True,role='learner')
+school=dict(name='Alpha School',slug='alpha',account_kind='institution',modules=['assistant','catalog','resources','research'],license_until='2099-01-01',enabled=True,role='learner')
 book=dict(title='The Book of Stars',author='Maria Rivera',subject='Astronomy',copies=3,available=2,call_number='520 R52',isbn='9781234567897')
 def handler(route):
     req=route.request
@@ -21,6 +21,7 @@ def handler(route):
     assert d['school']=='alpha'
     if d['action']=='catalog':return route.fulfill(json=dict(ok=True,books=[book]))
     assert d['action']=='ask'
+    assert d['sourceFocus']=='scholar'
     if d['text']=='Search school resources for astronomy':
         return route.fulfill(json=dict(ok=True,answer=dict(reply='Your library recommends these resources.',schoolResources=[dict(title='Stars',url='https://library.example.org/stars')],references=[dict(text='An example reference',url='javascript:alert(1)')])))
     return route.fulfill(json=dict(ok=True,answer=dict(passages=[dict(title='Astronomy',quote='Stars radiate light.')],questions=['How do stars radiate light?'],books=[book],reply='Matching titles')))
@@ -37,6 +38,7 @@ with sync_playwright() as p:
         t.fill('#query','Astronomy')
         t.click('#search button:first-of-type')
         t.get_by_text('The Book of Stars').wait_for()
+        t.check('#scholar')
         t.fill('#query','Is The Book of Stars available?')
         t.click('#ask')
         t.get_by_text('Matching titles').wait_for()

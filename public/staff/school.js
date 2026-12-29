@@ -23,7 +23,7 @@
  function close(message){
   clearTimeout(timer);
   if(token)call('logout').catch(()=>{});
-  token='';school='';
+  token='';school='';$('scholar').checked=false;
   $('desk').hidden=$('exit').hidden=true;
   $('welcome').hidden=false;
   $('results').replaceChildren();$('query').value=$('name').textContent=$('status').textContent='';
@@ -47,6 +47,8 @@
    if(!s.enabled||!(Date.parse(s.license_until)>Date.now())||s.subscription_status==='awaiting_payment'||!has('catalog'))throw Error('Catalog access is unavailable. Please contact your librarian.');
    school=slug;
    $('ask').hidden=!has('assistant');
+   $('focusLabel').hidden=!has('assistant')||!s.modules.includes('research')||
+    (s.feature_access!=null&&(!s.feature_access.includes('research_search')||!s.feature_access.includes('research_citation')));
    $('resourceHint').hidden=!has('assistant')||!has('resources');
    $('name').textContent=s.name;
    $('welcome').hidden=true;$('desk').hidden=$('exit').hidden=false;
@@ -64,7 +66,7 @@
   const buttons=$('search').querySelectorAll('button');
   buttons.forEach(b=>b.disabled=true);
   try{
-   const data=await call(ask?'ask':'catalog',{text});
+   const data=await call(ask?'ask':'catalog',{text,sourceFocus:ask&&!$('focusLabel').hidden&&$('scholar').checked?'scholar':undefined});
    if(token!==session)return;
    const books=data.answer?.books||data.books||[];
    $('status').textContent=data.answer?.reply||(books.length?'Matching records · Availability reflects the last catalog update.':'No matching records in this school’s catalog.');

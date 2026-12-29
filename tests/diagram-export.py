@@ -7,6 +7,15 @@ with sync_playwright() as pw:
     page=browser.new_page()
     page.add_script_tag(content=source[:source.index('let token=')]+source[source.index('function diagramDownloads'):source.index('function exportResearch')])
     page.evaluate("""diagramDownloads(document.body,{title:'Water cycle',steps:['Evaporation','Condensation'],notice:'Verify facts.'})""")
+    page.locator('summary').click()
+    page.locator('select').select_option('9:16')
+    for kind,model in [('Image','soul-2'),('Video','wan-2.7')]:
+        with page.expect_download() as job:
+            page.get_by_text('Export '+kind+' JSON').click()
+        import json
+        data=json.loads(Path(job.value.path()).read_text())
+        assert data['model']==model and data['body']['aspect_ratio']=='9:16'
+        assert 'Water cycle' in data['body']['prompt'] and set(data)=={'model','body','path'}
     for ext,codec in [('PNG','png'),('WebM','vp')]:
         with page.expect_download(timeout=15000) as d:
             page.get_by_text(ext).click()

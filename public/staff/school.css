@@ -17,3 +17,5 @@
 #results cite{display:block;margin-top:8px;font-size:.9em;color:#365571}
 #desk #results button{display:block;max-width:100%;margin:8px 0;padding:10px 14px;white-space:normal;overflow-wrap:anywhere;text-align:left;color:#075e60;background:#edf8f6;border:1px solid #a0d6cc}
 #desk #results button:hover{background:#d6efeb}
+#focusLabel[hidden]{display:none}
+#desk #scholar{width:auto;min-height:0;vertical-align:middle;accent-color:#00675f}

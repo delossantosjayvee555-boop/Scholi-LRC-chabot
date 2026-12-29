@@ -193,12 +193,13 @@ async function assist(){
  const grade=select(p,'Grade level',[['','General'],...Array.from({length:12},(_,i)=>[String(i+1),'Grade '+(i+1)])]);const subject=select(p,'Subject',['General','English','Filipino','Mathematics','Science','Araling Panlipunan','Library and information literacy','Technology'].map(x=>[x,x]));const mode=select(p,'Learning mode',[['explain','Explain concepts'],['guide','Guided problem solving'],['practice','Practice and feedback'],['quiz','Formative quiz']]);p.append(el('small','Grade and subject preferences guide explanations; official DepEd competency alignment is not verified.'));const q=field(p,'Your question','textarea');q.placeholder='Explain photosynthesis, or list books about plants…';
  if(school.modules.includes("research")&&school.account_kind==="institution")p.append(el("small","Research and current questions may use external web search. Leave out personal details."));
  const examples=el('div',undefined,'row');for(const example of [...(school.account_kind==='institution'&&licensed('resources')&&portalHas('resources')?['Search school resources for astronomy']:[]),'Explain the water cycle','What are the ten Dewey main classes?','Find research about reading comprehension'])examples.append(btn(example,()=>{q.value=example;q.focus();},'ghost'));p.append(examples);const actions=el('div',undefined,'row');p.append(actions);
+ const scholarly=licensed('research')&&portalHas('research_search')&&portalHas('research_citation')?check(p,'Scholarly sources only',false):null;
  const ask=btn('Ask ScholiNexus',async()=>{
   const text=q.value.trim();if(!text)return;const now=epoch, prior=history.slice(-8);
   const row=el('div',undefined,'message me');add(row,el('h4','You'),el('p',text));log.append(row);q.value='';
   const out=el('div',undefined,'message');out.textContent='Looking for relevant evidence…';log.append(out);
   let a;
-  try{a=(await api('ask',{text: (grade.value||subject.value!=='General'||mode.value!=='explain') ? 'Learning preferences: '+(grade.value?'Grade '+grade.value:'general level')+'; subject: '+subject.value+'; mode: '+mode.value+'. Use age-appropriate language, guide rather than simply give answers in guided mode, and do not claim verified curriculum alignment. Question: '+text : text,history:prior,audience:audience.value})).answer;}catch(e){out.textContent=e.message;q.value=text;return;}
+  try{a=(await api('ask',{text: (grade.value||subject.value!=='General'||mode.value!=='explain') ? 'Learning preferences: '+(grade.value?'Grade '+grade.value:'general level')+'; subject: '+subject.value+'; mode: '+mode.value+'. Use age-appropriate language, guide rather than simply give answers in guided mode, and do not claim verified curriculum alignment. Question: '+text : text,history:prior,sourceFocus:scholarly?.checked?"scholar":undefined,audience:audience.value})).answer;}catch(e){out.textContent=e.message;q.value=text;return;}
   if(now!==epoch)return;
   if(!a.localLookup)history.push({role:'user',content:text},{role:'assistant',content:a.reply});history=history.slice(-16);
   out.replaceChildren(el('h4','ScholiNexus'),el('p',a.reply),el('small',a.status),replySpeech.controls(a.reply));
@@ -255,6 +256,23 @@ function diagramDownloads(tile,diagram){
  };
  const row=el('div',undefined,'actions');
  tile.append(row);
+ const studio=el('details');
+ studio.append(el('summary','OpenHiggsfield project export'),el('p','Review the prompt before sharing. This saves a local JSON file. Generating media separately requires a provider account and may cost credits.'));
+ const prompt=el('textarea');
+ prompt.setAttribute('aria-label','Classroom media prompt');
+ prompt.rows=4;prompt.value='Educational visual of '+diagram.title+'. '+diagram.steps.join(' → ');
+ const aspect=el('select');aspect.setAttribute('aria-label','Media aspect ratio');
+ for(const value of ['16:9','1:1','9:16'])aspect.append(el('option',value));
+ studio.append(prompt,aspect);
+ for(const [label,model,path] of [['Image','soul-2','higgsfield-ai/soul/v2/standard'],['Video','wan-2.7','wan/v2.7/text-to-video']]){
+  studio.append(btn('Export '+label+' JSON',()=>{
+   const text=prompt.value.trim();
+   if(!text||text.length>1800)throw Error('Use a prompt of 1 to 1800 characters.');
+   const body={prompt:text,aspect_ratio:aspect.value,resolution:'720p',...(model==='soul-2'?{batch_size:1,enhance_prompt:false}:{duration:5})};
+   save(new Blob([JSON.stringify({model,path,body},null,2)],{type:'application/json'}),model+'.json');
+  },'ghost'));
+ }
+ tile.append(studio);
  const png=btn('Download PNG',async()=>{
   draw(-1);save(await new Promise(resolve=>canvas.toBlob(resolve)),'png');
  },'ghost');
