@@ -36,7 +36,7 @@
     const src = 'data:' + r.mime + ';base64,' + r.image_data;
     const img = el('img', { src, alt: 'AI-generated educational illustration: ' + g.label, loading: 'lazy' });
     img.style.cssText = 'max-width:100%;height:auto;border-radius:10px;display:block;margin:0 auto;background:#fff';
-    const cap = el('figcaption', {}, [el('strong', { textContent: 'AI-generated illustration: ' + g.label + '. ' }), el('small', { textContent: 'Made by AI to explain this idea; it is not a photograph or a source. ' + (r.notice || 'Check labels and details with a trusted source.') })]);
+    const cap = el('figcaption', {}, [el('strong', { textContent: (g.photo?'AI-generated photorealistic scene: ':'AI-generated illustration: ') + g.label + '. ' }), el('small', { textContent: g.photo?r.notice:'Made by AI to explain this idea; it is not a photograph or a source. ' + (r.notice || 'Check labels and details with a trusted source.') })]);
     cap.style.cssText = 'font-size:.85em;color:#334155;margin-top:6px';
     const fig = el('figure', { className: 'scholi-visual ai' }, [img, cap]);
     fig.style.cssText = 'margin:12px 0;padding:8px;border:1px dashed #6366f1;border-radius:12px;background:#fff';
@@ -45,16 +45,16 @@
   }
 
   async function generate(g, row, holder) {
-    holder.textContent = 'Drawing a classroom diagram…';
+    holder.textContent = g.photo?'Generating a photorealistic image…':'Drawing a classroom diagram…';
     const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),65000);
     try {
-      const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json', ...(root.scholiOwnerView?{'x-scholi-view':'owner'}:{}) }, body: JSON.stringify({ prompt: g.prompt, size: '1536x1024', style: 'clean labelled classroom diagram' }),signal:ac.signal });
+      const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json', ...(root.scholiOwnerView?{'x-scholi-view':'owner'}:{}) }, body: JSON.stringify(g.photo?{mode:'photo',prompt:g.prompt}:{ prompt: g.prompt, size: '1536x1024', style: 'clean labelled classroom diagram' }),signal:ac.signal });
       const j = await r.json();
-      if (!r.ok || !j.ok) { holder.textContent = j.error || 'The diagram could not be drawn right now.'; return; }
+      if (!r.ok || !j.ok) { holder.textContent = j.error || 'The image could not be generated right now.'; return; }
       if(!holder.isConnected)return false;
       holder.replaceWith(aiFigure(j, g));
       return true;
-    } catch { holder.textContent = 'The diagram could not be drawn right now. The text answer remains available.'; } finally {clearTimeout(timer);}
+    } catch { holder.textContent = 'The image could not be generated right now. The text answer remains available.'; } finally {clearTimeout(timer);}
   }
 
   function classroomFigure(d) {
@@ -88,26 +88,30 @@
     } catch { /* the text answer stands on its own */ }
   }
   function requested(text,previous){
+    const photo=/^(?:\/photo\b|(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:generate|create|draw|make|produce|render)\s+(?:me\s+)?(?:(?:a|an|the)\s+)?(?:photo(?:graph)?|(?:(?:highly|ultra|hyper|very)[ -]?)?(?:photo[ -]?)?realistic\s+(?:photo(?:graph)?|image|picture|portrait|scene)))\b\s*(?:(?:of|showing|depicting)\s+|[:–-]\s*)?([\s\S]*)$/i.exec(text);
+    if(photo)return {photo:true,subject:photo[1].trim()};
     const m=/^(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:(?:generate|create|draw|make|produce|render)\s+(?:me\s+)?(?:(?:a|an|the)\s+)?(?:(?:simple|educational|labelled|labeled|classroom|ai|detailed|colorful|scientific)\s+){0,3}(?:image|illustration|picture|diagram|visual|infographic)\b|(?:gumawa|lumikha) (?:ka )?ng (?:larawan|diagram)\b|\/image\b)\s*(?:(?:of|ng|tungkol sa|for|on|about|showing|depicting)\s+|[:–-]\s*)?(.*)$/i.exec(text);
     if(!m)return null;
     let subject=m[1].trim().replace(/[?.!]+$/,'');
     if(/^(?:it|that|this|this topic|the above|ito|nito)?$/i.test(subject))subject=previous||'';
     return subject;
   }
-  async function draw(row,subject,options){
+  async function draw(row,request,options){
+    const photo=request?.photo===true;
+    const subject=photo?request.subject:request;
     const bubble=row.querySelector('.bub');
     if(!subject||subject.length>600||/@|https?:|\d{6}/i.test(subject)){
-      bubble.textContent='Name a classroom topic without private details. Try “Generate an image of the water cycle.”';return false;
+      bubble.textContent=photo?'Try “/photo A mountain lake at sunset” without private details.':'Name a classroom topic without private details. Try “Generate an image of the water cycle.”';return false;
     }
     if(!options.online||options.noAI){
-      bubble.textContent=options.online?'AI drawing is off. Uncheck “No paid AI in chat” to request a new diagram.':'Connect to the internet to draw a new diagram.';return false;
+      bubble.textContent=options.online?'AI drawing is off. Uncheck “No paid AI in chat” to request a new image.':'Connect to the internet to draw a new image.';return false;
     }
     if(!root.scholiAccess?.can('visuals')){
       bubble.textContent='Your current plan does not include classroom visuals.';return false;
     }
     const holder=el('div',{className:'scholi-drawing'});
     holder.setAttribute('role','status');bubble.replaceChildren(holder);
-    return generate({label:subject.slice(0,100),prompt:'Create a classroom diagram about '+subject},row,holder);
+    return generate({label:subject.slice(0,100),photo,prompt:photo?subject:'Create a classroom diagram about '+subject},row,holder);
   }
   root.ScholiVisuals = { requested, draw, attach, attachLocal(row,diagram){const bub=row?.querySelector(".bub");if(bub&&diagram?.kind==="classroom-diagram"&&!bub.querySelector("[data-local-classroom]")){const fig=classroomFigure(diagram);fig.dataset.localClassroom="1";place(bub,fig);}} };
 })(typeof self !== 'undefined' ? self : globalThis);
