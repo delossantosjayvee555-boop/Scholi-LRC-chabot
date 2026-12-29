@@ -1,3 +1,4 @@
+import {allowedScene,photo} from '../lib/images/photo.mjs';
 import {account,phase9Enabled} from '../lib/chat-access.mjs';
 import {protectNodeRoute} from '../lib/feature-routes.mjs';
 /** ScholiNexus educational image generation. Requires OPENAI_API_KEY. */
@@ -48,8 +49,19 @@ async function handler(req,res){
  if(limited(req))return send(res,429,{ok:false,error:'Image generation limit reached. Please wait one minute before trying again.'});
  if(!process.env.OPENAI_API_KEY&&!hasAI())return send(res,503,{ok:false,error:'AI illustration is not configured by the librarian.'});
  let body=req.body;if(typeof body==='string'){try{body=JSON.parse(body)}catch{return send(res,400,{ok:false,error:'Invalid JSON.'})}}
- const prompt=clean(body?.prompt);if(prompt.length<8)return send(res,400,{ok:false,error:'Please describe the educational image you want.'});
+ const isPhoto=body?.mode==='photo';
+ const prompt=clean(body?.prompt);
+ if(isPhoto&&!allowedScene(prompt))return send(res,400,{ok:false,error:'Describe a school-safe scene in up to 600 characters without personal information.'});
+ if(isPhoto&&!process.env.NVIDIA_API_KEY)return send(res,503,{ok:false,error:'Photo generation is unavailable. Try a diagram with /image.'});
+ if(!isPhoto&&prompt.length<8)return send(res,400,{ok:false,error:'Please describe the educational image you want.'});
  {const st=await getSettings();if(!st.generationEnabled)return send(res,403,{ok:false,error:'AI illustration is switched off by the librarian.'});const readiness=await generationStatus(st);if(!readiness.available&&readiness.reason!=='daily-limit')return send(res,503,{ok:false,error:'AI illustration is not ready; the librarian must check its provider and shared usage settings.'});if(!await reserveGeneration(st.dailyGenerationLimit))return send(res,429,{ok:false,error:'The daily limit was reached or generation accounting is unavailable.'})}
+ if(isPhoto){
+  try{return send(res,200,await photo(prompt));}
+  catch(e){
+   console.warn('Photo request failed',e.status||'invalid response or timeout');
+   return send(res,e.status===429?429:502,{ok:false,error:'Could not generate this photo. Try another scene or try again later.'});
+  }
+ }
  const grade=clean(body?.grade||'Grade School',80),style=clean(body?.style||'clear educational illustration',120),ratio=['1024x1024','1536x1024','1024x1536'].includes(body?.size)?body.size:'1024x1024';
  const composed=`Create an original, age-appropriate educational visual for ${grade} learners. Visual style: ${style}. Topic and required content: ${prompt}. Make the visual clear, accurate, inclusive, uncluttered, and suitable for classroom learning. Use readable labels only when necessary. Do not invent factual data, citations, logos, or school insignia.`;
  if(hasAI()&&process.env.SCHOLI_IMAGE_PROVIDER!=='openai'){try{const svg=await drawSvg(composed,ratio);if(!svg)return send(res,502,{ok:false,error:'The diagram came back incomplete. Try again or ask for a simpler diagram.'});return send(res,200,{ok:true,mime:'image/svg+xml',image_data:Buffer.from(svg).toString('base64'),revised_prompt:composed,notice:'AI-suggested content rendered in ScholiNexus’s classroom diagram layout. Verify labels and factual details before classroom use.'})}catch(e){return send(res,e.status===429?429:502,{ok:false,error:'The diagram provider could not complete the request. Please try later.'})}}
