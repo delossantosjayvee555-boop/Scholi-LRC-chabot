@@ -18,7 +18,7 @@
   "rewrites": [
     {"source": "/school", "destination": "/staff/school.html"},
     {"source": "/librarian", "destination": "/staff/librarian.html"},
-    {"source": "/school-platform", "destination": "https://scholinexus.com/api/platform"},
+    {"source": "/school-platform", "destination": "/api/gateway?__p=school-platform"},
     {
       "source": "/api/metadata/refresh",
       "destination": "/api/metadata?refresh=1"

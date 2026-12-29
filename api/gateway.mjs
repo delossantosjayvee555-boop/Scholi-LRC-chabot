@@ -1,3 +1,4 @@
+import {schoolPlatform} from '../lib/school-platform.mjs';
 import {discover} from '../lib/discovery-directory.mjs';
 import {withScope} from '../lib/school-scope.mjs';
 import {report,enabled} from '../lib/allocation.mjs';
@@ -53,6 +54,7 @@ async function adapt(request, handler) {
 }
 const run = (method) => async (request) => withScope(async()=>{
  const r=restore(request),p=new URL(r.url).pathname;
+ if(p==='/api/school-platform')return schoolPlatform(r);
  if(p==='/api/robotics/tutor')return (await import('../lib/robotics/tutor.mjs')).tutor(r,aiText);
  if(p.startsWith('/api/robotics/'))return (await import('../lib/robotics/classroom.mjs')).classroom(r);
  if(p==='/api/chat/account')return account(r);

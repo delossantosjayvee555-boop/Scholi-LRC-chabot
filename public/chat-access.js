@@ -4,10 +4,6 @@
  staffStyle.rel='stylesheet';staffStyle.href='/staff/desk.css?v=2';document.head.append(staffStyle);
  const panel=el('adm')?.querySelector('.panel');
  if(panel&&el('admLogin')){
-  const banner=document.createElement('aside');
-  banner.className='deskBanner';
-  banner.innerHTML='<span>LIBRARY SERVICES</span><h3>School workspace</h3><p>Manage books, import your catalog and control patron access with your school account.</p><a href="/librarian">Open school dashboard &nbsp; →</a>';
-  el('admLogin').before(banner);
   const title=document.createElement('h3');title.textContent='Staff PIN access';
   el('admLogin').prepend(title);
   el('pinGo').textContent='Open staff panel';
@@ -17,30 +13,16 @@
  schoolSearch.id='schoolCatalogLink';
  schoolSearch.style.cssText='display:block;text-align:center;padding:10px;font-weight:650;color:inherit;text-decoration:underline';
  el('chatLogin')?.querySelector('small')?.before(schoolSearch);
- const staffLink=document.createElement('a');
- staffLink.href='/librarian';
- staffLink.textContent='School librarian dashboard';
- staffLink.id='schoolLibraryLink';
- staffLink.style.cssText='display:block;text-align:center;padding:10px 12px;border:1px solid currentColor;border-radius:10px;font-size:14px;font-weight:600;margin:10px 0';
- el('chatLogin')?.querySelector('small')?.before(staffLink);
  function schoolTools(j){
   const member=j.phase9===true&&/^[a-z0-9][a-z0-9-]{1,62}$/.test(j.tenant||'');
   const url=member?'/librarian?school='+encodeURIComponent(j.tenant):'/librarian';
-  let link=el('schoolLibraryShortcut');
-  if(!link){
-   link=document.createElement('a');link.id='schoolLibraryShortcut';
-   link.textContent='School dashboard';
-   el('chatBar')?.insertBefore(link,el('chatUsage'));
-  }
-  link.href=url;
   let search=el('memberCatalog');
   if(!search){
    search=document.createElement('a');search.id='memberCatalog';search.textContent='School catalog';
    search.style.cssText='color:inherit;text-decoration:underline;font-weight:600';
-   link.before(search);
+   el('chatBar')?.insertBefore(search,el('chatUsage'));
   }
   search.href=member?'/school?school='+encodeURIComponent(j.tenant):'/school';
-  link.hidden=member&&!window.scholiAccess.can('librarian_dashboard');
   if(member){
    const desk=el('staffDesk');
    if(desk)desk.onclick=()=>{
