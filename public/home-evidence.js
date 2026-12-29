@@ -73,12 +73,47 @@
   const statements=[...new Set(sentences)].slice(0,3);
   if(!statements.length){panel.append(empty());return}
   panel.append(el('small','Checking sources…'));
-  function source(r){
+  function copyButton(label,node){
+   const b=btn(label,async()=>{
+    const text=node.textContent;
+    try{
+     if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error();
+     // Only DOM-created text and emphasis tags are copied.
+     await navigator.clipboard.write([new ClipboardItem({
+      'text/plain':new Blob([text],{type:'text/plain'}),
+      'text/html':new Blob([node.outerHTML],{type:'text/html'})
+     })]);
+    }catch{
+     try{await navigator.clipboard.writeText(text)}
+     catch{
+      const range=document.createRange();range.selectNodeContents(node);
+      const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+      b.textContent='Selected · Use Copy';return;
+     }
+    }
+    b.textContent='Copied';setTimeout(()=>{b.textContent=label},1800);
+   });
+   return b;
+  }
+  function source(r,checked=false){
    if(!r?.text)return;
    let url;try{url=new URL(r.url)}catch{return}
    if(url.protocol!=='https:'||url.username||url.password)return;
+   const card=el('div',null,'apa-entry');
+   card.setAttribute('style','border-top:1px solid #c7dcd9;margin:12px 0;padding:12px 0 4px;overflow-wrap:anywhere');
+   const p=el('p');
+   p.setAttribute('style','padding-left:1.5em;text-indent:-1.5em;line-height:2;margin:6px 0');
+   if(Array.isArray(r.runs)&&r.runs.map(x=>x.t).join('')===r.text){
+    for(const run of r.runs)p.append(el(run.i?'em':'span',run.t));
+   }else p.textContent=r.text;
    const link=el('a','View source');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
-   const p=el('p',r.text+' ');p.append(link);return p;
+   card.append(el('strong','APA 7th edition'),p,copyButton('Copy reference',p),link);
+   if(checked&&r.intext){
+    const cite=el('span',r.intext);
+    const line=el('div');line.append(el('small','In-text citation  '),cite,copyButton('Copy citation',cite));
+    card.append(line);
+   }
+   return card;
   }
   try{
    const question=[previous.slice(0,140),text.slice(0,300)].filter(Boolean).join(' — ');
@@ -88,25 +123,26 @@
    const data=await response.json();
    if(!panel.isConnected||!can('citation_export')){panel.remove();return}
    if(!data.ok)throw Error();
-   const items=[],missing=[];
+   const items=[],missing=[],entries=new Map();
    for(const [i,claim] of statements.entries()){
     const match=data.citations?.[i]?.[0];
     const r=match?.quote&&data.references?.find(x=>x.id===match.source);
-    const entry=source(r);
+    const entry=entries.get(r?.id)||source(r,true);
     if(!entry){missing.push(claim);continue}
     const checked=match.claim||claim;
     if(!claim.startsWith(checked)){missing.push(claim);continue}
-    items.push(el('p',checked),el('blockquote','“'+match.quote+'”'),entry);
+    entries.set(r.id,entry);
+    items.push(el('p',r.intext?checked.replace(/[.]$/,'')+' '+r.intext+'.':checked),el('blockquote','“'+match.quote+'”'));
     if(checked!==claim)missing.push('Remaining details in this sentence: '+claim.slice(checked.length).replace(/^[, —–]+/,''));
    }
    panel.replaceChildren();
-   if(items.length)panel.append(el('h3','Supporting sources'),...items);
+   if(items.length)panel.append(el('h3','Supporting sources'),...items,...data.references.filter(r=>entries.has(r.id)).map(r=>entries.get(r.id)));
    if(missing.length){
     panel.append(empty());
     if(items.length)for(const claim of missing)panel.append(el('p',claim));
    }
-   const further=(data.further||[]).map(source).filter(Boolean);
-   if(further.length)panel.append(el('h3','Further reading'),...further);
+   const further=(data.further||[]).map(r=>source(r)).filter(Boolean);
+   if(further.length)panel.append(el('h3','Further reading'),el('small','Related by topic. These sources have not been checked against the answer.'),...further);
   }catch{
    if(panel.isConnected)panel.replaceChildren(empty(),el('small',' Source check unavailable.'));
   }

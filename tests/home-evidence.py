@@ -12,6 +12,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for width,paid in [(360,True),(1280,True),(390,False)]:
   t=b.new_page(viewport=dict(width=width,height=850),service_workers='block',reduced_motion='reduce')
+  t.context.grant_permissions(['clipboard-read','clipboard-write'])
   t.set_default_timeout(5500)
   calls=[]
   checks=[]
@@ -23,7 +24,7 @@ with sync_playwright() as pw:
     checks.append(route.request.post_data_json)
     assert paid and checks[-1]['mode']=='after-answer' and 'messages' not in checks[-1]
     if len(checks)==1:return route.fulfill(json=dict(ok=True,references=[],citations=[]))
-    return route.fulfill(json=dict(ok=True,references=[dict(id='A',text='Supported study (2020).',kind='scholarly',url='https://example.edu/paper'),dict(id='B',text='Unrelated study.',url='https://example.edu/other')],citations=[[dict(source='A',quote='Smith explained how specialization could increase productivity.'),dict(source='B',quote='Clouds form when air cools.')]]))
+    return route.fulfill(json=dict(ok=True,references=[dict(id='A',text='Supported study (2020).',intext='(Smith, 2020)',runs=[dict(t='Supported study',i=True),dict(t=' (2020).')],kind='scholarly',url='https://example.edu/paper'),dict(id='B',text='Unrelated study.',url='https://example.edu/other')],citations=[[dict(source='A',quote='Smith explained how specialization could increase productivity.'),dict(source='B',quote='Clouds form when air cools.')]]))
    if path=='/api/ask':
     calls.append(route.request.post_data_json)
     if calls[-1]['messages'][-1]['content']=='the father of economics':
@@ -62,6 +63,12 @@ with sync_playwright() as pw:
   if paid:
    t.get_by_text('Supported study (2020).',exact=False).first.wait_for()
    assert not t.get_by_text('Unrelated study.',exact=False).count()
+   assert t.locator('.apa-entry em').inner_text()=='Supported study'
+   t.get_by_role('button',name='Copy reference',exact=True).click()
+   t.get_by_text('Copied',exact=True).first.wait_for()
+   assert t.evaluate('navigator.clipboard.readText()')=='Supported study (2020).'
+   t.get_by_role('button',name='Copy citation',exact=True).click()
+   t.wait_for_function("async()=>await navigator.clipboard.readText()==='(Smith, 2020)'")
    assert 'the father of economics' in checks[-1]['question']
    assert t.get_by_text('Supporting sources',exact=True).count()==1
   else:assert not checks

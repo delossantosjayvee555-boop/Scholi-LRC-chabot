@@ -61,3 +61,16 @@ test('legacy public checks require an active account and skip school retrieval',
  assert.equal(result.statusCode,200);
  assert.deepEqual(result.body.references,[]);
 });
+test('topic metadata stays out of evidence and produces a DOI reference',async()=>{
+ const paper={title:'Fleming and penicillin',doi:'10.1234/test',journal:'Test Journal',type:'article',provider:'Crossref',authors:[{family:'Rivera',given:'Maria'}],year:2024,volume:'3',issue:'1',pages:'12-19',text:''};
+ const r=await checkAnswer(input,{library:async()=>[],web:async()=>[paper,paper],match:()=>assert.fail('metadata cannot be checked')});
+ assert.deepEqual(r.references,[]);
+ assert.equal(r.further.length,1);
+ assert.equal(r.further[0].text,'Rivera, M. (2024). Fleming and penicillin. Test Journal, 3(1), 12–19. https://doi.org/10.1234/test');
+ assert.equal(r.further[0].intext,'(Rivera, 2024)');
+ assert.deepEqual(r.further[0].runs.filter(x=>x.i).map(x=>x.t),['Test Journal','3']);
+});
+test('institutional sources use retrieved date and site without inventing an author',async()=>{
+ const r=await checkAnswer(input,{library:async()=>[],web:async()=>[{...record(1),publisher:'Example Museum',year:2021,publishedDay:'2021-03-07'}],match:()=>[citation]});
+ assert.equal(r.references[0].text,'Penicillin discovery 1. (2021, March 7). Example Museum. https://example.org/1');
+});
