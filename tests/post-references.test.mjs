@@ -41,3 +41,23 @@ test('anonymous request denied before any searches',async()=>{
  await handler({method:'POST',headers:{},body:{...input,mode:'after-answer'}},res);
  assert.equal(res.statusCode,401);
 });
+test('legacy public checks require an active account and skip school retrieval',async t=>{
+ const old=process.env;
+ process.env={...old,SCHOLI_PHASE9_PLATFORM:'off',UPSTASH_REDIS_REST_URL:'https://redis.example',UPSTASH_REDIS_REST_TOKEN:'fixture'};
+ t.after(()=>{process.env=old});
+ let disabled='1';
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  assert.equal(url,'https://redis.example/multi-exec');
+  return Response.json(JSON.parse(opts.body).map(([op])=>({result:op==='GET'?'user@example.org':op==='TTL'?600:[disabled,null,null,null]})));
+ });
+ const run=async()=>{
+  const res={setHeader(){},end(body){this.body=JSON.parse(body)}};
+  await handler({method:'POST',headers:{cookie:'__Host-scholi-chat='+'a'.repeat(64)},body:{question:'What?',statements:['This is what it is.'],mode:'after-answer'}},res);
+  return res;
+ };
+ assert.equal((await run()).statusCode,403);
+ disabled='0';
+ const result=await run();
+ assert.equal(result.statusCode,200);
+ assert.deepEqual(result.body.references,[]);
+});

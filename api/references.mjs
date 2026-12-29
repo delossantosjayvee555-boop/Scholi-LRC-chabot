@@ -1,4 +1,4 @@
-import {requireFeature,phase9Enabled} from '../lib/chat-access.mjs';
+import {account,requireFeature,phase9Enabled} from '../lib/chat-access.mjs';
 import {withScope} from '../lib/school-scope.mjs';
 import {checkAnswer} from '../lib/post-references.mjs';
 /**
@@ -50,10 +50,11 @@ async function handler(req, res) {
     post=body.mode==='after-answer';
   } catch (e) { return send(res, 400, { ok: false, error: e instanceof SyntaxError ? 'The request was not readable.' : e.message }); }
   if(post){
-    if(!phase9Enabled())return send(res,403,{ok:false,error:'School access verification required.'});
+    // Legacy sessions can check public evidence only. No school DB or embedding calls.
+    const library=phase9Enabled()?undefined:async()=>[];
     if(input.statements.length>3||/@|https?:|www\.|\d{5}|\b(?:password|student id|email|phone|private|account|borrower)\b/i.test([input.question,...input.statements].join(' ')))
       return send(res,400,{ok:false,error:'Use short public facts only.'});
-    try{return send(res,200,{ok:true,...await checkAnswer(input,{ai})})}
+    try{return send(res,200,{ok:true,...await checkAnswer(input,{ai,library})})}
     catch{return send(res,502,{ok:false})}
   }
   if (!hasAI()) return send(res, 503, { ok: false, error: 'References need the AI service. Ask the librarian to set OPENCHEAP_API_KEY.' });
@@ -74,6 +75,12 @@ async function handler(req, res) {
 export default function protectedHandler(req,res){
  return withScope(async()=>{
   const request=new Request('https://chat.scholinexus.com/api/references',{method:req.method,headers:req.headers});
+  if(!phase9Enabled()){
+   const state=await account(new Request(request.url,{headers:request.headers}));
+   if(!state.ok)return send(res,state.status,await state.json());
+   if(!(await state.json()).email)return send(res,401,{ok:false,error:'Sign in to check references.'});
+   return handler(req,res);
+  }
   const denied=await requireFeature(request,'citation_export');
   if(denied)return send(res,denied.status,await denied.json());
   return handler(req,res);
