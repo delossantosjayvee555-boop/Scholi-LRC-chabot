@@ -49,7 +49,7 @@
    const map=el('div','','scholi-concept-map'+(v.layout==='flow'?' scholi-flow-map':''));map.append(el('div',v.topic||'Main idea','scholi-concept-root'));const nodes=el('div','','scholi-concept-nodes');
    v.nodes.slice(0,6).forEach((n,i)=>{if(v.layout==='flow'&&i>0){const arrow=el('span','↓','scholi-flow-arrow');arrow.setAttribute('aria-hidden','true');nodes.append(arrow);}const card=el('article','','scholi-concept-node');card.append(el('strong',n.label),el('p',n.detail));nodes.append(card);});map.append(nodes);section.append(map);
   }else return;
-  if(v.notice)section.append(el('p',v.notice,'small'));placeVisual(bub,section);
+  if(v.notice)section.append(el('p',v.notice,'small'));placeVisual(bub,section);root.ScholiVisualTools?.presentation(section,v);
  }
  function attach(row,j,ask){
   const bub=row?.querySelector('.bub');if(!bub||!j.reply)return;

@@ -94,7 +94,10 @@
     const r=match?.quote&&data.references?.find(x=>x.id===match.source);
     const entry=source(r);
     if(!entry){missing.push(claim);continue}
-    items.push(el('p',claim),el('blockquote','“'+match.quote+'”'),entry);
+    const checked=match.claim||claim;
+    if(!claim.startsWith(checked)){missing.push(claim);continue}
+    items.push(el('p',checked),el('blockquote','“'+match.quote+'”'),entry);
+    if(checked!==claim)missing.push('Remaining details in this sentence: '+claim.slice(checked.length).replace(/^[, —–]+/,''));
    }
    panel.replaceChildren();
    if(items.length)panel.append(el('h3','Supporting sources'),...items);

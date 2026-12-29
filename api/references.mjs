@@ -1,5 +1,5 @@
 import {account,requireFeature,phase9Enabled} from '../lib/chat-access.mjs';
-import {withScope} from '../lib/school-scope.mjs';
+import {withScope,school} from '../lib/school-scope.mjs';
 import {checkAnswer} from '../lib/post-references.mjs';
 /**
  * ScholiNexus APA 7 references.
@@ -51,7 +51,7 @@ async function handler(req, res) {
   } catch (e) { return send(res, 400, { ok: false, error: e instanceof SyntaxError ? 'The request was not readable.' : e.message }); }
   if(post){
     // Legacy sessions can check public evidence only. No school DB or embedding calls.
-    const library=phase9Enabled()?undefined:async()=>[];
+    const library=phase9Enabled()&&school()?undefined:async()=>[];
     if(input.statements.length>3||/@|https?:|www\.|\d{5}|\b(?:password|student id|email|phone|private|account|borrower)\b/i.test([input.question,...input.statements].join(' ')))
       return send(res,400,{ok:false,error:'Use short public facts only.'});
     try{return send(res,200,{ok:true,...await checkAnswer(input,{ai,library})})}

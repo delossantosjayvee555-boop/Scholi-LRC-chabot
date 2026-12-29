@@ -1,3 +1,4 @@
+import {account,phase9Enabled} from '../lib/chat-access.mjs';
 import {protectNodeRoute} from '../lib/feature-routes.mjs';
 /** ScholiNexus educational image generation. Requires OPENAI_API_KEY. */
 import { hasAI } from '../lib/ai.mjs';
@@ -57,4 +58,11 @@ async function handler(req,res){
 }
 
 
-export default function protectedHandler(req,res){return protectNodeRoute('/api/images',handler,req,res);}
+export default async function protectedHandler(req,res){
+ if(req.method==='POST'&&!phase9Enabled()){
+  const state=await account(new Request('https://chat.scholinexus.com/api/images',{headers:req.headers}));
+  if(!state.ok)return send(res,state.status,await state.json());
+  if(!(await state.json()).email)return send(res,401,{ok:false,error:'Sign in to draw a classroom diagram.'});
+ }
+ return protectNodeRoute('/api/images',handler,req,res);
+}

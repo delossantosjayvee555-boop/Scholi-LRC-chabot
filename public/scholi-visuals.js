@@ -28,6 +28,7 @@
     const fig = el('figure', { className: 'scholi-visual' }, [img, cap, rep]);
     fig.style.cssText = 'margin:12px 0;padding:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff';
     cap.style.cssText = 'font-size:.85em;color:#334155;margin-top:6px';
+    root.ScholiVisualTools?.figure(fig);
     return fig;
   }
 
@@ -39,17 +40,20 @@
     cap.style.cssText = 'font-size:.85em;color:#334155;margin-top:6px';
     const fig = el('figure', { className: 'scholi-visual ai' }, [img, cap]);
     fig.style.cssText = 'margin:12px 0;padding:8px;border:1px dashed #6366f1;border-radius:12px;background:#fff';
+    root.ScholiVisualTools?.figure(fig);
     return fig;
   }
 
   async function generate(g, row, holder) {
-    holder.textContent = 'Drawing a diagram…';
+    holder.textContent = 'Drawing a classroom diagram…';
     const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),65000);
     try {
-      const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: g.prompt, size: '1536x1024', style: 'clean labelled classroom diagram' }),signal:ac.signal });
+      const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json', ...(root.scholiOwnerView?{'x-scholi-view':'owner'}:{}) }, body: JSON.stringify({ prompt: g.prompt, size: '1536x1024', style: 'clean labelled classroom diagram' }),signal:ac.signal });
       const j = await r.json();
       if (!r.ok || !j.ok) { holder.textContent = j.error || 'The diagram could not be drawn right now.'; return; }
+      if(!holder.isConnected)return false;
       holder.replaceWith(aiFigure(j, g));
+      return true;
     } catch { holder.textContent = 'The diagram could not be drawn right now. The text answer remains available.'; } finally {clearTimeout(timer);}
   }
 
@@ -61,6 +65,7 @@
     const fig=el('figure',{className:'scholi-visual'},[img,cap]);
     fig.style.cssText='margin:12px 0;padding:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff';
     cap.style.cssText='font-size:.85em;color:#334155;margin-top:6px';
+    root.ScholiVisualTools?.figure(fig);
     return fig;
   }
 
@@ -82,5 +87,27 @@
       }
     } catch { /* the text answer stands on its own */ }
   }
-  root.ScholiVisuals = { attach, attachLocal(row,diagram){const bub=row?.querySelector(".bub");if(bub&&diagram?.kind==="classroom-diagram"&&!bub.querySelector("[data-local-classroom]")){const fig=classroomFigure(diagram);fig.dataset.localClassroom="1";place(bub,fig);}} };
+  function requested(text,previous){
+    const m=/^(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:(?:generate|create|draw|make|produce|render)\s+(?:me\s+)?(?:(?:a|an|the)\s+)?(?:(?:simple|educational|labelled|labeled|classroom|ai|detailed|colorful|scientific)\s+){0,3}(?:image|illustration|picture|diagram|visual|infographic)\b|(?:gumawa|lumikha) (?:ka )?ng (?:larawan|diagram)\b|\/image\b)\s*(?:(?:of|ng|tungkol sa|for|on|about|showing|depicting)\s+|[:–-]\s*)?(.*)$/i.exec(text);
+    if(!m)return null;
+    let subject=m[1].trim().replace(/[?.!]+$/,'');
+    if(/^(?:it|that|this|this topic|the above|ito|nito)?$/i.test(subject))subject=previous||'';
+    return subject;
+  }
+  async function draw(row,subject,options){
+    const bubble=row.querySelector('.bub');
+    if(!subject||subject.length>600||/@|https?:|\d{6}/i.test(subject)){
+      bubble.textContent='Name a classroom topic without private details. Try “Generate an image of the water cycle.”';return false;
+    }
+    if(!options.online||options.noAI){
+      bubble.textContent=options.online?'AI drawing is off. Uncheck “No paid AI in chat” to request a new diagram.':'Connect to the internet to draw a new diagram.';return false;
+    }
+    if(!root.scholiAccess?.can('visuals')){
+      bubble.textContent='Your current plan does not include classroom visuals.';return false;
+    }
+    const holder=el('div',{className:'scholi-drawing'});
+    holder.setAttribute('role','status');bubble.replaceChildren(holder);
+    return generate({label:subject.slice(0,100),prompt:'Create a classroom diagram about '+subject},row,holder);
+  }
+  root.ScholiVisuals = { requested, draw, attach, attachLocal(row,diagram){const bub=row?.querySelector(".bub");if(bub&&diagram?.kind==="classroom-diagram"&&!bub.querySelector("[data-local-classroom]")){const fig=classroomFigure(diagram);fig.dataset.localClassroom="1";place(bub,fig);}} };
 })(typeof self !== 'undefined' ? self : globalThis);
