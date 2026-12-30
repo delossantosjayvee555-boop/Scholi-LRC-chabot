@@ -492,7 +492,10 @@ let CFG = Object.assign({}, FALLBACK);
 let localLessonTopic = "";
 let conversationVersion=0;
 let deviceHistory = [];
-let msgs = [];          // conversation context for this session only
+let msgs = [];
+function boundConversation(){
+ msgs=window.ScholiFollowupContext?.sessionWindow?.(msgs)??msgs.slice(-16);
+}          // conversation context for this session only
 let busy = false;
 let AUD = "";            // learner | teacher | parent (chosen by the visitor, kept for this chat only)
 
@@ -809,7 +812,7 @@ async function send(text, already) {
       const done=await ScholiVisuals.draw(row,drawTopic,options);
       if(done&&version===conversationVersion&&row.isConnected){
         msgs.push({role:"user",content:text},{role:"assistant",content:drawTopic.photo?"AI-generated scene of "+drawTopic.subject:"Classroom diagram of "+drawTopic});
-        localLessonTopic="";
+        boundConversation();localLessonTopic="";
       }
     }finally{busy=false;$("send").disabled=false;$("q").focus()}
     return;
@@ -883,7 +886,7 @@ async function send(text, already) {
       localLessonTopic=j.local&&j.lessonTitle?j.lessonTitle:"";
       if(j.local)msgs.pop();else msgs.push({ role: "assistant", content: j.reply.split(/\n## (?:Supplementary RRL|Supporting literature|References)\b/i)[0].slice(0,1200) });
       deviceHistory=j.onDevice?[...(deviceHistory.length?deviceHistory:publicHistory),{role:'user',content:text},{role:'assistant',content:j.reply}].slice(-4):[];
-      if(j.local)msgs=[];
+      if(j.local)msgs=[];else boundConversation();
       let extra = null;
       if (j.suggest) {
         extra = document.createElement("div");

@@ -26,19 +26,40 @@ function contextualFollowUp(text){
  || /^(?:sino|saan|kailan|bakit|paano)\s+(?:ito|iyon|iyan|siya|sila)(?:\s+\S+){0,3}$/i.test(q)
  || /^(?:give|show|answer|explain)\s+(?:me\s+)?(?:the\s+)?(?:5\s*)?wh[- ]?(?:and h\s+)?questions?(?:\s+(?:about|for|of)\s+(?:it|this|that))?$/i.test(q);
 }
+// Bound only the model's working copy. The visible transcript stays intact.
+function sessionWindow(messages){
+ if(messages.length<=16)return messages;
+ const recent=messages.slice(-14);
+ const explicit=m=>m.role==='user'&&!contextualFollowUp(m.content);
+ if(!recent.some(explicit)){
+  for(let i=messages.length-15;i>=0;i--){
+   if(explicit(messages[i])&&messages[i+1]?.role==='assistant')
+    return [messages[i],messages[i+1],...recent];
+  }
+ }
+ return messages.slice(-16);
+}
+
 function contextualMessages(messages,reviewedTopic,question){
  // Only a public reviewed lesson title is carried from the local session.
  // Never send the local answer, saved metadata or private documents.
  // Keep the latest explicit topic and its reply across short follow-ups.
- // Fit three exchanges within the existing history and request budgets.
+ // Keep four short exchanges, shrinking older excerpts only when necessary.
  if(!reviewedTopic&&contextualFollowUp(question)){
   const prior=messages.slice(0,-1);
   let i=prior.length-1;
   while(i>=0&&(prior[i].role!=='user'||contextualFollowUp(prior[i].content)))i--;
   if(i>=0){
    const turns=prior.slice(i);
-   const selected=turns.length>6?[...turns.slice(0,2),...turns.slice(-4)]:turns;
-   return [...selected.map(m=>({role:m.role,content:String(m.content).slice(0,m.role==='user'?650:1100)})),...messages.slice(-1)];
+   const selected=turns.length>8?[...turns.slice(0,2),...turns.slice(-6)]:turns;
+   const kept=selected.map(m=>({role:m.role,content:String(m.content).slice(0,m.role==='user'?650:1100)}));
+   // Leave headroom under the server's 1,500 estimated history tokens.
+   let excess=kept.reduce((n,m)=>n+m.content.length,0)-5600;
+   for(let j=2;j<kept.length-2&&excess>0;j++){
+    const m=kept[j],cut=Math.min(excess,Math.max(0,m.content.length-320));
+    if(cut){m.content=m.content.slice(0,-cut).replace(/[\uD800-\uDBFF]$/,'');excess-=cut}
+   }
+   return [...kept,...messages.slice(-1)];
   }
  }
  return reviewedTopic
@@ -46,5 +67,5 @@ function contextualMessages(messages,reviewedTopic,question){
   : messages.slice(-8);
 }
 
-root.ScholiFollowupContext={contextualFollowUp,contextualMessages,questionLanguage};
+root.ScholiFollowupContext={contextualFollowUp,contextualMessages,questionLanguage,sessionWindow};
 })(typeof window==="undefined"?globalThis:window);
