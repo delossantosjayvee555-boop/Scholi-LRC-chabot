@@ -356,10 +356,10 @@ if (!window.scholiOwnerView) {
     <div id="dqSlot"></div>
     <section class="panel-card word fx-card"><h3 role="heading" aria-level="2"><i aria-hidden="true">📝</i> Word of the day</h3><b id="wodWord">Bibliophile</b><p id="wodMean">A person who loves books.</p><button type="button" class="textbtn" id="wodAsk">Ask ScholiNexus about it →</button></section>
     <section class="panel-card fact-card fx-card"><h3><i aria-hidden="true">💡</i> Did you know?</h3><p id="factText" aria-live="polite">Octopuses have three hearts.</p><button type="button" class="textbtn" id="factNext">Another fact →</button></section>
-    <section class="panel-card info-card" aria-label="Library information">
-      <div><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>Hours</b><em id="infoHours" style="font-style:normal">Mon-Fri 7:00 AM to 4:30 PM</em></span></div>
-      <div><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.200-7-11.500A7 7 0 0 1 19 9.500C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span><b>Location</b><em id="infoLoc" style="font-style:normal">Near Gate 3</em></span></div>
-      <div><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.500 7.500L12 13l8.500-5.500"/></svg><span><b>Email</b><a id="infoMail" href="mailto:gslibrary@ssam.edu.ph">gslibrary@ssam.edu.ph</a></span></div>
+    <section class="panel-card info-card" aria-label="School library">
+      <h3>Your school library</h3>
+      <p>Sign in to see your catalog, opening hours, policies and announcements.</p>
+      <a href="/school">Open school chatbot &amp; catalog →</a>
     </section>
     <section class="panel-card sidebar-video" aria-label="Videos"><h3>Videos</h3><a class="tile" href="/video-library.html"><span class="badge" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg></span><b>Scholi Video Library</b><small>Browse by grade and subject</small></a></section>
     <div id="homeTiles"><h3 class="feature-heading">Feature Tools</h3>
@@ -487,7 +487,7 @@ if (!window.scholiOwnerView) {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safe = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }, sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } } };
-const FALLBACK = { catalog_url:"http://121.58.237.99:8080/", email: "gslibrary@ssam.edu.ph", location: "Near Gate 3", hours: [{ days: "Monday to Friday", time: "7:00 AM to 4:30 PM" }, { days: "Saturday", time: "8:00 AM to 12:00 NN" }], links: [], notices: [], announcements: [], reservation_url: "", pda_url: "" };
+const FALLBACK = {catalog_url:"",email:"",location:"",hours:[],links:[],notices:[],announcements:[],reservation_url:"",pda_url:""};
 let CFG = Object.assign({}, FALLBACK);
 let localLessonTopic = "";
 let conversationVersion=0;
@@ -531,8 +531,9 @@ function chipRow(items) {
   items.forEach((it) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (it.alt ? " alt" : ""); b.textContent = it.label; b.onclick = () => { d.remove(); it.run(); }; d.appendChild(b); });
   return d;
 }
-const mailLink = (subject, body) => "mailto:" + CFG.email + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body || "");
-const contactHtml = () => "<p>Please ask the librarian: <a href=\"" + mailLink("Question for the library") + '">' + esc(CFG.email) + "</a></p>";
+const mailLink = () => window.scholiOwnerView&&CFG.email?"mailto:"+CFG.email:"/school";
+const contactHtml = () => '<p><a href="/school">Open your school chatbot and catalog</a> to check the information published by your librarian.</p>';
+const schoolPrompt = () => addBot(contactHtml());
 
 /* ---------- quick replies ---------- */
 const ask = (t, a) => send(t, a);
@@ -540,13 +541,8 @@ const Q = {
   guide() { ask("Library questions"); },
   destiny() { ask("Follett Destiny"); },
   resources() { ask("What online resources do you have?"); },
-  find() { addMe("Find a book"); addBot("<p>Great! 📚 What do you like to read about? Tap one or type your own idea.</p>", chipRow(["Animals", "Dinosaurs", "Funny stories", "Filipino stories", "Science", "Surprise me!"].map((x) => ({ label: x, run: () => ask(x === "Surprise me!" ? "Surprise me with a good book" : "I want books about " + x.toLowerCase()) })))); },
-  borrow() { addMe("Borrowing rules"); ask("What are the borrowing rules?", true); },
-  suggest() { addMe("Suggest a book"); addBot("<p>Happy to help! Tell me the <b>title</b> of the book you want the library to get, and the author if you know it. Are you a learner, a teacher or a parent?</p>", chipRow(["Learner", "Teacher", "Parent"].map((x) => ({ label: x, run: () => ask("I am a " + x.toLowerCase() + " and I want to suggest a book") })))); },
-  librarian() { addMe("Ask the librarian"); addBot("<p><b>Learning Resource Center</b></p><p>Email: <a href=\"" + mailLink("Question for the library") + '">' + esc(CFG.email) + "</a></p><p>" + esc(CFG.location) + "</p>" + hoursHtml(), liveOn() ? chipRow([{label:"Start live chat",run:startLive}]) : null); },
-  hours() { addMe("Library hours"); addBot(hoursHtml() + "<p>" + esc(CFG.location) + "</p>" + (activeNotices().length ? "<p><b>Notice:</b> " + activeNotices().map((n) => esc(n.text)).join(" ") + "</p>" : "")); },
-  search() { addMe("Advanced search"); ask("search help", true); },
-  teachers() { addMe("For teachers"); addBot("<p>What do you need?</p>", chipRow([{ label: "📅 Open reservation page", go: "/reservation.html" }, { label: "Reserve a section", q: "How do I reserve a library section for my class?" }, { label: "📖 Professional reading list", go: "/reading-list.html" }, { label: "Plan priorities", q: "What are the collection plan priorities?" }, { label: "Donations & policies", q: "What is the policy on donations and selection of books?" }].map((x) => ({ label: x.label, run: () => x.go ? location.assign(x.go) : ask(x.q) })))); },
+  find:schoolPrompt,borrow:schoolPrompt,suggest:schoolPrompt,librarian:schoolPrompt,hours:schoolPrompt,search:schoolPrompt,
+  teachers:schoolPrompt
 };
 function statusHtml() { return CFG.status ? '<p><span class="openpill' + (CFG.status.open ? "" : " no") + '">' + (CFG.status.open ? "🟢 " : "🔴 ") + esc(CFG.status.text) + "</span></p>" : ""; }
 function hoursHtml() { return statusHtml() + "<ul>" + (CFG.hours || []).map((h) => "<li><b>" + esc(h.days) + ":</b> " + esc(h.time) + "</li>").join("") + "</ul>"; }
@@ -598,6 +594,7 @@ async function fbRun() {
   } catch (e) { $("fbSum").textContent = "The catalog could not be searched right now. Please ask the librarian."; }
 }
 function openFinder(q, coll) {
+  if(!window.scholiOwnerView){location.assign("/school");return;}
   fbBack = document.activeElement; FND.q = q || ""; FND.coll = coll || ""; FND.page = 1; $("fbQ").value = FND.q; $("fb").hidden = false; document.body.style.overflow = "hidden";
   const lib = $("fbLib"); lib.innerHTML = '<option value="GS">Library</option>' + (fbAud() === "learner" ? "" : '<option value="all">All libraries (GS, JHS, SHS, Archives)</option><option value="JHS">JHS Library</option><option value="SHS">SHS Library</option>'); lib.disabled = fbAud() === "learner";
   if (!$("fbQuick").children.length) [["New arrivals", "", "", "newest"], ["Easy Books", "", "Easy Books"], ["Fiction", "", "Fiction"], ["Filipiniana", "", "Filipiniana"], ["Reference", "", "Reference"], ["Scholastic Reading Center", "", "Scholastic Reading Center"]].forEach(([lab, q2, c, s]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = lab; b.onclick = () => { $("fbQ").value = ""; $("fbSort").value = s || "relevance"; FND.q = ""; FND.coll = c || ""; FND.page = 1; fbRun(); }; $("fbQuick").appendChild(b); });
@@ -785,6 +782,7 @@ if(window.LanguageModel?.availability){
 async function send(text, already) {
   text = String(text || "").trim(); if (!text || busy) return;
   if (!already) addMe(text);
+  if(!window.scholiOwnerView&&/\b(library (?:hours|time|policies|announcements?|schedule|location|rules|services)|opening hours|borrowing rules|school announcements?|find (?:me )?(?:a |some )?books?|search (?:the )?catalog|do you have (?:a |any )?books?|ask the librarian)\b|^(?:announcements?|search:|catalog:)/i.test(text))return schoolPrompt();
   const cmd = /^\/(deep-research|deep|framework)\b\s*(.*)$/i.exec(text);
   if (cmd && !navigator.onLine) { addBot("<p>Deep research requires a connection to retrieve sources. Your local learning guide and saved metadata remain available offline.</p>");return; }
   if (cmd) return runDeep(/^framework$/i.test(cmd[1]) ? "framework" : "deep", cmd[2].trim());
@@ -825,6 +823,7 @@ async function send(text, already) {
     if(!continuing&&!scholar&&route.mode==="normal"){
       const guide=await import("/library-guide.mjs").catch(()=>null);
       j=guide?.guide(text,AUD||"learner",CFG,publicHistory.at(-1)?.content);
+      if(j&&!window.scholiOwnerView){typing.remove();msgs.pop();busy=false;$("send").disabled=false;return schoolPrompt();}
     }
     if(!continuing||!options.online||options.noAI||visualFollow)j ||= await localEngine?.localResult(route,options);
     if(!j&&!options.online&&window.ScholiOffline)j=ScholiOffline.answer(text,options.level);
@@ -880,6 +879,9 @@ async function send(text, already) {
     j=j||{};
     if(j.local&&window.ScholiHomePresentation)j=ScholiHomePresentation.enrich(route.original,j);
     typing.remove();
+    if(!window.scholiOwnerView&&(j.guideId||j.book||j.books?.items||['catalog','library_info'].includes(j.intent?.type||j.intent))){
+      msgs.pop();busy=false;$("send").disabled=false;return schoolPrompt();
+    }
     if (!res.ok || !j.reply) { msgs.pop(); const wait = res.status === 429; const rr = addBot("<p>" + esc(j.message || "ScholiNexus cannot answer right now.") + "</p>" + (j.error === "unavailable" || !j.message ? contactHtml() : "")); if (!wait && res.status !== 400) retryBtn(rr, text); }
     else {
       if(!j.local&&localLessonTopic)msgs=[...publicHistory,{role:"user",content:route.original}];
@@ -1035,6 +1037,12 @@ function drawBanners() {
   (CFG.announcements || []).filter((n) => { const t = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }); return (!n.from || n.from <= t) && (!n.until || n.until >= t); }).forEach((n) => b.insertAdjacentHTML("beforeend", '<div class="banner ann">📣 ' + esc(n.text) + "</div>"));
 }
 async function loadConfig() {
+  if(!window.scholiOwnerView){
+    $("patronLive").disabled=false;
+    $("patronLive").textContent="School library";
+    $("patronLive").onclick=()=>location.assign("/school");
+    return;
+  }
   try { const r = await fetch("/api/config"); if (!r.ok) throw 0; CFG = Object.assign({}, FALLBACK, await r.json()); safe.set("scholi_cfg", JSON.stringify(CFG)); }
   catch (e) { try { const c = JSON.parse(safe.get("scholi_cfg") || "null"); if (c) CFG = Object.assign({}, FALLBACK, c); CFG.status = null; } catch (x) { } }
   $("patronLive").disabled=false;
@@ -1292,17 +1300,7 @@ function deepLink() {
   showFact();
   $("wodAsk").onclick = () => { body.classList.remove("athome"); ask("What does the word " + word[0].toLowerCase() + " mean?"); };
   $("q").addEventListener("focus", () => { if (innerWidth < 760) $("q").scrollIntoView({ block: "end", behavior: "smooth" }); });
-  function fillInfo() {
-    try {
-      const h = (CFG.hours || []).map((x) => x.days.replace("Monday to Friday", "Mon-Fri").replace("Saturday", "Sat") + " " + x.time).join(" · ");
-      if (h) $("infoHours").textContent = h;
-      const old = $("infoHours").parentNode.querySelector(".openpill"); if (old) old.remove();
-      if (CFG.status) { const pl = document.createElement("span"); pl.className = "openpill" + (CFG.status.open ? "" : " no"); pl.textContent = (CFG.status.open ? "● " : "● ") + CFG.status.text; $("infoHours").parentNode.appendChild(pl); }
-      if (CFG.kb_date && $("kbdate")) $("kbdate").textContent = "Library information last updated " + CFG.kb_date + ".";
-      if (CFG.location) $("infoLoc").textContent = CFG.location;
-      if (CFG.email) { $("infoMail").textContent = CFG.email; $("infoMail").href = "mailto:" + CFG.email; }
-    } catch (e) { }
-  }
+
   function fillAnnouncements() {
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
     const list = (CFG.announcements || []).filter((n) => (!n.from || n.from <= today) && (!n.until || n.until >= today));
@@ -1313,8 +1311,8 @@ function deepLink() {
   }
   if ($("annManage")) $("annManage").onclick = () => $("admOpen").click();
   const prev = window.drawBanners;
-  if (typeof prev === "function") window.drawBanners = function () { prev.apply(this, arguments); fillInfo(); fillAnnouncements(); };
-  fillInfo(); fillAnnouncements(); setTimeout(() => { fillInfo(); fillAnnouncements(); }, 1500);
+  if (typeof prev === "function") window.drawBanners = function () { prev.apply(this, arguments); fillAnnouncements(); };
+  fillAnnouncements(); setTimeout(() => { fillAnnouncements(); }, 1500);
   const TIPS = ["Put quotation marks around a phrase to search for those exact words together.", "Combine keywords with AND, OR and NOT to narrow or widen your results.", "Check a source with CRAAP: Currency, Relevance, Authority, Accuracy and Purpose.", "Write down the author, year, title and link while you read, so citing is easy later.", "A paraphrase still needs a citation, because the idea is not yours.", "Read the abstract first to decide whether an article is worth reading in full.", "A good article's reference list can lead you to more sources on your topic.", "In APA 7 style, in-text citations show the author's surname and the year.", "If an article has a DOI, include it in your reference.", "Too many results? Add a place, a year or a group of people to your search."];
   let tip = Math.floor((Date.now() + 8 * 36e5) / 864e5) % TIPS.length;
   /* The research tip card was replaced by Top borrowers / Top 10 books (scholi-top.js); this only runs if a page still has the old card. */
