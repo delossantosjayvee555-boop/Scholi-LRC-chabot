@@ -17,7 +17,11 @@ def serve(route):
     if action=='schoolBrand':r.update(name='Alpha')
     elif action in ('librarianLogin','ownerLogin','schools','librarianWorkspace'):
         w=dict(**labels,owner=owner,schools=[s],access={'onboarding':True})
-        if action.endswith('Login'):r.update(token='fixture',workspace=w)
+        if action=='librarianLogin' and width!=768:
+            assert d.get('autoSchool') and 'school' not in d
+        if action=='librarianLogin' and width==1366:
+            r.update(token='fixture',choices=[dict(slug='alpha',name='Alpha'),dict(slug='beta',name='Beta')])
+        elif action.endswith('Login'):r.update(token='fixture',workspace=w)
         else:r.update(w)
     elif action=='catalogCover':
         assert d['school']=='alpha' and d['id']==1
@@ -51,12 +55,18 @@ with sync_playwright() as p:
         t.set_default_timeout(4500)
         t.route('**/*',serve)
         t.goto('https://school.test/librarian')
-        t.locator('input[name=school]').fill('Alpha')
-        t.locator('#schoolPicker button').click()
-        assert t.url.endswith('/librarian?school=alpha')
+        assert t.locator('#login').is_visible()
+        assert not t.locator('#schoolPicker').is_visible()
+        if width==768:
+            t.click('#manualSchool')
+            t.locator('input[name=school]').fill('Alpha')
+            t.locator('#schoolPicker button').click()
+            assert t.url.endswith('/librarian?school=alpha')
         t.fill('#email','admin@example.org')
         t.fill('#password','synthetic')
         t.click('#login button')
+        if width==1366:
+            t.locator('#assignedSchools').get_by_text('Alpha',exact=True).click()
         click=lambda label:t.get_by_text(label,exact=True).first.click()
         try:
             t.get_by_text('Add book',exact=True).wait_for()

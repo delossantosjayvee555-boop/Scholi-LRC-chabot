@@ -86,8 +86,9 @@ function planPanel(p){
  p.append(btn('Refresh access',()=>refresh(),'ghost'));
 }
 async function refresh(initial){
- const data=initial??await (librarianPage?api('librarianWorkspace',{school:targetSchool}):api('schools'));
- if(librarianPage&&(data.schools?.length!==1||data.schools[0].slug!==targetSchool||
+ const data=initial??await (librarianPage?api('librarianWorkspace',{school:school?.slug||targetSchool}):api('schools'));
+ if(librarianPage&&(data.schools?.length!==1||!data.schools[0]?.slug||
+    ((targetSchool||school?.slug)&&data.schools[0].slug!==(targetSchool||school?.slug))||
     data.schools[0].role!=='admin'||data.schools[0].account_kind!=='institution')){
   throw Error('This school requires an assigned librarian account.');
  }
@@ -156,12 +157,13 @@ async function enter(j,isPatron=false){
  else if(targetSchool&&signInQuery.get('chat')==='1')tab='assistant';
  await refresh(j.workspace);$('welcome').hidden=true;$('loginSection').hidden=true;$('workspace').hidden=false;$('account').hidden=false;if(mainSite)$('personalWorkspace').hidden=patron||token.startsWith('personal_');$('loginStatus').textContent='';$('workspace').scrollIntoView({block:'start'});if(mainSite&&pendingCode&&!$('joinSchool').hidden)$('joinSchool').click();else {pendingCode=null;if(targetSchool&&!isOwner&&school?.slug!==targetSchool){if(mainSite&&!$('joinSchool').hidden)$('joinSchool').click();notice('This account has no access to the requested school. Ask its librarian for a code.');}}}
 function leave(){
+ if(librarianPage&&$('assignedSchools')?.childElementCount){$('assignedSchools').replaceChildren();$('manualSchool').hidden=false;$('login').hidden=false;}
  document.body.classList.remove('link-view');
  for(const id of ['nav','schoolSelect','schoolBrand','schoolName','schoolLabel','licenseInfo'])$(id).replaceChildren();
  if(!mainSite){$('login').reset();$('password').type='password';}
  else {resetIndividual();$('login').reset();$('signup').reset();$('patronLogin').reset();}
  sessionEvents.length=0;pendingCode=null;replySpeech.stop();token='';school=null;schools=[];packages={};history=[];tab='';patron=false;isOwner=false;epoch++;$('workspace').hidden=true;$('account').hidden=true;$('welcome').hidden=false;$('loginSection').hidden=false;content().replaceChildren();}
-$('login').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;$('loginStatus').textContent='Signing in…';try{const j=await api(ownerPage?'ownerLogin':librarianPage?'librarianLogin':'login',{...(librarianPage?{school:targetSchool}:{}),includeWorkspace:true,email:$('email').value,password:$('password').value});$('password').value='';await enter(j);}catch(e){leave();$('loginStatus').textContent=e.message;}finally{b.disabled=false;}};
+$('login').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;$('loginStatus').textContent='Signing in…';try{const j=await api(ownerPage?'ownerLogin':librarianPage?'librarianLogin':'login',{...(librarianPage?(targetSchool?{school:targetSchool}:{autoSchool:true}):{}),includeWorkspace:true,email:$('email').value,password:$('password').value});$('password').value='';if(librarianPage&&j.choices){chooseAssignment(j);return}await enter(j);}catch(e){leave();$('loginStatus').textContent=e.message;}finally{b.disabled=false;}};
 if(mainSite)$('signup').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{if($('repeatPassword').value!==$('signupPassword').value)throw Error('Passwords must match.');const j=await api('register',{email:$('signupEmail').value,password:$('signupPassword').value,adult:$('signupAdult').checked});$('signup').reset();$('loginStatus').textContent=j.message;}catch(e){$('loginStatus').textContent=e.message;}finally{b.disabled=false;}};
 if(mainSite)$('patronLogin').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const j=await api('patronLogin',{includeWorkspace:true,code:$('patronCode').value});$('patronCode').value='';await enter(j,true);}catch(e){leave();$('loginStatus').textContent=e.message;}finally{b.disabled=false;}};
 $('logout').onclick=async()=>{

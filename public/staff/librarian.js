@@ -3,25 +3,48 @@
  const status=$('loginStatus');
  const form=$('login');
  const picker=$('schoolPicker');
+ picker.school.oninput=()=>{picker.school.value=picker.school.value.toLowerCase().trim();};
  const showPicker=message=>{
   picker.hidden=false;
   status.textContent=message;
-  picker.school.oninput=()=>{picker.school.value=picker.school.value.toLowerCase().trim();};
  };
- if(!targetSchool||signInQuery.getAll('school').length!==1){
-  showPicker(location.search?'Check your school identifier or use your assigned dashboard link.':'');
-  return;
+ const manual=$('manualSchool');
+ const automatic=!signInQuery.has('school');
+ manual.hidden=false;
+ manual.onclick=e=>{
+  if(!automatic)return;
+  e.preventDefault();
+  const useCode=picker.hidden;
+  form.hidden=useCode;picker.hidden=!useCode;
+  status.textContent='';$('password').value='';
+  manual.textContent=useCode?'Use staff email instead':'Use a school identifier instead';
+  (useCode?picker.school:$('email')).focus();
+ };
+ if(!automatic){
+  manual.textContent='Use staff email instead';
+  if(!targetSchool||signInQuery.getAll('school').length!==1){
+   showPicker('Check your school identifier or use your assigned dashboard link.');
+   return;
+  }
  }
- const recovery='https://scholinexus.com/recover.html?librarian='+targetSchool;
- $('staffReset').href=$('staffPassword').href=recovery;
- $('memberSignIn').href='/school?school='+targetSchool;
+ const recovery='https://scholinexus.com/recover.html';
+ if(targetSchool){
+  $('staffReset').href=recovery+'?librarian='+targetSchool;
+  $('memberSignIn').href='/school?school='+targetSchool;
+ }
  $('revealPassword').onchange=e=>$('password').type=e.target.checked?'text':'password';
  $('staffPassword').onclick=async e=>{
   e.preventDefault();
   if(!confirm('Log out and verify your email to change your password? This updates every ScholiNexus sign-in that uses this email.'))return;
+  const url=recovery+'?librarian='+encodeURIComponent(school.slug);
   await $('logout').onclick();
-  location.assign(recovery);
+  location.assign(url);
  };
+ if(automatic){
+  $('setupHelp').hidden=form.hidden=false;
+  $('staffSchool').textContent='Sign in with your staff email. We’ll find your assigned library.';
+  return;
+ }
  status.textContent='Checking the school link…';
  api('schoolBrand',{slug:targetSchool,linkPage:true}).then(({name})=>{
   if(!name)throw Error();
@@ -78,4 +101,32 @@ function staffMetrics(){
  for(const [title,value] of [['Subscription',school.package||'Custom'],['AI requests left',Number(school.credits||0).toLocaleString()],['License expires',new Date(school.license_until).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})]]){
   metrics.append(add(el('div'),el('small',title),el('strong',value)));
  }
+}
+
+function chooseAssignment(j){
+ const panel=$('assignedSchools');
+ token=j.token;
+ $('login').hidden=true;
+ $('manualSchool').hidden=true;
+ $('loginStatus').textContent='';
+ panel.replaceChildren(el('h2','Choose your library'));
+ for(const item of j.choices){
+  const choice=btn(item.name||item.slug,async()=>{
+   const session=token;
+   for(const button of panel.querySelectorAll('button'))button.disabled=true;
+   try{
+    const workspace=await api('librarianWorkspace',{school:item.slug});
+    if(token!==session)return;
+    if(workspace.schools?.[0]?.slug!==item.slug)throw Error('Check your assignment.');
+    await enter({token:session,workspace});
+   }catch(e){
+    if(token===session)$('loginStatus').textContent=e.message;
+   }finally{
+    for(const button of panel.querySelectorAll('button'))button.disabled=false;
+   }
+  });
+  panel.append(choice);
+ }
+ panel.append(btn('Cancel and sign out',()=>$('logout').onclick(),'ghost'));
+ panel.querySelector('button')?.focus();
 }
