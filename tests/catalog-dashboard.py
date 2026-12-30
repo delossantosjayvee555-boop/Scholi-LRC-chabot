@@ -30,11 +30,12 @@ def serve(route):
             if d['image']:assert d['image'].startswith('UklGR') and len(d['image'])<=32000
             records[0]['cover_webp']=d['image']
         else:r.update(image=records[0].get('cover_webp'))
-    elif action=='catalogPage':r.update(records=records)
+    elif action=='catalogPage':r.update(records=[x for x in records if x['id']>d['after']][:100])
     elif action=='catalogImport':
         assert d['school']=='alpha'
-        records.append(dict(**d['records'][0],id=1,updated_at='2026-10-01T00:00:00Z'))
-        r.update(inserted=1)
+        assert 1<=len(d['records'])<=50
+        for item in d['records']:records.append(dict(**item,id=len(records)+1,updated_at='2026-10-01T00:00:00Z'))
+        r.update(inserted=len(d['records']))
     elif action=='catalogUpdate':
         assert d['school']=='alpha' and d['version']==records[0]['updated_at']
         records[0].update(d['record'])
@@ -112,6 +113,20 @@ with sync_playwright() as p:
             t.get_by_text('Forest',exact=True).wait_for()
             click('Remove')
             t.get_by_text('No imported records yet.').wait_for()
+            if width==1366:
+                data='\ufeffBook Title,Author,Subject,ISBN,Call Number\r\n'+''.join(f'Guide {i},"Reyes, Ana",Botany,000000{i:04},QK {i}.A\r\n' for i in range(1000))
+                t.locator('input[type=file]').set_input_files(dict(name='thousand.csv',mimeType='text/csv',buffer=data.encode()))
+                click('Review changes')
+                t.get_by_text('1000 of 1000 changes saved.',exact=True).wait_for(timeout=20000)
+                assert len(records)==1000 and records[-1]['isbn']=='0000000999'
+                assert records[-1]['call_number']=='QK 999.A' and records[0]['author']=='Reyes, Ana'
+                click('Find a record to edit or add a cover')
+                t.get_by_label('Title, author, ISBN or call number').fill('QK 999.A')
+                click('Find record')
+                t.get_by_text('Guide 999',exact=True).wait_for(timeout=10000)
+                with t.expect_download() as output:click('Download catalog CSV')
+                assert len(output.value.path().read_text().splitlines())==1001
+                print('1000 CSV rows imported, last record found and exported')
             click('🔒 Library studio')
             assert t.locator('a[href^="mailto:"]').count()
             s.update(package='campus',modules=labels['packages']['campus']['modules'])

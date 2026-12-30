@@ -19,7 +19,9 @@ def handler(route):
     assert req.headers.get('authorization')=='Bearer fixture'
     if d['action']=='logout':return route.fulfill(json=dict(ok=True))
     assert d['school']=='alpha'
-    if d['action']=='catalog':return route.fulfill(json=dict(ok=True,books=[book]))
+    if d['action']=='catalog':
+        if d['page']==1:return route.fulfill(json=dict(ok=True,books=[dict(book,title='Next title',cover_webp=None)]))
+        return route.fulfill(json=dict(ok=True,books=[book],more=True))
     assert d['action']=='ask'
     assert d['sourceFocus']=='scholar'
     if d['text']=='Search school resources for astronomy':
@@ -39,6 +41,11 @@ with sync_playwright() as p:
         t.click('#search button:first-of-type')
         t.get_by_text('The Book of Stars').wait_for()
         t.wait_for_function('document.querySelector("#results img")?.naturalWidth === 42')
+        t.get_by_text('Next page',exact=True).click()
+        t.get_by_text('Next title',exact=True).wait_for()
+        assert t.locator('.bookInitial').is_visible()
+        t.get_by_text('Previous',exact=True).click()
+        t.get_by_text('The Book of Stars').wait_for()
         t.check('#scholar')
         t.fill('#query','Is The Book of Stars available?')
         t.click('#ask')

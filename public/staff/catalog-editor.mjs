@@ -67,7 +67,7 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
   const records=await page(offsets.at(-1));
   if(!current())return;
   if(!records.length&&offsets.length>1){offsets.pop();return refresh();}
-  shown=records;
+  matches.replaceChildren();shown=records;
   draw();
  }
  function draw(){
@@ -152,6 +152,23 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
    if(rows.length<100)return books;
   }
  }
+ const lookup=el('details');
+ lookup.append(el('summary','Find a record to edit or add a cover'));
+ const term=field(lookup,'Title, author, ISBN or call number','search');
+ const matches=el('div');
+ lookup.append(btn('Find record',run(async()=>{
+  const q=term.value.toLowerCase().trim();
+  if(!q)throw Error('Enter a search term.');
+  matches.textContent='Searching imported records…';
+  const results=(await allBooks()).filter(b=>['title','author','isbn','call_number'].some(k=>String(b[k]||'').toLowerCase().includes(q)));
+  if(!current())return;
+  matches.replaceChildren(el('p',results.length+' matches'+(results.length>20?' · First 20 shown. Refine your search.':'')));
+  for(const b of results.slice(0,20)){
+   const card=el('article',undefined,'tile');
+   card.append(el('strong',b.title),el('p',[b.author,b.call_number,b.isbn].filter(Boolean).join(' · ')),btn('Edit',()=>edit(b),'ghost'),btn('Book cover',run(()=>cover(b)),'ghost'));
+   matches.append(card);
+  }
+ }),'ghost'),matches);
  const shortcuts=el('details');shortcuts.open=true;
  shortcuts.append(el('summary','Offline library and campus tools'),el('p','Download the guide while online. Use Export public snapshot below for approved titles only. Covers stay online.'));
  for(const [label,path] of [['Open offline library','offline.html'],['Campus server and setup guide','campus-download.html']]){
@@ -172,7 +189,7 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
    const a=el('a');a.href=URL.createObjectURL(new Blob([catalogCSV(slug,books)],{type:'text/csv;charset=utf-8'}));
    a.download=slug+'-catalog.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
    status.textContent=books.length+' records exported.';
-  }),'ghost'),editor);
+  }),'ghost'),lookup,editor);
  const offline=el('details');panel.append(offline);
  offline.append(el('summary','Offline catalog for public sharing'),
   el('p','Only use this for an entirely public collection. Anyone with a copy can keep it after access expires. Includes title, author, subject, call number and ISBN only.'),
@@ -187,29 +204,36 @@ export function catalogEditor(panel,slug,{el,btn,field,parseCSV,api,notice,curre
   }),'ghost'));
  const help=el('details');panel.append(help);
  help.append(el('summary','Import or update from CSV'),el('p','In a download, change keep to update or remove for selected rows. Leave school, ID and version unchanged. For new rows use add and leave ID and version blank. Omitted rows stay unchanged. Preserve ISBNs as text.'),
-  el('p','A plain CSV with a title column adds records. Optional columns are author, call_number, subject, isbn, copies and available. Do not include borrower data.'));
+  el('p','Upload up to 10 MB. Use Title, Author, Subject, ISBN and Call Number. Only Title is required. Each add creates a new row. Optional columns are author, call_number, subject, isbn, copies and available. Do not include borrower data.'));
  const file=field(help,'Catalog CSV','file');file.accept='.csv,text/csv';
  help.append(btn('Review changes',run(async()=>{
   const source=file.files[0];
   if(!source||source.size>10000000)throw Error('Choose a CSV file up to 10 MB.');
-  const items=changes(parseCSV(await source.text()),slug);
+  const parsed=parseCSV(await source.text());
+  const items=changes(parsed,slug);
   if(!items.length)throw Error('No changes. Mark rows add, update or remove.');
+  const ignored=Object.keys(parsed[0]).filter(k=>!columns.includes(k));
   const summary=['add','update','remove'].map(a=>a+' '+items.filter(x=>x.action===a).length).join(', ');
-  if(!current()||!confirm(slug+' — '+summary+'. Changes save in file order. Apply now?'))return;
+  if(!current()||!confirm(slug+' — '+summary+'.'+(ignored.length?' Ignored columns: '+ignored.join(', ')+'.':'')+' New rows append to your catalog. Imported records take priority over linked holdings. Changes save in file order. Apply now?'))return;
   let done=0;
+  status.textContent='Saving '+items.length+' changes. Keep this page open.';
+  const progress=el('progress');progress.max=items.length;progress.value=0;
+  progress.setAttribute('aria-label','Catalog import progress');status.before(progress);
   try{
    while(done<items.length){
     const {action,id,version,record}=items[done];
     if(action==='add'){
      const records=[];
      while(records.length<50&&items[done+records.length]?.action==='add')records.push(items[done+records.length].record);
-     await call('catalogImport',{records});done+=records.length;
+     const saved=await call('catalogImport',{records});
+     if(saved.inserted!==records.length)throw Error('The batch count was not confirmed.');
+     done+=records.length;
     }else{
      await call(action==='remove'?'catalogRemove':'catalogUpdate',{id,version,record});done++;
     }
-    status.textContent=done+' of '+items.length+' changes saved.';
+    progress.value=done;status.textContent=done+' of '+items.length+' changes saved.';
    }
-  }catch(e){throw Error(done+' changes confirmed. Check a fresh download before retrying. '+e.message);}
+  }catch(e){throw Error(done+' changes confirmed. Check a fresh download before retrying. '+e.message);}finally{progress.remove()}
   file.value='';editor.replaceChildren();offsets=[0];await refresh();notice('Catalog changes saved.');
  })));
  panel.append(status,list,pager);

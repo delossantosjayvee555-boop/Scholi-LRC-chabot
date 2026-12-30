@@ -66,7 +66,7 @@
   const buttons=$('search').querySelectorAll('button');
   buttons.forEach(b=>b.disabled=true);
   try{
-   const data=await call(ask?'ask':'catalog',{text,sourceFocus:ask&&!$('focusLabel').hidden&&$('scholar').checked?'scholar':undefined});
+   const data=await call(ask?'ask':'catalog',{text,page:ask?undefined:0,sourceFocus:ask&&!$('focusLabel').hidden&&$('scholar').checked?'scholar':undefined});
    if(token!==session)return;
    const books=data.answer?.books||data.books||[];
    $('status').textContent=data.answer?.reply||(books.length?'Matching records · Availability reflects the last catalog update.':'No matching records in this school’s catalog.');
@@ -110,15 +110,18 @@
      $('results').append(choice);
     }
    }
-   for(const b of books){
-    const row=document.createElement('article');
-    const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;row.append(el);};
-    if(typeof b.cover_webp==='string'&&/^UklGR[A-Za-z0-9+/]+=*$/.test(b.cover_webp)){
- const picture=document.createElement('img');picture.width=88;picture.loading='lazy';picture.alt='Cover for '+b.title;
- picture.onerror=()=>picture.remove();picture.src='data:image/webp;base64,'+b.cover_webp;row.append(picture);
-}add('h3',b.title);add('p',[b.author,b.subject,b.call_number&&'Call number '+b.call_number,b.isbn&&'ISBN '+b.isbn].filter(Boolean).join(' · '));
-    add('strong',b.available==null?'Check availability with your library':b.available+' of '+b.copies+' available');
-    $('results').append(row);
+   if(books.length){
+    const target=$('results');
+    const {displayBooks}=await import('./catalog-cards.mjs');
+    if(token!==session)return;
+    const fetchPage=async page=>{
+     if(token!==session)throw Error('Sign in again.');
+     return call('catalog',{text,page});
+    };
+    const all=data.answer?.catalogQuery?()=>{
+     $('query').value=data.answer.catalogQuery;$('search').requestSubmit();
+    }:null;
+    displayBooks(target,books,{more:data.more,fetchPage,all});
    }
   }catch(err){
    if(token!==session)return;

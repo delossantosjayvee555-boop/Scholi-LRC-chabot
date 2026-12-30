@@ -181,10 +181,26 @@ $('logout').onclick=async()=>{
 };
 if(mainSite)$('personalWorkspace').onclick=async()=>{try{if(!confirm('Confirm you are an adult and accept the terms and privacy notice for personal access. Your verified email can be reviewed for account administration.'))return;await api('personalWorkspace',{adult:true,accepted:true});await refresh();const personal=schools.find(s=>s.account_kind==='individual');if(personal){school=personal;$('schoolSelect').value=school.slug;tab='assistant';history=[];drawNav();}}catch(e){notice(e.message,true);}};
 $('schoolSelect').onchange=e=>{school=schools.find(s=>s.slug===e.target.value);history=[];tab='';drawNav();};
-function bookList(parent,books){if(!books.length)parent.append(el('p','No matching catalog records.'));for(const b of books){const t=el('article',undefined,'tile');if(typeof b.cover_webp==='string'&&/^UklGR[A-Za-z0-9+/]+=*$/.test(b.cover_webp)){
- const picture=document.createElement('img');picture.width=88;picture.loading='lazy';picture.alt='Cover for '+b.title;
- picture.onerror=()=>picture.remove();picture.src='data:image/webp;base64,'+b.cover_webp;t.append(picture);
-}add(t,el('h3',b.title),el('p',[b.author,b.call_number,b.subject,b.isbn].filter(Boolean).join(' · ')),el('small',(b.source?[b.source,b.asof].filter(Boolean).join(' · ')+' · ':'')+(b.available==null?'Availability not supplied':b.available+' of '+b.copies+' available in the snapshot. Confirm with the library.')));parent.append(t);}}
+async function bookList(parent,books,{text,more,query}={}){
+ if(!books.length){parent.append(el('p','No matching catalog records.'));return}
+ const selected=school,session=token,holder=el('div');
+ parent.append(holder);
+ const current=()=>selected===school&&session===token&&holder.isConnected;
+ const fetchPage=async page=>{
+  if(!current())throw Error('Reopen the catalog.');
+  return api('catalog',{text:text||query,page});
+ };
+ try{
+  const {displayBooks}=await import('./catalog-cards.mjs');
+  if(!current())return;
+  displayBooks(holder,books,{more,fetchPage,all:query?async()=>{
+   const result=await fetchPage(0);
+   if(current()){holder.replaceChildren();displayBooks(holder,result.books,{more:result.more,fetchPage})}
+  }:null});
+ }catch{
+  if(current())for(const b of books)holder.append(el('p',[b.title,b.author,b.call_number,b.subject,b.isbn,b.available==null?'Check availability':b.available+' available'].filter(Boolean).join(' · ')));
+ }
+}
 function showVisual(parent,v){const fig=el('figure',undefined,'tile');const im=el('img');im.src=v.image_url;im.alt=v.alt||v.title;im.loading='lazy';im.referrerPolicy='no-referrer';im.onerror=()=>fig.remove();add(fig,im,el('figcaption',v.attribution_text),link(v.original_source_url,'Original source'),' · ',link(v.license_url,v.license));fig.append(btn('Report image',async()=>{await api('report',{image_id:v.image_id,reason:'Learner reported a concern'});fig.remove();notice('Image reported for school review.');},'ghost'));parent.append(fig);}
 async function assist(){
  const p=heading('Learning assistant','Ask a curriculum, library or research question. Sources are linked only when a retrieved phrase matches; check the full context.');
@@ -209,7 +225,7 @@ async function assist(){
   if(!a.localLookup)history.push({role:'user',content:text},{role:'assistant',content:a.reply});history=history.slice(-16);
   out.replaceChildren(el('h4','ScholiNexus'),el('p',a.reply),el('small',a.status),replySpeech.controls(a.reply));
   showVideos(out,a.videos);
-  if(a.books)bookList(out,a.books);
+  if(a.books)bookList(out,a.books,{query:a.catalogQuery});
   if(a.schoolResources?.length){
    out.append(el('h4','Related resources from your library'));
    for(const r of a.schoolResources)out.append(add(el('p'),link(r.url,r.title)));
@@ -329,7 +345,7 @@ function research(){const p=heading('Academic discovery','Search publication met
   report.textContent=similarityReport(analyzeSimilarity(draftText,[{title:'Provided excerpt',text:sourceText}]));
  }),report);
 }
-function catalog(){const p=heading('Catalog discovery','Search the selected school’s catalog by title, author, subject or ISBN.');const q=field(p,'Title, author, subject or ISBN');const results=el('div');p.append(btn('Search',async()=>{const j=await api('catalog',{text:q.value});results.replaceChildren();bookList(results,j.books);}),results);}
+function catalog(){const p=heading('Catalog discovery','Search the selected school’s catalog by title, author, subject, call number or ISBN.');const q=field(p,'Title, author, subject, call number or ISBN');const results=el('div');p.append(btn('Search',async()=>{const text=q.value.trim(),j=await api('catalog',{text,page:0});results.replaceChildren();await bookList(results,j.books,{text,more:j.more});}),results);}
 async function resources(){const p=heading('Institutional resources','Your school decides which documents and services to offer.');const j=portalHas('resources')?await api('resourceList'):{resources:[],directory:[]};
  if(!p.isConnected)return;
  if(school.account_kind==='institution'&&portalHas('videos')){
@@ -370,7 +386,8 @@ async function arcade(){const p=heading('Learning arcade','13 information-litera
  if(portalHas('certificates'))p.append(btn('My results and certificates',async()=>{const r=await api('certificates');arena.replaceChildren(el('h3','My achievements'));for(const c of r.certificates){const x=el('div',undefined,'tile');add(x,el('h3',c.mode),el('p',c.score+'/'+c.total+' • '+(c.certificate_id?'Teacher-issued achievement':'Not certified')));if(c.certificate_id)x.append(el('p','Certificate ID: '+c.certificate_id),el('p','Issued by '+school.name+' on '+new Date(c.certified_at).toLocaleDateString()),btn('Print achievement',()=>{const w=window.open('','_blank');if(!w)throw Error('Allow popups to print.');w.opener=null;const d=w.document;d.title='ScholiNexus achievement';const h=d.createElement('h1');h.textContent='Certificate of achievement';const t=d.createElement('p');t.textContent=school.name+' · '+c.mode+' · '+c.score+'/'+c.total+' · '+c.certificate_id;d.body.append(h,t);w.print();}));arena.append(x);}}));
  if(portalHas('certificates')&&(isOwner||school.role!=='learner'))p.append(btn('Issue certificates',async()=>{const r=await api('certificates',{all:true});arena.replaceChildren(el('h3','Eligible completed challenges'));for(const c of r.certificates.filter(c=>c.score===c.total&&!c.certificate_id))arena.append(add(el('div',undefined,'tile'),el('p',c.mode+' · attempt '+c.id),btn('Issue',async()=>{await api('certify',{attempt:c.id});notice('Achievement certificate issued.');})));},'ghost'));
 }
-function parseCSV(text){const rows=[];let row=[],v='',quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){v+='"';i++;}else quoted=!quoted;}else if(!quoted&&ch===','){row.push(v);v='';}else if(!quoted&&ch==='\n'){row.push(v.replace(/\r$/,''));rows.push(row);row=[];v='';}else v+=ch;}if(quoted)throw Error('CSV has an unclosed quote.');if(row.length||v)rows.push([...row,v]);const headers=rows.shift()?.map(x=>x.trim().toLowerCase().replace(/^\uFEFF/,''));if(headers&&new Set(headers).size!==headers.length)throw Error('Duplicate CSV column.');if(rows.some(r=>r.some(Boolean)&&r.length!==headers.length))throw Error('Check CSV column counts.');if(!headers?.includes('title'))throw Error('CSV must contain a title column.');return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||''])));}
+function parseCSV(text){const rows=[];let row=[],v='',quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){v+='"';i++;}else quoted=!quoted;}else if(!quoted&&ch===','){row.push(v);v='';}else if(!quoted&&ch==='\n'){row.push(v.replace(/\r$/,''));rows.push(row);row=[];v='';}else v+=ch;}if(quoted)throw Error('CSV has an unclosed quote.');if(row.length||v)rows.push([...row,v]);const aliases=new Map([['book_title','title'],['authors','author'],['subjects','subject'],['call_no','call_number'],['callnumber','call_number'],['isbn_13','isbn'],['isbn_10','isbn'],['isbn13','isbn'],['isbn10','isbn']]);
+ const headers=rows.shift()?.map(x=>{const h=x.trim().toLowerCase().replace(/\.$/,'').replace(/[ -]+/g,'_');return aliases.get(h)||h});if(headers&&new Set(headers).size!==headers.length)throw Error('Duplicate CSV column.');if(rows.some(r=>r.some(Boolean)&&r.length!==headers.length))throw Error('Check CSV column counts.');if(!headers?.includes('title'))throw Error('CSV must contain a title column.');return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||''])));}
 async function billing(){const p=heading('Subscription & billing','Payment is verified on the server. Renew manually before expiry; payment confirmations are not tax invoices.');
  const current=epoch;const j=await api('billing');if(current!==epoch)return;p.append(el('p',school.account_kind==='individual'?'Current plan: '+(school.personal_plan||'free')+(!onFreePlan()&&school.personal_paid_until?' · term ends '+new Date(school.personal_paid_until).toLocaleDateString():''):'Annual institutional license'));
  if(school.account_kind==='individual'){
