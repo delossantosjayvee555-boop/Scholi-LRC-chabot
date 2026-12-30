@@ -77,9 +77,8 @@ function planPanel(p){
   if(!isOwner){
    if(school.role==='admin'){
     const request=el('a','Request subscription upgrade');
-    request.href='mailto:support@scholinexus.com?subject='+encodeURIComponent('School upgrade request — '+school.slug)+
-      '&body='+encodeURIComponent('Please send upgrade options for '+school.name+' ('+school.slug+'). Current package: '+label+'.');
-    p.append(request,el('p','Opens your email app. Access changes after the owner approves and saves your new plan.'));
+    request.href='https://scholinexus.com/#support';
+    p.append(request,el('p','Opens support. Access changes after the owner approves and saves your new plan.'));
    }else p.append(el('p','Ask your school librarian about upgrading or enabling restricted tools.'));
   }
  }

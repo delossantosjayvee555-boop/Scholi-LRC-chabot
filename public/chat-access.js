@@ -14,17 +14,17 @@
   el('pinGo').textContent='Open staff panel';
  }
  const schoolSearch=document.createElement('a');
- schoolSearch.href='/school';schoolSearch.textContent='Search my school catalog';
+ schoolSearch.href='/school';schoolSearch.textContent='School chatbot & catalog';
  schoolSearch.id='schoolCatalogLink';
  schoolSearch.style.cssText='display:block;text-align:center;padding:10px;font-weight:650;color:inherit;text-decoration:underline';
  el('chatLogin')?.querySelector('small')?.before(schoolSearch);
  function schoolTools(j){
   const member=j.phase9===true&&/^[a-z0-9][a-z0-9-]{1,62}$/.test(j.tenant||'');
-  const url=member?'/librarian?school='+encodeURIComponent(j.tenant):'/librarian';
+  const url=member?'https://scholinexus.com/librarian?school='+encodeURIComponent(j.tenant):'/librarian';
   if(el('deskCatalog'))el('deskCatalog').href=url;
   let search=el('memberCatalog');
   if(!search){
-   search=document.createElement('a');search.id='memberCatalog';search.textContent='School catalog';
+   search=document.createElement('a');search.id='memberCatalog';search.textContent='School chat & catalog';
    search.style.cssText='color:inherit;text-decoration:underline;font-weight:600';
    el('chatBar')?.insertBefore(search,el('chatUsage'));
   }

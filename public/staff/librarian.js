@@ -27,6 +27,10 @@
    return;
   }
  }
+ if(targetSchool){
+  location.replace('https://scholinexus.com/librarian?school='+encodeURIComponent(targetSchool));
+  return;
+ }
  const recovery='https://scholinexus.com/recover.html';
  if(targetSchool){
   $('staffReset').href=recovery+'?librarian='+targetSchool;

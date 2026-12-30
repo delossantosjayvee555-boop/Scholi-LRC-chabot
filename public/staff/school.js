@@ -44,24 +44,33 @@
    const s=j.workspace.schools.find(x=>x.account_kind==='institution'&&x.slug===slug);
    if(!s)throw Error('Your account is not enrolled at this school. Use your school invitation first.');
    const has=(key)=>s.modules.includes(key)&&(s.feature_access==null||s.feature_access.includes(key));
-   if(!s.enabled||!(Date.parse(s.license_until)>Date.now())||s.subscription_status==='awaiting_payment'||!has('catalog'))throw Error('Catalog access is unavailable. Please contact your librarian.');
+   if(!s.enabled||!(Date.parse(s.license_until)>Date.now())||s.subscription_status==='awaiting_payment'||(!has('catalog')&&!has('assistant')))throw Error('School access is unavailable. Please contact your librarian.');
    school=slug;
-   $('ask').hidden=!has('assistant');
+   $('catalogSearch').disabled=$('catalogSearch').hidden=!has('catalog');
+   $('ask').disabled=$('ask').hidden=!has('assistant');
    $('focusLabel').hidden=!has('assistant')||!s.modules.includes('research')||
     (s.feature_access!=null&&(!s.feature_access.includes('research_search')||!s.feature_access.includes('research_citation')));
    $('resourceHint').hidden=!has('assistant')||!has('resources');
-   $('name').textContent=s.name;
+   $('name').textContent=[s.settings?.brand?.badge,s.name].filter(Boolean).join(' · ');
    $('welcome').hidden=true;$('desk').hidden=$('exit').hidden=false;
    $('query').focus();
    timer=setTimeout(()=>close('Session expired. Sign in again.'),Math.min(Date.parse(s.license_until)-Date.now(),(j.expiresIn||3600)*1000));
   }catch(err){close(err.message);}
   finally{button.disabled=false;$('password').value='';}
  };
+ for(const button of document.querySelectorAll('[data-question]')){
+  button.onclick=()=>{
+   if(!token||$('ask').disabled||$('ask').hidden)return;
+   $('query').value=button.dataset.question;
+   $('scholar').checked=false;
+   $('search').requestSubmit($('ask'));
+  };
+ }
  $('search').onsubmit=async e=>{
   e.preventDefault();
   const text=$('query').value.trim(),session=token;
   if(!text||!session)return;
-  const ask=e.submitter===$('ask');
+  const ask=e.submitter===$('ask')||$('catalogSearch').hidden;
   $('results').replaceChildren();$('status').textContent='Searching…';
   const buttons=$('search').querySelectorAll('button');
   buttons.forEach(b=>b.disabled=true);
@@ -127,6 +136,6 @@
    if(token!==session)return;
    if(err.status===401||err.status===403)close(err.message);
    else $('status').textContent=err.message;
-  }finally{buttons.forEach(b=>b.disabled=false);}
+  }finally{buttons.forEach(b=>b.disabled=b.hidden);}
  };
 })();
