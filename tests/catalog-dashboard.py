@@ -51,10 +51,11 @@ with sync_playwright() as p:
         t=b.new_page(viewport={'width':width,'height':850})
         errors=[]
         t.on('pageerror',lambda e:errors.append(str(e)))
-        t.on('dialog',lambda d:d.accept())
+        t.on('dialog',lambda d:d.dismiss() if 'verify your email' in d.message else d.accept())
         t.set_default_timeout(4500)
         t.route('**/*',serve)
         t.goto('https://school.test/librarian')
+        assert t.locator('#ownerCatalog').get_attribute('href')=='https://scholinexus.com/owner'
         assert t.locator('#login').is_visible()
         assert not t.locator('#schoolPicker').is_visible()
         if width==768:
@@ -73,6 +74,9 @@ with sync_playwright() as p:
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
             for label in ['Patron access','Resources','Settings & reports','Catalog']:
                 t.locator('.staffTabs').get_by_text(label,exact=True).click()
+                if label=='Settings & reports':
+                    click('Change my password')
+                    assert t.locator('#workspace').is_visible()
                 assert t.locator('.staffSection:visible').count()==1
                 assert t.locator('.staffSection:visible').get_attribute('aria-label')==label
                 assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")

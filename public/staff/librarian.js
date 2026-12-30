@@ -90,7 +90,11 @@ function staffBoard(root){
  if(sections.catalog)sections.catalog.append(share,btn('Copy student link',async()=>{
   await navigator.clipboard.writeText(share.href);notice('School catalog link copied.');
  },'ghost'));
- sections.settings.append(el('h3','Library settings and reports'));
+ const security=el('div',undefined,'tile');
+ security.append(el('h3','Staff account'),
+  el('p','You can keep your current password. To change it, verify your email after signing out. This changes your own account across SCHOLI. The shared desk PIN stays the same.'),
+  btn('Change my password',()=>$('staffPassword').click(),'ghost'));
+ sections.settings.append(security,el('h3','Library settings and reports'));
  show(controls[0][0]);
  return sections;
 }
