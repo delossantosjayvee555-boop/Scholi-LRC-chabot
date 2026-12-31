@@ -150,7 +150,36 @@ export function renderer(canvas){
       // Use thin seams in overview mode without drawing over route markers.
       const edge=view.outline!==false&&!active&&(ids[i-1]!==id||ids[i-w]!==id);
       const value=light[i]*(1-ao)*(edge?.77:1),c=palette[id],gloss=Math.max(0,value-1)*115;
+      // Shade only after depth testing. Keep selected structures and
+      // circulation cues in their guide colors and leave the pick buffer intact.
+      if(view.hologram && active!==id){
+        const intensity=light[i]*(1-ao)*(active ? .74 : 1);
+        const hue=view.system==='circulation' ? .82 : .18;
+        const rim=edge?85:0;
+        rgba[k]=(c[0]*hue+18)*intensity+rim;
+        rgba[k+1]=(c[1]*hue+158*(1-hue))*intensity+rim;
+        rgba[k+2]=(c[2]*hue+235*(1-hue))*intensity+rim;
+        rgba[k+3]=205;
+        continue;
+      }
       rgba[k]=c[0]*value+gloss;rgba[k+1]=c[1]*value+gloss;rgba[k+2]=c[2]*value+gloss;rgba[k+3]=255;
+    }
+    // Surface samples follow the same projection, cutaways and deformations
+    // as the triangles. Skip hidden vertices and bound work in low detail.
+    if(view.hologram){
+      const stride=4*Math.max(1,Math.ceil(parts.reduce((sum,p)=>sum+p.screen.length/4,0)/(low?7000:fast?17000:34000)));
+      for(let m=0;m<parts.length;m++){
+        if(active===m+1)continue;
+        const s=parts[m].screen;
+        for(let j=0;j<s.length;j+=stride){
+          const x=Math.round(s[j]),y=Math.round(s[j+1]);
+          if(x<0||y<0||x>=w||y>=h)continue;
+          const i=y*w+x;
+          if(ids[i]!==m+1||Math.abs(depth[i]-s[j+2])>4)continue;
+          const k=i*4;
+          rgba[k]+=65;rgba[k+1]+=95;rgba[k+2]+=110;rgba[k+3]=255;
+        }
+      }
     }
     ctx.putImageData(img,0,0);
     if(view.routes)trace(ctx,paths(view.system,view.phase),([x,y,z])=>{

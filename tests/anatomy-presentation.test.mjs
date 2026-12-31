@@ -78,3 +78,29 @@ test('voice prefers natural English and falls back to captions after synthesis e
   u.onerror();assert.match(elems['#notice'].textContent,/unavailable/);
   n.stop();
 });
+
+test('hologram shading keeps pick targets and restores original pixels for all systems',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
+  const previous=globalThis.window;
+  globalThis.window={devicePixelRatio:1};
+  t.after(()=>{if(previous===undefined)delete globalThis.window;else globalThis.window=previous});
+  let pixels;
+  const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:i=>{pixels=i.data.slice()}};
+  const canvas={clientWidth:200,clientHeight:220,getContext:()=>ctx};
+  const scene=renderer(canvas);
+  for(const system of Object.keys(systems)){
+    const parts=await model(system);
+    const colors=Object.fromEntries(parts.map(p=>[p.id,[175,110,85]]));
+    const {center,size}=bounds(parts);
+    const view={system,center,span:size,yaw:.3,pitch:0,zoom:1,cx:0,cy:0,phase:0,breath:0};
+    const samples=()=>Array.from({length:400},(_,i)=>scene.pick(i%20*10,Math.floor(i/20)*11));
+    scene.draw(parts,colors,view,false);
+    const original=pixels,targets=samples();
+    assert.ok(targets.some(Boolean),system);
+    scene.draw(parts,colors,{...view,hologram:true},false);
+    assert.ok(pixels.some((v,i)=>v!==original[i]),system);
+    assert.deepEqual(samples(),targets,system);
+    scene.draw(parts,colors,view,false);
+    assert.deepEqual(pixels,original,system);
+  }
+});

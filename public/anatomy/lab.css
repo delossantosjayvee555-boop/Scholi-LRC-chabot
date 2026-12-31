@@ -204,3 +204,26 @@ canvas[data-detail=low] {filter:none}
 }
 .intro li.current {color:#ffedac;text-decoration:underline;text-underline-offset:4px}
 #readStatus {display:block;margin-top:6px}
+
+/* A separate projection deck keeps the model canvas fully interactive. */
+.stage.holographic{background:radial-gradient(ellipse at 50% 48%,#064674,#071328 70%)}
+.stage.holographic:after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  width:68%;height:13%;bottom:18%;left:16%;
+  background:repeating-radial-gradient(ellipse closest-side,#52deff00 0 8%,#52deff77 9% 9.6%,transparent 10% 14%);
+  mask-image:radial-gradient(ellipse closest-side,transparent 30%,black 65%,transparent);
+}
+.stage.holographic canvas:not([data-detail=low]){filter:drop-shadow(0 0 9px #31ceff45)}
+@media(prefers-reduced-motion:no-preference){
+  .stage.holographic:not(.still):not(:has(canvas[data-detail=low])):after{animation:projection 4s ease-in-out infinite alternate}
+}
+@keyframes projection{from{opacity:.48;transform:scale(.9)}to{opacity:1;transform:scale(1.05)}}
+.hud #hologram{pointer-events:auto;min-height:26px;padding:4px 9px;border:1px solid #70ddff85;color:#e8fcff;background:#091931;border-radius:14px;font:600 12px system-ui}
+.hud #hologram[aria-pressed=true]{color:#082139;background:#76f4ff}
+.hud{gap:5px}
+.hud #tag{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px),(max-height:520px){
+  .hud #hologram{font-size:10px;min-height:22px;padding:3px 6px}
+  .hud #tag{font-size:10px;max-width:38%}
+}
+@media(max-width:760px){.stage.holographic:after{bottom:30%}}

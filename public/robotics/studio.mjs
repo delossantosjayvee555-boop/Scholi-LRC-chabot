@@ -1,6 +1,6 @@
 import {stageEffects,scatter} from './stage-fx.mjs';
 import {installRun} from './run-demo.mjs';
-import {ratio} from './graphics.mjs';
+import {ratio,projectionDeck} from './graphics.mjs';
 import { TYPES, SHAPES, MATERIALS, PATTERNS, TEMPLATES, part, check, SHAPEABLE, PERSONALITIES, greeting } from './design.mjs';
 const $ = (s) => document.querySelector(s);
 const KEY = 'rlab-design';
@@ -46,8 +46,11 @@ export async function startStudio() {
     if (p.type === 'motor') return cyl(0.18, 0.18, 0.4).rotateZ(Math.PI / 2);
     return { propeller: () => box(1.3, 0.06, 0.18), battery: () => box(0.8, 0.45, 0.35), board: () => box(0.7, 0.5, 0.08) }[p.type]();
   };
+  const deck=projectionDeck(T,-1.47,3.35);
+  scene.add(deck);
   const renderStage = stageEffects(T,renderer,scene,sun);
   const draw = () => {
+    deck.visible=!demo.stage.visible;
     if (demo.stage.visible) {
       camera.position.set(0, 3.5, Math.max(10, 12.5/camera.aspect));
       camera.lookAt(0,0,1);

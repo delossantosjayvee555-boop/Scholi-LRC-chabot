@@ -58,6 +58,11 @@ $('#fit').onclick = () => {
   if (!fitted.delete(part)) fitted.add(part);
   holo?.demo(false); press('#demo', false); holo?.fit(fitted); refresh();
 };
+$('#projection').onclick=()=>{
+  const on=$('#projection').getAttribute('aria-pressed')!=='true';
+  holo.projection(on);
+  press('#projection',on);
+};
 $('#hin').onclick = () => holo?.zoom(-0.7); $('#hout').onclick = () => holo?.zoom(0.7);
 $('#explode').oninput = (e) => holo?.explode(Number(e.target.value));
 addEventListener('hashchange', hush); addEventListener('pagehide', hush);
@@ -67,7 +72,7 @@ function showLab(){
  if(loading || viewFromHash(location.hash)!=='lab') return;
  loading=true;
  startHologram($('#holo'), { calm: () => calm.checked, pick })
-  .then((h) => { holo = h; h.fit(fitted); h.explode(Number($('#explode').value)); if (part) h.select(part); $('#holoNote').textContent = 'Tap a part. Drag to rotate, scroll or use plus and minus to zoom.'; })
+  .then((h) => { holo = h; $('#projection').disabled=false; h.fit(fitted); h.explode(Number($('#explode').value)); if (part) h.select(part); $('#holoNote').textContent = 'Tap a part. Drag to rotate, scroll or use plus and minus to zoom.'; })
   .catch(() => { $('#holoNote').textContent = '3D view is not available on this device. Part descriptions still work.'; });
 
 }

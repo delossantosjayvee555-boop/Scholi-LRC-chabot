@@ -108,3 +108,11 @@ nav a[aria-current] {background:#1551ab;color:white}
 .buildOutline summary {font-weight:650;color:#164883;cursor:pointer}
 #outlineList {display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:10px 0 0}
 #outlineList li {font-size:14px;padding:4px 8px;background:white;border-radius:8px}
+
+/* Match the public lab preview without changing the workspace or simulation. */
+.stage #holo.projection,.orbitDeck:not(:has(#stopRobot:not([hidden]))){
+  background:radial-gradient(ellipse at 50% 68%,#342370,#090f26 72%);
+  box-shadow:0 0 0 1px #776adb,0 12px 28px #1c176533;
+}
+#projection[aria-pressed=true]{color:#092041;background:#7cf6ff;border:1px solid #32afcf}
+#holo:focus-visible{outline:3px solid #45e6ff;outline-offset:-5px}

@@ -12,8 +12,9 @@ const markup=`
     <nav aria-label="Body systems"></nav><button id="manualButton" aria-haspopup="dialog">Guide &amp; quiz</button><button id="close" aria-label="Close anatomy lab" title="Back to chat">×</button>
   </header>
   <main>
-    <section class="stage">
-      <div class="hud"><span id="angle"></span><strong id="tag"></strong><span id="percent"></span></div>
+    <section class="stage holographic">
+      <div class="hud"><span id="angle"></span><strong id="tag"></strong><span id="percent"></span>
+        <button id="hologram" aria-pressed="true" title="Switch between holographic and original tissue colors">Hologram</button></div>
       <canvas tabindex="0" aria-label="3D model. Drag or use arrow keys to rotate. Pinch or use plus and minus to zoom. Shift with arrows or drag to pan. Press 0 to reset. Choose parts from the list."></canvas>
       <div class="status" role="status"></div>
       <div class="toolbar">
@@ -76,7 +77,7 @@ export function launch(initial='breathing',part=''){
   const dialog=$('dialog'),canvas=$('canvas'),stage=$('.stage'),status=$('.status');
   const scene=renderer(canvas);
   let system,parts=[],colors={},solo=false,playing=false,panning=false,version=0,frame,timer;
-  const view={detail:'auto',selected:'',breath:0,phase:0};
+  const view={hologram:true,detail:'auto',selected:'',breath:0,phase:0};
   const narration=speaker($);
   let reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   let segment=0,tween,voice=true,touring=false,paused=false,reading=false,showPaths=true;
@@ -248,7 +249,13 @@ export function launch(initial='breathing',part=''){
     if(!continuing)endTour();
     freeze();solo=false;dialog.scrollTop=0;$('aside').scrollTop=0;
     view.selected=id;phase(0);
-    if(initial)move(target(''),true);
+    if(initial){
+      const home=target('');
+      if((!id||id==='diaphragm')&&view.hologram&&!reduced&&view.detail!=='low'){
+        move({...home,yaw:home.yaw-.5},true);
+        move(home);
+      }else move(home,true);
+    }
     if(!initial||(id&&id!=='diaphragm'))move(target(id));
     if(!initial&&!reduced)$('#info').animate?.([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:310,easing:'ease-out'});
     if(!initial&&id&&!reduced){
@@ -351,6 +358,13 @@ export function launch(initial='breathing',part=''){
     view.zoom*=factor;redraw();
   }
   $('#plus').onclick=()=>zoom(1.3);$('#minus').onclick=()=>zoom(1/1.3);
+  $('#hologram').onclick=()=>{
+    view.hologram=!view.hologram;
+    sync('hologram',view.hologram);
+    stage.classList.toggle('holographic',view.hologram);
+    draw();
+  };
+  stage.classList.toggle('still',!!reduced);
   $('#still').checked=!!reduced;
   stopOrbit();
   $('#orbit').onclick=()=>{
@@ -366,7 +380,7 @@ export function launch(initial='breathing',part=''){
   bindManual({$,system:()=>system,open:change,view,narration,
     pause:()=>{endTour();freeze();draw()},
     redraw:()=>draw(),
-    motion:value=>{reduced=value;stopOrbit()}
+    motion:value=>{reduced=value;stage.classList.toggle('still',value);stopOrbit()}
   });
   $('#turn').onclick=()=>{if(parts.length)move({...view,yaw:view.yaw+Math.PI/2})};
   $('#reset').onclick=()=>{panMode(false);if(parts.length)move(target(solo?view.selected:''))};

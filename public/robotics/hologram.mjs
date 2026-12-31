@@ -1,4 +1,4 @@
-import {ratio} from './graphics.mjs';
+import {ratio,projectionDeck} from './graphics.mjs';
 import { PARTS, gearSpeed } from './components.mjs';
 // Interactive 3D holographic robot: drag or arrow keys rotate, wheel or +/- zoom.
 export async function startHologram(canvas, opts) {
@@ -6,6 +6,7 @@ export async function startHologram(canvas, opts) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(40, 1, 0.1, 50), robot = new T.Group();
   const groups = new Map(), moves = new Map(), skins = new Map();
+  let neon=true;
   let chosen = null, demo = null, solo = false, spread = 0, t = 0, fitted = new Set(PARTS.map((p) => p.id));
   for (const p of PARTS) {
     const g = new T.Group(), spin = new T.Group(); g.add(spin); g.userData.id = p.id;
@@ -30,6 +31,28 @@ export async function startHologram(canvas, opts) {
     else { add(cyl(0.06, 0.4)); for (const a of [0, 1, 2]) { const h = new T.Group(); h.rotation.y = a * 2.094; h.position.y = 0.2; spin.add(h); add(box(0.6, 0.04, 0.16), 0.32, 0, 0, h).rotation.x = 0.35; } }
     g.position.set(...p.pos); robot.add(g); groups.set(p.id, g); moves.set(p.id, spin); skins.set(p.id, [skin, line]);
   }
+  // Decorative parts belong to the assembled view only. They never
+  // participate in picking, the component list or a pupil's saved design.
+  const accents=[];
+  const glow=new T.MeshBasicMaterial({color:0x86fbff});
+  const support=new T.MeshBasicMaterial({color:0x6251ae});
+  function accent(id,geometry,material,x,y,z,assembled=false){
+    const mesh=new T.Mesh(geometry,material);
+    mesh.position.set(x,y,z);
+    mesh.raycast=()=>{};
+    moves.get(id).add(mesh);
+    accents.push({mesh,assembled});
+    return mesh;
+  }
+  for(const side of [-1,1]){
+    accent('sensor',new T.CircleGeometry(.079,24),glow,side*.18,0,.223);
+    const wheel=side===-1?'wheelL':'wheelR';
+    accent(wheel,new T.TorusGeometry(.29,.012,6,32),glow,side*.13,0,0).rotation.y=side*Math.PI/2;
+    accent(wheel,new T.CircleGeometry(.095,24),glow,side*.131,0,0).rotation.y=side*Math.PI/2;
+  }
+  accent('sensor',new T.BoxGeometry(.14,.27,.13),support,0,-.27,0,true);
+  accent('propeller',new T.CylinderGeometry(.054,.054,.86,12),support,0,-.62,0,true);
+  accent('arm',new T.BoxGeometry(.37,.13,.13),support,-.19,0,0,true);
   const animate = () => {
     t += 0.04; const s = moves.get(demo);
     if (demo === 'gears') { s.children[0].rotation.z += 0.03; s.children[1].rotation.z += gearSpeed(0.03, 16, 8); }
@@ -40,18 +63,31 @@ export async function startHologram(canvas, opts) {
     else s.scale.setScalar(1 + Math.sin(t * 3) * 0.05);
   };
   const apply = () => {
+    for(const {mesh,assembled} of accents){
+      mesh.visible=neon&&(!assembled||(!solo&&!spread&&fitted.has('chassis')));
+    }
     for (const p of PARTS) {
       const g = groups.get(p.id), [skin, line] = skins.get(p.id), on = p.id === chosen;
       g.visible = solo ? on : fitted.has(p.id);
       g.position.set(...p.pos).multiplyScalar(solo ? 0 : 1 + spread);
       g.scale.setScalar(solo ? 2 : 1);
+      if(neon){
+        const sensor=p.id==='sensor', wheel=p.id.startsWith('wheel');
+        skin.opacity=on ? .8 : p.id==='chassis' ? .42 : wheel ? .68 : .58;
+        skin.color.set(on?0xf59e0b:sensor?0x189ede:wheel?0x362486:0x6552c4);
+        line.color.set(on?0xffeb92:sensor||p.id==='board'?0x71faff:0xc1b7ff);
+        continue;
+      }
       skin.opacity = on ? 0.5 : 0.14; skin.color.set(on ? 0xfbbf24 : 0x38bdf8); line.color.set(on ? 0xb45309 : 0x0369a1);
     }
     draw();
   };
   const stopDemo = () => { const s = moves.get(demo); if (s) { s.rotation.set(0, 0, 0); s.scale.setScalar(1); } demo = null; };
   const grid = new T.GridHelper(8, 16, 0x7dd3fc, 0xbae6fd); grid.position.y = -1.45;
-  scene.add(robot, grid);
+  const deck=projectionDeck(T,-1.43,2.65);
+  scene.add(robot, grid, deck);
+  grid.visible=false;
+  robot.rotation.y=.48;
   let dist = 7, last = null, down = null, frame = 0;
   const draw = () => { const d = dist * (1 + (solo ? 0 : spread * 0.7)); camera.position.set(0, d * 0.22, d); camera.lookAt(0, solo ? 0 : 0.2, 0); renderer.render(scene, camera); };
   const tick = () => { const idle = !opts.calm() && !last && !chosen; if ((demo || idle) && !document.hidden && canvas.offsetParent) { if (idle) robot.rotation.y += 0.005; if (demo) animate(); draw(); } frame = requestAnimationFrame(tick); };
@@ -82,6 +118,11 @@ export async function startHologram(canvas, opts) {
   };
   new ResizeObserver(resize).observe(canvas); resize(); tick();
   return {
+    projection(on){
+      neon=on;deck.visible=on;grid.visible=!on;
+      canvas.classList.toggle('projection',on);
+      apply();
+    },
     resize, stop: () => cancelAnimationFrame(frame),
     zoom,
     select: (id) => { stopDemo(); chosen = id; if (!id) solo = false; apply(); },
