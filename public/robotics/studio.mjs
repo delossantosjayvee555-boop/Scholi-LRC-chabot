@@ -4,7 +4,7 @@ import {partGeometry,finishPart} from './robot-style.mjs';
 import {stageEffects,scatter} from './stage-fx.mjs';
 import {installRun} from './run-demo.mjs';
 import {ratio,projectionDeck} from './graphics.mjs';
-import { TYPES, SHAPES, MATERIALS, PATTERNS, TEMPLATES, part, check, SHAPEABLE, PERSONALITIES, greeting } from './design.mjs';
+import { shipStyles, TYPES, SHAPES, MATERIALS, PATTERNS, TEMPLATES, part, check, SHAPEABLE, PERSONALITIES, greeting } from './design.mjs';
 const $ = (s) => document.querySelector(s);
 const KEY = 'rlab-design';
 export async function startStudio() {
@@ -234,6 +234,10 @@ export async function startStudio() {
   $('#variant').replaceChildren(...Object.keys(kits).map(k=>new Option(k,k)));
   function syncKit(){
     $('#template').value=chosenKit;
+    for(const option of $('#variant').options){
+      const label=shipStyles[chosenKit]?.[option.value];
+      option.textContent=label?option.value+' · '+label:option.value;
+    }
     $('#variant').value=chosenVariant;
     $('#variant').disabled=!chosenKit||chosenKit==='Free invention';
     $('#guide').hidden=chosenKit==='Free invention';

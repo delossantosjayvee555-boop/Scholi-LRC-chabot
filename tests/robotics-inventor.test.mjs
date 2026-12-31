@@ -13,7 +13,7 @@ test('each named kit has four distinct editable variations with intact mission c
     assert.equal(new Set(versions.map(v=>JSON.stringify(v))).size,4);
     for(const parts of versions){
       assert.deepEqual(check(parts),[],name);
-      assert.equal(airworthy(parts),['Flying drone','Fantasy flyer'].includes(name));
+      assert.equal(airworthy(parts),['Flying drone','Fantasy flyer','Airship'].includes(name));
       for(const arena of ['air','land','water','underwater']){
         if(!cannot(specs(original),arena))assert.equal(cannot(specs(parts),arena),null,name+' '+arena);
       }
@@ -42,4 +42,16 @@ test('ground steering ignores altitude and supports reversing',()=>{
   stepPose(p,new Set(['up','back']),.5,false);
   assert.equal(p.height,0);
   assert.ok(p.z>0);
+});
+
+test('ship variations have distinct structures and pass their own mission checks',()=>{
+  for(const [name,arena] of [['Watership','water'],['Airship','air'],['Landship','land']]){
+    const shapes=new Set();
+    for(const style of Object.keys(kits)){
+      const parts=kit(name,style);
+      assert.equal(cannot(specs(parts),arena),null,name+' '+style);
+      shapes.add(JSON.stringify(parts.map(({color,...geometry})=>geometry)));
+    }
+    assert.equal(shapes.size,4);
+  }
 });

@@ -32,6 +32,58 @@ const core = (color, extra) => [part('body', HOME.body, { color, ...extra }), pa
 const wheels = () => [...pair('wheel', [0.95,-0.7,0], { color:'#334155' }), ...pair('motor', [0.65,-0.7,0])];
 const face = (color) => [part('head', HOME.head, { color }), ...pair('eye', [0.25,1.1,0.5], { color:'#0f172a' })];
 const rotor = (x) => [part('propeller', [x,1,0]), part('motor', [x,0.6,0])];
+// Ships use the same editable components as other builds. Forward is +Z.
+export const shipStyles={
+  Watership:{Original:'Harbor launch',Polar:'Twin pontoons',Ember:'Fireboat',Orbit:'Survey vessel'},
+  Airship:{Original:'Sky cruiser',Polar:'Twin envelope',Ember:'Racing blimp',Orbit:'Night patrol'},
+  Landship:{Original:'Trail carrier',Polar:'Six-wheel transport',Ember:'Dune racer',Orbit:'Mobile observatory'}
+};
+function ship(name,style='Original'){
+  const air=name==='Airship',sea=name==='Watership';
+  const polar=style==='Polar',fast=style==='Ember',survey=style==='Orbit';
+  const hull=air?'#eac168':sea?'#1a9fce':'#45b590',trim='#e5f4ff';
+  const parts=[];
+  const add=(type,x,y,z,sx=1,sy=1,sz=1,extra={})=>parts.push(part(type,[x,y,z],{sx,sy,sz,color:trim,...extra}));
+  const both=(type,x,...args)=>{for(const side of [-1,1])add(type,side*x,...args);};
+  if(air){
+    // A suspended gondola, paired lift motors and tail rudder.
+    if(polar)both('body',.43,.47,0,.72,.79,2.45,{shape:'ball',color:hull});
+    else add('body',0,.47,0,fast?.91:1.28,fast?.76:1,2.48,{shape:'ball',color:hull});
+    add('head',0,-.31,.14,.98,.63,1.48);
+    add('battery',0,-.29,-.46,.8,.85,.85);
+    add('board',0,-.33,.63,.84,.64,1);
+    add('head',0,.68,-.96,.4,1.07,.62,{shape:'cylinder',rx:-23,color:hull});
+    both('head',.79,-.24,0,.4,1.67,.4,{shape:'cylinder',rz:90});
+    both('motor',1.38,-.16,0,.88,.87,.87,{rz:90});
+    both('propeller',1.38,.09,0,.79,1,1);
+    if(fast)both('wing',.55,.36,-.81,.62,1,.65,{color:hull});
+    if(survey)both('light',.31,-.49,.57,.62,.62,.62,{material:'glow'});
+  }else{
+    add('body',0,0,0,fast?1.06:1.39,.52,2.24,{color:hull});
+    if(sea&&polar)both('body',.86,-.19,0,.44,.45,2.45,{shape:'ball',color:hull});
+    add('battery',0,.43,-.68,.95,.62,.9);
+    add('board',0,.02,1.09,.86,.74,1);
+    add('head',0,fast?.49:.62,sea?-.08:.5,1.35,fast?.46:.81,1.18);
+    if(sea){
+      add('motor',0,-.08,-1.12,.87,.78,.78,{ry:90});
+      add('propeller',0,-.08,-1.36,.53,.92,.73,{rx:90});
+      if(fast)add('arm',0,.49,.66,.93,.69,1,{shape:'cylinder',rx:72,color:hull});
+      else add('head',0,1.21,-.2,.4,.94,.4,{shape:'cylinder'});
+    }else{
+      const x=fast?.72:.92;
+      const axles=polar?[-.79,0,.79]:[-.72,.72];
+      for(const z of axles)both('wheel',x,-.31,z,1.2,polar?.9:1,polar?.9:1,{color:'#273754'});
+      for(const z of axles)both('motor',x-.25,-.31,z,.81,.82,.82);
+      if(polar)add('head',0,.59,-.35,1.43,.7,1.16,{color:hull});
+      if(fast)both('light',.48,.18,1.07,.64,.64,.64,{material:'glow'});
+    }
+    if(survey){
+      add('sensor',0,sea?1.61:1.06,sea?-.2:.5,1.5,1.1,1.25);
+      add('light',0,sea?1.82:1.28,sea?-.2:.5,.78,.78,.78,{material:'glow'});
+    }
+  }
+  return parts;
+}
 export const TEMPLATES = Object.freeze({
   'Land rover': () => [...core('#38bdf8'), ...wheels(), part('sensor', [0,0.7,0.35])],
   'Flying drone': () => [...core('#a78bfa', { sy:0.5 }), ...rotor(-1.2), ...rotor(1.2)],
@@ -46,5 +98,8 @@ export const TEMPLATES = Object.freeze({
   'Space rover': () => [...core('#cbd5e1', { material:'metal', sx:1.3 }), ...wheels(), part('sensor', [0,1,0.35]), ...pair('wing', [1.6,0.3,0], { color:'#1e3a8a' })],
   'Rescue robot': () => [...core('#ef4444'), ...wheels(), part('arm', [1,0.2,0]), part('light', [0,0.65,0.4], { color:'#fde047', material:'glow' })],
   'Fantasy flyer': () => [...core('#c084fc', { shape:'ball' }), ...face('#f9a8d4'), ...pair('wing', [1.5,0.3,0], { material:'glass' })],
+  Watership: style=>ship('Watership',style),
+  Airship: style=>ship('Airship',style),
+  Landship: style=>ship('Landship',style),
   'Free invention': () => [],
 });

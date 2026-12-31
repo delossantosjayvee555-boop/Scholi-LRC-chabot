@@ -1,4 +1,4 @@
-import { TEMPLATES, part } from './design.mjs';
+import { TEMPLATES, part, shipStyles } from './design.mjs';
 
 // Keep the default kit intact. Alternative kits use standard editable parts,
 // so storage, undo, the gallery and Program work without a schema change.
@@ -9,7 +9,7 @@ export const kits = {
   Orbit:['#7854da','#262753','#79ffe8','#131532']
 };
 export function kit(name,style='Original'){
-  const parts=TEMPLATES[name]();
+  const parts=TEMPLATES[name](style);
   const colors=kits[style];
   if(!colors)return parts;
   if(style==='Orbit' && name==='Fantasy flyer'){
@@ -20,6 +20,7 @@ export function kit(name,style='Original'){
     const main=['body','head'].includes(p.type);
     const trim=['board','sensor','light','eye'].includes(p.type);
     p.color=colors[main?0:trim?2:p.type==='wheel'?3:1];
+    if(shipStyles[name])continue;
     if(style==='Polar'){
       if(main){p.sx*=1.12;p.sz*=1.08;}
       if(p.type==='wheel'){p.sy=p.sz=1.15;}
