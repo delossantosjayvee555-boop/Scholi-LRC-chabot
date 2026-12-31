@@ -1,3 +1,5 @@
+import {kit,kits} from './inventor.mjs';
+import {installController} from './controller.mjs';
 import {partGeometry,finishPart} from './robot-style.mjs';
 import {stageEffects,scatter} from './stage-fx.mjs';
 import {installRun} from './run-demo.mjs';
@@ -42,7 +44,9 @@ export async function startStudio() {
   const deck=projectionDeck(T,-1.47,2.8);
   scene.add(deck);
   const renderStage = stageEffects(T,renderer,scene,sun);
+  let controller;
   const draw = () => {
+    if(controller?.active())return;
     deck.visible=!demo.stage.visible;
     if (demo.stage.visible) {
       camera.position.set(0, 3.5, Math.max(10, 12.5/camera.aspect));
@@ -107,6 +111,7 @@ export async function startStudio() {
     return thumb.toDataURL('image/jpeg',0.8);
   };
   const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; renderer.setPixelRatio(ratio()); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); };
+  controller=installController({T,renderer,canvas,robot,resize,design:()=>parts,stop:()=>{stopSpin();demo.cancel();}});
   const ghost = new T.Group();
   scene.add(ghost);
   function showStep() {
@@ -115,7 +120,7 @@ export async function startStudio() {
     $('#steps').hidden = !guide;
     if (!guide) return;
     const group = guide.groups[guide.index];
-    $('#place').hidden = !group;
+    $('#carryPart').hidden=$('#place').hidden = !group;
     if (!group) {
       $('#buildHint').textContent = guide.name + ' complete! Try a new color or show it in 360°.';
       return;
@@ -129,6 +134,7 @@ export async function startStudio() {
     };
     const type = group[0].type;
     $('#buildHint').textContent = guide.name + ' · Step ' + (guide.index+1) + ' of ' + guide.groups.length + ' — ' + tips[type];
+    $('#carryPart').textContent='Drag '+(group.length>1?group.length+' × ':'')+TYPES[type]+' to outline';
     $('#place').textContent = 'Add ' + (group.length > 1 ? group.length + ' × ' : '') + TYPES[type];
     for (const p of group) {
       const mesh = new T.Mesh(geometry(p), new T.MeshBasicMaterial({color:0x71ffff, wireframe:true, transparent:true, depthTest:false, depthWrite:false, opacity:.65}));
@@ -159,6 +165,7 @@ export async function startStudio() {
     demo.cancel();
     const p = parts[sel];
     $('#edit').disabled = !p;
+    for(const b of $('#paints').children)b.setAttribute('aria-pressed',String(b.dataset.color===p?.color));
     $('#selName').textContent = p ? TYPES[p.type] : 'No part selected';
     if (p) { for (const k of ['color','material','pattern','shape','sx','sy','sz','y','rx','ry','rz']) $('#e-' + k).value = p[k]; $('#e-shape').disabled = !SHAPEABLE.includes(p.type); }
     $('#partSelect').replaceChildren(new Option('Choose a part…', -1), ...parts.map((q, i) => new Option(`${i + 1}. ${TYPES[q.type]}`, i))); $('#partSelect').value = sel;
@@ -174,12 +181,18 @@ export async function startStudio() {
     $('#checks').textContent = guide?.groups[guide.index] ? 'Follow the blue outline. You can change any part as you go.' : problems.length ? problems.join(' ') : 'All build checks pass.';
     $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length;
     $('#runRobot').disabled = !!guide?.groups[guide.index] || problems.length > 0;
+    $('#pilotRobot').disabled=$('#runRobot').disabled;
     $('#runMessage').textContent = guide?.groups[guide.index] ? 'Finish your guide first.' : problems[0] || '';
     showStep(); rebuild(); save();
   };
-  const snapshot = () => JSON.stringify({parts,guide});
+  const snapshot = () => JSON.stringify({parts,guide,template:chosenKit,variant:chosenVariant});
   const snap = () => { undo.push(snapshot()); if (undo.length > 50) undo.shift(); redo.length = 0; };
-  const travel = (from, to) => { if (!from.length) return; to.push(snapshot()); ({parts,guide} = JSON.parse(from.pop())); sel = -1; refresh(); };
+  const travel = (from,to)=>{
+    if(!from.length)return;
+    to.push(snapshot());
+    ({parts,guide,template:chosenKit,variant:chosenVariant}=JSON.parse(from.pop()));
+    syncKit();sel=-1;refresh();
+  };
   const ray = new T.Raycaster();
   const aim = (e) => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); };
   const onPlane = (e, y) => { aim(e); return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), new T.Vector3()); };
@@ -217,16 +230,28 @@ export async function startStudio() {
   }));
   for (const [id, list] of [['#e-material', MATERIALS], ['#e-pattern', PATTERNS], ['#e-shape', SHAPES]]) $(id).replaceChildren(...list.map((v) => new Option(v, v)));
   $('#template').replaceChildren(new Option('Choose a robot…', ''), ...Object.keys(TEMPLATES).map((k) => new Option(k, k)));
-  $('#template').onchange = (e) => { if (!e.target.value) return; snap(); guide = null; parts = TEMPLATES[e.target.value]();
+  let chosenKit=JSON.stringify(parts)===JSON.stringify(TEMPLATES['Land rover']())?'Land rover':'',chosenVariant='Original';
+  $('#variant').replaceChildren(...Object.keys(kits).map(k=>new Option(k,k)));
+  function syncKit(){
+    $('#template').value=chosenKit;
+    $('#variant').value=chosenVariant;
+    $('#variant').disabled=!chosenKit||chosenKit==='Free invention';
+    $('#guide').hidden=chosenKit==='Free invention';
+    $('#guide').textContent='Guide me · '+(chosenKit||'Land rover');
+  }
+  syncKit();
+  function loadKit(name,style){
+    if(!name){syncKit();return;}
+    snap();guide=null;chosenKit=name;chosenVariant=style;syncKit();
+    parts=kit(name,style);
     dist=parts.some(p=>p.type==='wing'||p.type==='propeller') ? 7.3 : 6.35;
-    $('#guide').hidden = !parts.length;
-    $('#guide').textContent = 'Guide me · ' + e.target.value;
-    sel = -1;
-    refresh();
-  };
+    sel=-1;refresh();
+  }
+  $('#template').onchange=e=>loadKit(e.target.value,'Original');
+  $('#variant').onchange=e=>loadKit(chosenKit,e.target.value);
   $('#guide').onclick = () => {
     const name = $('#template').value || 'Land rover';
-    const model = TEMPLATES[name]();
+    const model = kit(name,chosenVariant);
     if (!model.length) { $('#checks').textContent = 'Choose a robot template for a guide.'; return; }
     snap();
     const groups = [];
@@ -239,6 +264,51 @@ export async function startStudio() {
     refresh();
     $('#place').focus();
   };
+  // Use projected socket positions, so a rotated or zoomed model still fits.
+  const carry=$('#carryPart');
+  let placement;
+  function dragTo(e){
+    if(!placement||placement.id!==e.pointerId)return;
+    const rect=canvas.getBoundingClientRect();
+    const x=(e.clientX-rect.left)/rect.width*2-1,y=1-(e.clientY-rect.top)/rect.height*2;
+    let distance=Infinity,anchor,target;
+    for(const mesh of ghost.children){
+      const point=mesh.position.clone().project(camera);
+      const gap=Math.hypot((x-point.x)*rect.width/2,(y-point.y)*rect.height/2);
+      if(gap<distance){distance=gap;anchor=mesh.position;target=point;}
+    }
+    if(!target){placement.ready=false;return;}
+    placement.ready=distance<Math.max(35,rect.height*.115);
+    const delta=new T.Vector3(x,y,target.z).unproject(camera).sub(anchor);
+    placement.preview.position.copy(placement.ready?new T.Vector3():delta);
+    for(const m of placement.preview.children)m.material.color.set(placement.ready?0x54ffb3:0xffc75a);
+    carry.textContent=placement.ready?'Release to attach':'Match the blue outline';
+    draw();
+  }
+  function drop(e){
+    if(!placement||placement.id!==e.pointerId)return;
+    const {preview,ready,label}=placement;
+    placement=null;scene.remove(preview);
+    preview.children.forEach(m=>m.material.dispose());
+    carry.textContent=label;
+    if(ready&&e.type==='pointerup')$('#place').click();
+    else draw();
+  }
+  carry.onpointerdown=e=>{
+    if(placement||!ghost.children.length)return;
+    stopSpin();carry.setPointerCapture(e.pointerId);
+    const preview=ghost.clone(true);
+    for(const m of preview.children){
+      m.material=new T.MeshBasicMaterial({transparent:true,opacity:.82,depthWrite:false,depthTest:false});
+      m.renderOrder=3;
+    }
+    scene.add(preview);
+    placement={id:e.pointerId,preview,label:carry.textContent};
+    dragTo(e);
+  };
+  carry.onpointermove=dragTo;
+  carry.onpointerup=carry.onlostpointercapture=carry.onpointercancel=drop;
+  carry.onclick=e=>{if(!e.detail)$('#place').click();};
   $('#place').onclick = () => {
     const group = guide?.groups[guide.index];
     if (!group) return;
@@ -251,6 +321,13 @@ export async function startStudio() {
   };
   $('#finish').onclick = () => { guide = null; refresh(); };
   for (const k of ['color','material','pattern','shape','sx','sy','sz','y','rx','ry','rz']) $('#e-' + k).onchange = (e) => { const p = parts[sel]; if (!p) return; snap(); p[k] = ['sx','sy','sz','y','rx','ry','rz'].includes(k) ? Number(e.target.value) : e.target.value; refresh(); };
+  for(const [name,color] of Object.entries({Aqua:'#46edff',Indigo:'#5643cc',Coral:'#ff5362',Gold:'#ffbf38',Mint:'#48dc92',Pink:'#ff75ce',Snow:'#f5f8ff',Ink:'#17213a'})){
+    const b=document.createElement('button');
+    b.type='button';b.title=name;b.setAttribute('aria-label','Paint '+name);
+    b.style.backgroundColor=color;b.dataset.color=color;
+    b.onclick=()=>{const input=$('#e-color');input.value=color;input.dispatchEvent(new Event('change'));};
+    $('#paints').append(b);
+  }
   $('#partSelect').onchange = (e) => { sel = Number(e.target.value); refresh(); };
   $('#copy').onclick = () => { const p = parts[sel]; if (!p || parts.length >= 60) return; snap(); parts.push(part(p.type, [p.x + 0.4, p.y, p.z + 0.4], { ...p, x: p.x + 0.4, z: p.z + 0.4 })); sel = parts.length - 1; refresh(); };
   $('#del').onclick = () => { if (!parts[sel]) return; snap(); parts.splice(sel, 1); sel = -1; refresh(); };

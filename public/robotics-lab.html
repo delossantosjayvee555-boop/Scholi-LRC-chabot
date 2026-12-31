@@ -51,19 +51,23 @@
 <button id="spinBot" aria-pressed="false">Showcase 360°</button>
 <button id="rightTurn" aria-label="Rotate right 45 degrees">↷</button>
 <button id="frontBot">Front</button></div>
-<div class="runBar"><button id="runRobot" disabled aria-describedby="runMessage">▶ Run my robot</button>
+<div class="runBar"><button id="pilotRobot" disabled aria-describedby="runMessage">Control robot</button><button id="runRobot" disabled aria-describedby="runMessage">▶ Run my robot</button>
 <button id="stopRobot" hidden>Stop</button><span id="runMessage" role="status"></span></div>
-<div id="steps" hidden><div id="buildHint" role="status"></div><button id="place">Add parts</button> <button id="finish">Build freely</button></div>
+<div id="steps" hidden><div id="buildHint" role="status"></div><button id="carryPart" title="Drag to the matching blue outline">Drag part</button>
+<button id="place">Add parts</button> <button id="finish">Build freely</button></div>
 </div><div class="panel"><h2>Invention studio</h2>
 <p class="small">Drag a part button onto the stage, or tap it. Drag parts to move them; drag empty space to look around.</p><div class="blueprint"><strong>Choose a template</strong>
 <p class="small">Pick a robot to copy it. Tap Guide me to rebuild it one step at a time. Choose Free invention for a blank stage. Undo brings back your last build.</p>
 <select id="template" aria-label="Template"></select>
+<label for="variant">Design variation</label>
+<select id="variant" disabled></select>
+<small>Changing variations replaces the build. Undo restores it.</small>
 <button id="guide">Guide me · Land rover</button></div><label class="detailSwitch"><input type="checkbox" id="showDetails" checked> Show robot details</label>
 <p class="small">Turn off details to see the basic shapes. Select a part to highlight its outline in gold.</p>
 <div id="palette" class="chips"></div>
 <details class="buildOutline"><summary id="outlineTitle">Robot overview</summary><ul id="outlineList"></ul></details>
 <p id="checks" role="status">Loading the studio…</p><select id="partSelect" aria-label="Part to edit"></select>
-<fieldset id="edit" disabled><legend id="selName">No part selected</legend><label>Color <input type="color" id="e-color"></label> <label>Material <select id="e-material"></select></label> <label>Pattern <select id="e-pattern"></select></label> <label>Shape <select id="e-shape"></select></label><label>Width <input type="range" id="e-sx" min="0.4" max="2.5" step="0.1"></label><label>Height <input type="range" id="e-sy" min="0.4" max="2.5" step="0.1"></label><label>Depth <input type="range" id="e-sz" min="0.4" max="2.5" step="0.1"></label><label>Lift <input type="range" id="e-y" min="-3" max="3" step="0.1"></label><label>Tip forward <input type="range" id="e-rx" min="-180" max="180" step="15"></label><label>Turn <input type="range" id="e-ry" min="-180" max="180" step="15"></label><label>Tilt sideways <input type="range" id="e-rz" min="-180" max="180" step="15"></label><div class="chips"><button id="copy">Duplicate</button><button id="del">Delete</button></div></fieldset><div class="chips"><button id="undo">Undo</button><button id="redo">Redo</button><button id="zin">Zoom in</button><button id="zout">Zoom out</button></div>
+<fieldset id="edit" disabled><legend id="selName">No part selected</legend><label>Custom color <input type="color" id="e-color"></label><div id="paints" aria-label="Part colors" role="group"></div> <label>Material <select id="e-material"></select></label> <label>Pattern <select id="e-pattern"></select></label> <label>Shape <select id="e-shape"></select></label><label>Width <input type="range" id="e-sx" min="0.4" max="2.5" step="0.1"></label><label>Height <input type="range" id="e-sy" min="0.4" max="2.5" step="0.1"></label><label>Depth <input type="range" id="e-sz" min="0.4" max="2.5" step="0.1"></label><label>Lift <input type="range" id="e-y" min="-3" max="3" step="0.1"></label><label>Tip forward <input type="range" id="e-rx" min="-180" max="180" step="15"></label><label>Turn <input type="range" id="e-ry" min="-180" max="180" step="15"></label><label>Tilt sideways <input type="range" id="e-rz" min="-180" max="180" step="15"></label><div class="chips"><button id="copy">Duplicate</button><button id="del">Delete</button></div></fieldset><div class="chips"><button id="undo">Undo</button><button id="redo">Redo</button><button id="zin">Zoom in</button><button id="zout">Zoom out</button></div>
 <label>Robot name <input id="rname" maxlength="40"></label><label>What is it for? <input id="rpurpose" maxlength="160"></label><label>Personality <select id="persona"></select></label><p id="hello" aria-live="polite"></p><button id="greet">🔊 Hear your robot</button><p class="small">Your latest design stays in this browser. Test your saved robot in Program.</p></div></section><section data-view="simulate" class="panel" hidden><h2>Testing arena</h2><label>Mission <select id="mission"></select></label><details><summary>Mission tutorial</summary><ol id="walkthrough"></ol></details><p id="objective"></p><p id="runNote" role="status"></p><canvas id="arena" style="width:100%;max-width:560px;aspect-ratio:4/3" role="img" aria-label="3D testing arena"></canvas><label>Speed <input type="range" id="speed" min="0.5" max="3" step="0.5" value="1"></label><label>Current or wind <input type="range" id="strength" min="0" max="2" step="0.5" value="1"></label><button id="camera">Change camera</button><div class="chips"><button id="run">▶ Run</button><button id="step">Step</button><button id="hint">Hint</button><button id="tutor" title="Sends grade and built-in mission only">Ask AI for a hint</button><button id="stop">Reset robot</button><button id="clear">Clear blocks</button></div></section><section data-view="code" class="panel" hidden><h2>Programming blocks</h2><p class="small">Drag blocks under “when run”.</p><div id="quick" class="chips" role="group" aria-label="Add blocks without dragging"></div><div id="blockly" style="height:420px;width:100%"></div></section>
 <section data-view="bench" class="panel" hidden><h2>Engineering workbench</h2><p class="small">Tap one terminal, then another, to add a wire. This is a simplified classroom model.</p>
 <label>Job <select id="job"></select></label><p id="goal"></p><svg id="circuit" viewBox="0 0 390 280" role="group" aria-label="Wiring board"></svg>
@@ -76,4 +80,16 @@
 <div id="class-actions" class="chips"></div><p role="status" id="class-note"></p><ul id="gallery"></ul></section>
 <section data-view="teacher" class="panel" hidden><h2>Teacher</h2><h3>Class review</h3><p>Sign in through <a href="#missions">Missions</a> with a teacher account. Lesson planning below works offline.</p><div id="review"></div><ul id="compList"></ul><h3>Make a challenge</h3><p class="small">Squares are written column,row from 1 to 6. The robot starts at 1,1.</p><label>Title <input id="t-title" maxlength="40"></label><label>Goal square <input id="t-goal" placeholder="4,3"></label><label>Wall squares <input id="t-walls" placeholder="2,1 2,2"></label><label>Objective <input id="t-obj" maxlength="160"></label><button id="t-add">Add challenge</button><p id="t-note" role="status"></p><h3>Lesson sheets</h3><select id="t-pick" aria-label="Mission for lesson sheets"></select><div class="chips"><button id="t-plan">Lesson plan</button><button id="t-sheet">Worksheet</button></div><h3>Progress on this device</h3><ul id="t-progress"></ul><p><a href="/teacher.html">Teacher’s Toolkit</a> · <a href="/teacher-toolkit.html">Curriculum Toolkit</a></p></section>
 <p class="small">This lab uses <a href="/vendor/three/LICENSE">Three.js (MIT)</a>, Blockly 12.5.1 and Rapier 0.19.3 (<a href="/robotics/Apache-2.0.txt">Apache License 2.0</a>).</p>
-</main></body></html>
+</main>
+<dialog id="controller" aria-labelledby="driveTitle">
+<div class="driveHead"><strong id="driveTitle">Robot controller</strong><span id="driveStats"></span><button id="exitDrive" autofocus>Back to Construct</button></div>
+<div id="driveView"></div>
+<div class="driveControls">
+<div><small>STEER · WASD / ARROWS</small><div class="steer">
+<button id="forwardKey" data-drive="forward" aria-label="Move forward">↑</button>
+<button id="leftKey" data-drive="left" aria-label="Turn left">↶</button>
+<button id="backKey" data-drive="back" aria-label="Reverse">↓</button>
+<button id="rightKey" data-drive="right" aria-label="Turn right">↷</button></div></div>
+<div id="altitudeKeys"><small>ALTITUDE · E / Q</small><div><button id="upKey" data-drive="up">Rise</button> <button id="downKey" data-drive="down">Lower</button></div><button id="landRobot">Take off / Land</button></div>
+<div class="driveActions"><button id="driveCamera">Follow robot</button><button id="homeRobot">Reset position</button></div>
+</div></dialog></body></html>

@@ -182,3 +182,53 @@ main>.panel h2{border-bottom:1px solid #d4dff4;padding-bottom:14px}
   :is([data-view=teacher],[data-view=missions])>label{width:100%;margin-right:0}
   .stage .orbitDeck{max-height:65dvh;overflow:auto}
 }
+
+/* Construct and the full-window test area */
+@media(min-width:960px){
+  main:has([data-view=build]:not([hidden])){max-width:1510px;padding-inline:3vw}
+  [data-view=build]{grid-template-columns:minmax(0,1fr) clamp(318px,28vw,400px)}
+  .orbitDeck #studio{height:clamp(340px,60dvh,720px)}
+  .orbitDeck:has(#steps:not([hidden])) #studio{height:clamp(260px,49dvh,550px)}
+}
+#pilotRobot,#steps #carryPart{background:#7ef7f6;border-color:#9dffff;color:#09234a;font-weight:700}
+#pilotRobot:disabled{opacity:.5}
+#carryPart,[data-drive]{touch-action:none;user-select:none;-webkit-user-select:none}
+#carryPart{cursor:grab;min-width:11em}
+#carryPart:active{cursor:grabbing}
+#steps{display:flex;gap:6px;flex-wrap:wrap}
+#steps #buildHint{flex-basis:100%}
+#steps button{font-size:14px}
+#paints{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 16px}
+#paints button{border:2px solid white;box-shadow:0 0 0 1px #9aabc2;min-height:30px;width:30px;padding:0}
+#paints button[aria-pressed=true]{box-shadow:0 0 0 3px #4935ca}
+#e-color{width:82px;height:34px;vertical-align:middle}
+#variant{margin-bottom:10px}
+#controller{width:min(1600px,98vw);height:97dvh;max-height:100dvh;max-width:100vw;border:1px solid #565897;border-radius:20px;padding:0;background:#080f25;color:white}
+#controller[open]{display:grid;grid-template-rows:auto minmax(160px,1fr) auto}
+#controller::backdrop{background:#020614eb}
+body:has(#controller[open]){overflow:hidden}
+.driveHead,.driveControls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 3%;background:#101d3a}
+#driveStats,.driveControls small{color:#8bfaff;font:13px monospace;letter-spacing:.055em}
+#driveView{min-height:0;min-width:0;background:radial-gradient(ellipse at 50% 52%,#382773,#080e24 70%)}
+#driveView #studio{display:block;width:100%;height:100%;border-radius:0;box-shadow:none}
+#controller button{border:1px solid #506f99;background:#172e54;color:white;border-radius:12px;font-weight:600}
+#controller button:active,#controller button.held{color:#091935;background:#84fff9}
+#controller #exitDrive{background:#84fff9;color:#091935}
+.driveControls{justify-content:space-evenly;text-align:center}
+.driveControls small{display:block;margin-bottom:6px}
+.steer{display:grid;grid-template-columns:repeat(3,60px);gap:5px}
+#forwardKey{grid-column:2}
+#leftKey{grid-column:1}
+#controller .steer button{font-size:24px;padding:0;min-height:44px}
+.driveActions,#altitudeKeys{display:grid;gap:6px}
+@media(max-width:680px),(max-height:540px){
+  #controller{width:100vw;height:100dvh;border:0;border-radius:0}
+  .driveHead,.driveControls{padding:8px;gap:6px;flex-wrap:wrap}
+  #controller button{font-size:12px;min-height:36px;padding:4px 8px}
+  #driveStats{font-size:11px}
+  .driveControls small{font-size:10px}
+  .driveActions{display:flex;flex-wrap:wrap;justify-content:center}
+  .steer{grid-template-columns:repeat(3,43px)}
+  #controller .steer button{min-height:38px}
+  .runBar button{font-size:13px;padding-inline:10px}
+}
