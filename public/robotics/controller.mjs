@@ -1,4 +1,5 @@
-import {landscape,gates,elevation,reached} from './expedition.mjs';
+import {expeditionFX} from './expedition-fx.mjs';
+import {landscape,gates,elevation,reached,weather} from './expedition.mjs';
 import {soundscape} from './expedition-audio.mjs';
 import {airworthy,startPose,stepPose} from './inventor.mjs';
 import {powerLeds} from './led.mjs';
@@ -34,7 +35,7 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
   const held=new Map();
   let pose,flying,parts,leds,frame=0,last=0,follow=false,home;
   const terrain=get('terrain'),audioButton=get('expSound');
-  let world,mode,types,next,time,sound,enabled=false;
+  let fx,world,mode,types,next,time,sound,enabled=false;
   function audio(){
     sound?.close();sound=null;
     if(enabled){
@@ -48,10 +49,12 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
   audioButton.onclick=()=>{enabled=!enabled;audio();};
   function change(){
     mode=terrain.value;
-    world?.dispose();world=null;
+    fx?.dispose();fx=null;world?.dispose();world=null;
     arena.visible=mode==='grid';
+    get('climate').hidden=arena.visible;
     if(!arena.visible){
-      world=landscape(T,mode);scene.add(world.root);
+      world=landscape(T,mode,get('quality').value);scene.add(world.root);
+      fx=expeditionFX(T,renderer,scene,cam,world,sun,rig,get('quality').value);
     }
     scene.background=world?new T.Color(0x9edfff):null;
     scene.fog=world?new T.Fog(0xbbeaff,17,65):null;
@@ -59,12 +62,12 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
     get('driveCamera').textContent=follow?'Wide view':'Follow robot';
     reset();audio();fit();
   }
+  get('climate').onchange=()=>{get('exitDrive').focus();draw();};
   terrain.onchange=()=>{change();get('exitDrive').focus();};
   function advance(input,dt){
     const old=pose.travel;
     stepPose(pose,input,dt,flying,!!world);
-    if(!calm.checked)time+=dt;
-    sound?.update(pose,pose.travel!==old||input.has('left')||input.has('right'));
+    sound?.update(pose,pose.travel!==old||input.has('left')||input.has('right'),world?weather(get('climate').value,time).rain:0);
   }
   function draw(){
     const {x,z,yaw,height,phase,travel}=pose;
@@ -92,18 +95,19 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
     const distance=Math.max(13,12/cam.aspect);
     if(follow){
       cam.position.set(x-6*Math.sin(yaw),base+height+(world?2.8:3.5),z-6*Math.cos(yaw));
-      cam.lookAt(x,base+height+(world?1.3:.8),z);
+      cam.lookAt(x,base+height+(world?1.61:.8),z);
     }else{
       cam.position.set(world?x:0,base+distance*.65,(world?z:0)+distance*.82);
       cam.lookAt(world?x:0,base+1.25,world?z:0);
     }
-    renderer.render(scene,cam);
+    if(fx)fx.render(time,get('climate').value,calm.checked);else renderer.render(scene,cam);
     get('driveStats').textContent='X '+x.toFixed(1)+'   Z '+(-z).toFixed(1)+(flying?'   ALT '+height.toFixed(1):'');
   }
   function tick(now){
     frame=0;
     if(!dialog.open||document.hidden)return;
-    const dt=Math.min(.08,(now-last)/1000);last=now;
+    const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.08,elapsed);last=now;
+    if(!calm.checked)time+=elapsed;
     advance(new Set(held.values()),dt);draw();
     if(sound||(!calm.checked&&world)||held.size||pose.target!==pose.height||(!calm.checked&&pose.height>0))frame=requestAnimationFrame(tick);
   }
@@ -125,7 +129,7 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>release(e.pointerId);
     b.onclick=e=>{if(e.detail===0){press('tap',b.dataset.drive);release('tap');}};
   }
-  dialog.onkeydown=e=>{if((e.target!==terrain||!e.code.startsWith('Arrow'))&&keys[e.code]&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();press(e.code,keys[e.code]);}};
+  dialog.onkeydown=e=>{if((e.target.tagName!=='SELECT'||!e.code.startsWith('Arrow'))&&keys[e.code]&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();press(e.code,keys[e.code]);}};
   dialog.onkeyup=e=>release(e.code);
   window.addEventListener('blur',clear);
   document.addEventListener('visibilitychange',()=>{
@@ -172,7 +176,7 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
   function exit(){
     if(!home)return;
     clear();cancelAnimationFrame(frame);frame=0;
-    sound?.close();sound=null;world?.dispose();world=null;
+    sound?.close();sound=null;fx?.dispose();fx=null;world?.dispose();world=null;
     leds.dispose();rig.clear();home.before(canvas);home=null;canvas.inert=false;resize();
   }
   get('exitDrive').onclick=()=>dialog.close();

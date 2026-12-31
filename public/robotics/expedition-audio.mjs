@@ -24,10 +24,11 @@ export function soundscape(types,mode){
     o.connect(g);g.connect(out);o.start();o.stop(t+length);
   }
   const wind=channel(sea?950:420,true),motor=channel(rotor?96:types.has('wheel')?135:255);
-  const friction=channel(sea?1600:780,true);
+  const rainfall=channel(3200,true),friction=channel(sea?1600:780,true);
   let bird=1,step=0;
-  return {update(p,moving){
+  return {update(p,moving,rain=0){
     const t=ctx.currentTime, flight=p.height>.01, running=moving||flight;
+    rainfall.setTargetAtTime(.35*rain,t,.2);
     wind.setTargetAtTime(mode==='grid'?0:(sea?.32:.17)+.08*Math.sin(t*1.6)+.03*p.height,t,.09);
     if(t>bird&&mode!=='grid'){
       pulse(sea?1150:2200,sea?590:3700,sea?.56:.21,.09);

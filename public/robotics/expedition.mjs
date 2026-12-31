@@ -10,7 +10,7 @@ export function reached(mode,p,i){
   const g=gates[i];
   return !!g && Math.hypot(p.x-g[0],p.z-g[1],mode==='air'?p.height-g[2]:0)<1.45;
 }
-export function landscape(T,mode){
+export function landscape(T,mode,quality){
   const root=new T.Group(), sea=mode==='sea', air=mode==='air';
   let seed=316;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -19,7 +19,8 @@ export function landscape(T,mode){
     if(sea)return -1.2+Math.min(edge*.36,3)+Math.sin(z*.33+x*.2);
     return elevation(mode,x,z)+(air?-.09:0)+Math.min(edge*.42,4)*Math.sin(z*.22+x*.28)-Math.min(edge*.22,1.9);
   };
-  const terrain=new T.PlaneGeometry(96,130,96,130).rotateX(-Math.PI/2).translate(0,0,-27).toNonIndexed();
+  const detail=quality==='high'?1.5:quality==='medium'?1:.75;
+  const terrain=new T.PlaneGeometry(96,130,96*detail,Math.round(130*detail)).rotateX(-Math.PI/2).translate(0,0,-27).toNonIndexed();
   const pos=terrain.attributes.position, colors=[];
   for(let i=0;i<pos.count;i+=3){
     const x=pos.getX(i),z=pos.getZ(i),h=surface(x,z);
@@ -42,7 +43,7 @@ export function landscape(T,mode){
     if(!batches.has(shape))batches.set(shape,[]);
     batches.get(shape).push({color,x,y,z,w,h,d});
   }
-  const cone=new T.ConeGeometry(1,1,7), rock=new T.DodecahedronGeometry(1), block=new T.BoxGeometry();
+  const cone=new T.ConeGeometry(1,1,9,1), rock=new T.DodecahedronGeometry(1), block=new T.BoxGeometry();
   for(let i=0;i<125;i++){
     const x=(rand()-.5)*100,z=i<85?rand()*115-85:(i%2?20:-80)+rand()*6;
     if(Math.abs(x)<26&&z<17&&z>-71)continue;
@@ -55,11 +56,15 @@ export function landscape(T,mode){
     add(cone,0x517998,x,h*.5-3,-66,8,h);
     add(cone,0xf3ffff,x,h*.87-3,-66,2.2,h*.27);
   }
-  for(let i=0;i<630;i++){
+  for(let i=0;i<350*detail;i++){
     const x=(i%2?1:-1)*(10+rand()*20),z=rand()*92-73,y=surface(x,z);
     if(y<.22)continue;
     const h=1.2+rand()*3.4;
     add(block,0x704536,x,y+.15*h,z,.17,h*.97);
+    for(let j=0;j<Math.floor(3*detail);j++){
+      const a=j*2.4+x;
+      add(cone,0x1c795b,x+.17*h*Math.cos(a),y+(.41+j*.046)*h,z+.17*h*Math.sin(a),h*.125,h*.33);
+    }
     add(cone,0x14695a,x,y+.58*h,z,h*.28,h*.75);
     add(cone,0x259364,x,y+.86*h,z,h*.21,h*.59);
   }
@@ -67,11 +72,17 @@ export function landscape(T,mode){
     const x=rand()*70-35,y=12+rand()*6,z=rand()*110-85;
     for(let j=0;j<3;j++)add(rock,0xffffff,x+j*2,y+rand(),z,3,1,1.6);
   }
+  for(let i=0;i<360;i++){
+    const x=rand()*24-12,z=-rand()*64+3,y=surface(x,z),r=.08+rand()*.3;
+    if(Math.abs(x)>6&&y>0)add(rock,0x848178,x,y,z,r,r*.8);
+  }
   const level=mode==='land'?-1:0;
-  add(block,0x108ead,0,level-.1,-27,105,.2,130);
-  for(let i=0;i<680;i++)add(block,0x71e5ef,rand()*60-30,level+.015,rand()*93-75,.25+rand(),.018,.07);
+  const water=new T.Mesh(new T.PlaneGeometry(105,130),new T.MeshStandardMaterial({
+    color:0x16778e,roughness:.23,metalness:.22
+  }));
+  water.rotation.x=-Math.PI/2;water.position.set(0,level,-27);root.add(water);
   for(const [geo,items] of batches){
-    const batch=new T.InstancedMesh(geo,new T.MeshLambertMaterial({}),items.length);
+    const batch=new T.InstancedMesh(geo,new T.MeshStandardMaterial({roughness:.86}),items.length);
     items.forEach(({color,x,y,z,w,h,d},i)=>{
       batch.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));
       batch.setColorAt(i,new T.Color(color));
@@ -91,7 +102,7 @@ export function landscape(T,mode){
     }
     root.add(b);return b;
   });
-  return {root,update(time,next){
+  return {root,water,terrain:root.children[0],hoops,update(time,next){
     hoops.forEach((m,i)=>{m.visible=i>=next;m.material.color.set(i===next?0xffb21c:0xffffff);});
     birds.forEach((b,i)=>{
       const t=time*.38+i*1.25;
@@ -102,4 +113,12 @@ export function landscape(T,mode){
     root.removeFromParent();
     root.traverse(m=>{if(m.isInstancedMesh)m.dispose();m.geometry?.dispose();m.material?.dispose();});
   }};
+}
+
+// The accelerated expedition clock completes a day every three minutes.
+export function weather(preset,time){
+  const auto=preset==='auto';
+  const day=auto?Math.min(1,Math.max(0,.5+1.7*Math.cos(time*Math.PI/90))):Number(!['night','storm'].includes(preset));
+  const rain=auto?Math.max(0,Math.sin((time-17)*Math.PI/47))**2:Number(['rain','storm'].includes(preset));
+  return {day,rain};
 }
