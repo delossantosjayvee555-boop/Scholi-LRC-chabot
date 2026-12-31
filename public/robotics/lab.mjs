@@ -99,3 +99,14 @@ $('#readGuide').onclick = () => {
   const text = ['#projectTitle','#projectTask','.manualBody ol'].map(s => $(s).textContent).join('. ');
   window.ScholiVoice?.speak(text,{style:'natural'});
 };
+
+document.querySelector('#journey').onclick=async()=>{
+  const routed=new Promise(resolve=>addEventListener('hashchange',resolve,{once:true}));
+  location.hash='build';
+  await routed;
+  await studio;
+  if(location.hash!=='#build')return;
+  const pilot=document.querySelector('#pilotRobot');
+  if(pilot.disabled)document.querySelector('#checks').scrollIntoView({block:'center'});
+  else pilot.click();
+};

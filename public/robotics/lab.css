@@ -232,3 +232,10 @@ body:has(#controller[open]){overflow:hidden}
   #controller .steer button{min-height:38px}
   .runBar button{font-size:13px;padding-inline:10px}
 }
+#driveView{position:relative}
+#routeInfo{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:6px 14px;background:#071733da;color:#fff;border-radius:16px;font-size:13px;white-space:nowrap;pointer-events:none}
+#routeInfo:empty{display:none}
+#terrain{background:#183357;color:white;border:1px solid #6583a7;padding:6px;border-radius:9px}
+.driveHead{flex-wrap:wrap}
+@media(max-width:950px){#driveTitle{display:none}.driveHead{justify-content:center;padding:6px;gap:5px}#terrain{font-size:13px;min-height:34px}}
+@media(max-height:470px){#driveStats,.driveControls small{display:none}#controller[open]{grid-template-rows:auto minmax(100px,1fr) auto}}

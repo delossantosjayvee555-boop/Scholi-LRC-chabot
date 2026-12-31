@@ -45,7 +45,7 @@ export function airworthy(parts){
 export function startPose(flying){
   return {x:0,z:0,yaw:Math.PI,height:0,target:flying?1.6:0,travel:0,phase:0};
 }
-export function stepPose(p,input,dt,flying){
+export function stepPose(p,input,dt,flying,expedition=false){
   const clamp=(n,b)=>Math.min(b,Math.max(-b,n));
   const axis=(a,b)=>Number(input.has(a))-Number(input.has(b));
   p.yaw+=axis('left','right')*dt*2;
@@ -55,8 +55,8 @@ export function stepPose(p,input,dt,flying){
     p.height+=clamp(p.target-p.height,dt*2);
   }
   const delta=axis('forward','back')*dt*3.4;
-  const x=clamp(p.x+Math.sin(p.yaw)*delta,5.8);
-  const z=clamp(p.z+Math.cos(p.yaw)*delta,4);
+  const x=clamp(p.x+Math.sin(p.yaw)*delta,expedition?8:5.8);
+  const z=Math.max(expedition?-58:-4,Math.min(4,p.z+Math.cos(p.yaw)*delta));
   p.travel+=Math.sign(delta)*Math.hypot(x-p.x,z-p.z);
   p.x=x;p.z=z;
   if(p.height>0||delta)p.phase+=dt;
