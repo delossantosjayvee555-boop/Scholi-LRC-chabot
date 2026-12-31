@@ -37,16 +37,17 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
   const terrain=get('terrain'),audioButton=get('expSound');
   let fx,world,mode,types,next,time,sound,enabled=false;
   function audio(){
+    enabled=get('robotSound').checked;
     sound?.close();sound=null;
     if(enabled){
-      try{sound=soundscape(types,mode);}
+      try{sound=soundscape(design(),mode);}
       catch{enabled=false;audioButton.disabled=true;}
     }
     audioButton.textContent=enabled?'Sound on':'Sound off';
     audioButton.setAttribute('aria-pressed',String(enabled));
     wake();
   }
-  audioButton.onclick=()=>{enabled=!enabled;audio();};
+  audioButton.onclick=()=>{get('robotSound').checked=!enabled;audio();};
   function change(){
     mode=terrain.value;
     fx?.dispose();fx=null;world?.dispose();world=null;

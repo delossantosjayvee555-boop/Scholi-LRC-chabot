@@ -1,3 +1,4 @@
+import {soundscape} from './expedition-audio.mjs';
 import {powerLeds} from './led.mjs';
 // A visual demonstration. The Program screen handles code and physics.
 export function movement(parts) {
@@ -35,9 +36,25 @@ export function installRun({T, scene, robot, canvas, draw, stopSpin, design}) {
   scene.add(stage);
   stage.visible = false;
   let leds, frame = 0, step = 0, mode, name, pose, count;
+  const toggle=get('robotSound');
+  let sound,stepTimer;
+  function silence(){
+    clearTimeout(stepTimer);
+    sound?.close();sound=null;
+  }
+  function startSound(){
+    if(!toggle.checked||sound)return;
+    try{sound=soundscape(design(),'grid');}
+    catch{toggle.checked=false;toggle.disabled=true;}
+  }
+  toggle.onchange=()=>{
+    if(!toggle.checked)silence();
+    else if(stage.visible&&frame)startSound();
+  };
   function reset(message = '') {
     cancelAnimationFrame(frame);
     frame = 0;
+    silence();
     stage.visible = false;
     robot.visible = true;
     leds?.dispose();
@@ -59,6 +76,11 @@ export function installRun({T, scene, robot, canvas, draw, stopSpin, design}) {
     const u = Math.min(1,t/.93), angle = Math.PI*u;
     const beat = Math.sin(angle*12), lift = Math.abs(beat);
     const height = mode==='Fly' ? 1.25*Math.sin(angle) : mode==='Hop' ? .55*lift : mode==='Walk' ? .09*lift : 0;
+    if(calm.checked)startSound();
+    sound?.update({travel:angle*2.4,height:mode==='Fly'?height:0,phase:angle*2},u<1);
+    if(calm.checked&&sound){
+      clearTimeout(stepTimer);stepTimer=setTimeout(silence,360);
+    }
     carrier.position.set(-2.35*Math.cos(angle), -1.48+height, 2.35*Math.sin(angle));
     carrier.rotation.y = angle - (Math.max(0,t-.93)/.07)*Math.PI;
     pad.position.set(carrier.position.x,-1.47,carrier.position.z);
@@ -92,6 +114,7 @@ export function installRun({T, scene, robot, canvas, draw, stopSpin, design}) {
         display([0,.26,.55,.88][step]);
       } else if (frame) {
         cancelAnimationFrame(frame);
+        silence();
         frame = 0;
         run.textContent = '▶ Resume';
       } else {
@@ -126,6 +149,7 @@ export function installRun({T, scene, robot, canvas, draw, stopSpin, design}) {
   };
   let elapsed = 0;
   function resume() {
+    startSound();
     const start = performance.now()-elapsed;
     function tick(now) {
       elapsed = Math.max(0,now-start);
