@@ -23,7 +23,7 @@ select,input:not([type]){min-height:38px;max-width:100%;font:inherit}#palette bu
 @media(max-width:700px){.stage:not([hidden]){display:block}.stage canvas{display:block;margin-bottom:12px}}
 svg{display:block;width:100%;max-width:640px;background:#f0f9ff;border-radius:12px}svg text{font-size:12px;fill:var(--ink)}svg .pinname{font-size:10px;text-anchor:middle;pointer-events:none}
 .device{fill:#fff;stroke:#0369a1}.device.on{fill:#fef08a}.pin{fill:#fff;stroke:#0369a1;stroke-width:2;cursor:pointer}.pin.sel{fill:#f59e0b}.wire{stroke:#0369a1;stroke-width:3;opacity:.6}.wire.bad{stroke:#dc2626}
-.outline{fill:#0369a10d;stroke:#0369a1;stroke-width:1.2}.wire{pointer-events:none}
+.outline{stroke:#0369a1;stroke-width:1.2}.wire{pointer-events:none}
 .skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;z-index:100;background:white;padding:12px}
 :focus-visible{outline:3px solid #7c3aed;outline-offset:3px}
 #quick input{max-width:6em}#gallery li,#projects li,fieldset{overflow-wrap:anywhere;min-width:0}
@@ -116,3 +116,69 @@ nav a[aria-current] {background:#1551ab;color:white}
 }
 #projection[aria-pressed=true]{color:#092041;background:#7cf6ff;border:1px solid #32afcf}
 #holo:focus-visible{outline:3px solid #45e6ff;outline-offset:-5px}
+
+/* A consistent instrument panel across all seven Robotics Lab areas. */
+body{background:radial-gradient(ellipse at 25% 5%,#152951,transparent 62%),#060c1d fixed}
+header,nav{background:#080f24;border-bottom:1px solid #263656}
+header h1{letter-spacing:-.025em}
+nav a{color:#ccd8f5;background:transparent;border:1px solid transparent}
+nav a:hover{background:#202b55;color:white}
+nav a[aria-current]{background:#85f4ff;color:#0c1c38;border-color:#a1f8ff}
+.panel,.fieldGuide{box-shadow:0 10px 35px #01041a45;border:1px solid #a2b7dc;background:#f7faff}
+.panel h2{font-size:1.36rem;letter-spacing:-.035em}
+.panel h3{color:#243979}
+.panel button:not([aria-pressed=true]):not(:disabled):hover{border-color:#6352c1;box-shadow:0 0 0 2px #6352c120}
+.panel select{border:1px solid #a2b9da;border-radius:9px;padding:5px;background:white;color:#162752}
+.panel button:disabled{opacity:.57}
+.fieldGuide>summary{background:#101e39;color:#e0ebff}
+#guideLevel{color:#9eeffb}
+.fieldGuide{border-color:#37527a}
+.bookIcon{background:#294570;color:#97f6ff}
+.orbitDeck{overflow:hidden}
+.orbitTitle{color:#a0f6ff}
+.detailSwitch{font-weight:650;color:#253c71}
+.detailSwitch input{accent-color:#493ab7}
+.blueprint,.buildOutline{background:#e9edff;border:1px solid #c6cff4}
+.blueprint select{font-weight:600}
+#palette button,#partList button{border-radius:9px;font-size:.92rem}
+#palette button{color:#283c76;background:#fff;border-color:#becbe5}
+#guide{background:#322981;color:white}
+#arena{height:auto;background:#101834}
+#blueprint,#circuit{background-color:#0b1632;background-image:linear-gradient(#88bcff12 1px,transparent 1px),linear-gradient(90deg,#88bcff12 1px,transparent 1px);background-size:22px 22px}
+#blueprint .outline{fill-opacity:.48;stroke:#9deeff;stroke-width:1}
+#blueprint text,#circuit text{fill:white;paint-order:stroke;stroke:#0a1531;stroke-width:2.5px;stroke-linejoin:round}
+#circuit .device{fill:#243461;stroke:#9186ff}
+#circuit .device.on{fill:#006469;stroke:#5ffffd}
+#circuit .pin{fill:#071329;stroke:#81faff}
+#circuit .pin.sel{fill:#ffca56;stroke:white}
+#circuit .wire{stroke:#7af3ff;opacity:.89}
+#circuit .wire.bad{stroke:#ff776b}
+#missionList,#projects,#gallery{list-style:none;padding-left:0}
+#missionList li,#projects li,#gallery li{padding:14px;background:#e9effc;border-left:3px solid #6554d7;border-radius:8px}
+main>p.small{color:#c9dafa}
+main>p.small a{color:#89f5ff}
+@media(max-width:700px){
+  .orbitTools{gap:4px;padding-inline:4px;flex-wrap:wrap}
+  .orbitTools button{font-size:.86rem;padding:5px 8px}
+  .stage .panel{margin-top:14px}
+  .stage #holo{position:relative;top:0}
+}
+main>.panel{margin-bottom:16px;padding:clamp(16px,3vw,32px)}
+main>.panel h2{border-bottom:1px solid #d4dff4;padding-bottom:14px}
+.panel :is(input:not([type]),input[type=email],textarea){max-width:100%;padding:9px 12px;border:1px solid #9eadce;border-radius:8px;font:inherit}
+.panel :is(input[type=range],input[type=checkbox]){accent-color:#4535ad}
+:is([data-view=teacher],[data-view=missions])>label{display:inline-grid;vertical-align:top;gap:5px;max-width:100%;margin:0 12px 12px 0;font-weight:600}
+#notes{width:min(100%,420px)}
+#run,#t-add,#save,#scan{background:#312880;color:white;border-color:#312880}
+#quick button,#class-actions button{border-radius:10px}
+#arena,#circuit,#blueprint{display:block;margin:18px auto;border:1px solid #484189}
+#arena{cursor:default}
+#legend,#stats{font-size:.92rem;line-height:1.7}
+#edit{background:#f0f3ff;border-color:#cad4f1}
+#edit legend{font-weight:bold;color:#30297e}
+#edit>label{margin-bottom:8px}
+#selName{overflow-wrap:anywhere}
+@media(max-width:700px){
+  :is([data-view=teacher],[data-view=missions])>label{width:100%;margin-right:0}
+  .stage .orbitDeck{max-height:65dvh;overflow:auto}
+}

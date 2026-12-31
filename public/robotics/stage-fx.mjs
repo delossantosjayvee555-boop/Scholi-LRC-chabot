@@ -50,7 +50,7 @@ export function stageEffects(T,renderer,scene,sun) {
   map.repeat.set(3,3);
   map.needsUpdate=true;
   const floor = new T.Mesh(new T.PlaneGeometry(8,8),new T.MeshStandardMaterial({
-    color:0x194676,map,transparent:true,opacity:.81,roughness:.68,depthWrite:false
+    color:0x171338,map,transparent:true,opacity:.38,roughness:.68,depthWrite:false
   }));
   floor.rotation.x=-Math.PI/2;
   floor.position.y=-1.52;

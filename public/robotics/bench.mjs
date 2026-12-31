@@ -57,7 +57,9 @@ export function refreshBlueprint() {
     parts.forEach((p, i) => {
       const x = ox + p.x * spread * 24, y = 110 + (v === 'y' ? -p.y : p.z) * spread * 24;
       const [w, h, d] = SIZE[p.type], bw = w * (p.sx ?? 1) * 24, bh = (v === 'y' ? h * (p.sy ?? 1) : d * (p.sz ?? 1)) * 24;
-      const box = el('rect', { x: x - bw / 2, y: y - bh / 2, width: bw, height: bh, class: 'outline' }); box.append(el('title', {}, TYPES[p.type]));
+      const round=p.shape==='ball'||(v==='z'&&['cylinder','cone'].includes(p.shape));
+      const box = el('rect', { x: x - bw / 2, y: y - bh / 2, width: bw, height: bh,
+        rx:round?bw/2:1,ry:round?bh/2:1,fill:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#59dafa',class:'outline' }); box.append(el('title', {}, TYPES[p.type]));
       svg.append(box, el('text', { x, y: y + 4, class: 'pinname' }, String(i + 1)));
     });
   }

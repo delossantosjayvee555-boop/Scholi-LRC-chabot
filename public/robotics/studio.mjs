@@ -1,3 +1,4 @@
+import {partGeometry,finishPart} from './robot-style.mjs';
 import {stageEffects,scatter} from './stage-fx.mjs';
 import {installRun} from './run-demo.mjs';
 import {ratio,projectionDeck} from './graphics.mjs';
@@ -10,10 +11,11 @@ export async function startStudio() {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(40, 1, 0.1, 60), robot = new T.Group();
   const sun = new T.DirectionalLight(0xffffff, 2); sun.position.set(3, 6, 5);
   const grid = new T.GridHelper(8, 16, 0x52f7ff, 0x136684); grid.position.y = -1.5;
+  grid.material.transparent=true;grid.material.opacity=.2;grid.material.depthWrite=false;
   scene.add(new T.HemisphereLight(0xffffff, 0x94a3b8, 1.6), sun, grid, robot);
-  let parts = [], sel = -1, yaw = 0.5, pitch = 0.3, dist = 9, drag = null;
+  let parts = [], sel = -1, yaw = 0.5, pitch = 0.3, dist = 6.35, drag = null;
   // Keep the display platform separate from the editable, raycastable parts.
-  for (const [radius, width, color] of [[2.25,.035,0x6cffff],[2.4,.014,0x68bbff],[2.85,.018,0xae8bff]]) {
+  for (const [radius, width, color] of [[1.9,.015,0x67deff],[2.38,.012,0xae8bff]]) {
     const rim = new T.Mesh(new T.RingGeometry(radius, radius + width, 128), new T.MeshBasicMaterial({color, side:T.DoubleSide}));
     rim.rotation.x = -Math.PI/2;
     rim.position.y = -1.49;
@@ -29,24 +31,15 @@ export async function startStudio() {
   $('#persona').replaceChildren(...Object.keys(PERSONALITIES).map((k) => new Option(k, k)));
   try { const d = JSON.parse(localStorage.getItem(KEY)); parts = d.parts.map((p) => part(p.type, [p.x, p.y, p.z], p)); $('#rname').value = d.name; $('#rpurpose').value = d.purpose; if (d.personality) persona = d.personality; } catch { parts = TEMPLATES['Land rover'](); }
   $('#persona').value = PERSONALITIES[persona] ? persona : 'Helpful';
+  if(parts.some(p=>p.type==='wing'||p.type==='propeller'))dist=7.3;
   const texture = (color, pattern) => {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     g.fillStyle = color; g.fillRect(0, 0, 64, 64); g.fillStyle = '#ffffffb0';
     for (let i = 0; i < 4; i++) if (pattern === 'stripes') g.fillRect(i * 16, 0, 7, 64); else for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(i * 16 + 8, j * 16 + 8, 4, 0, 7); g.fill(); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   };
-  const geometry = (p) => {
-    const box = (w, h, d) => new T.BoxGeometry(w, h, d), cyl = (a, b, h) => new T.CylinderGeometry(a, b, h, 24), ball = (r) => new T.SphereGeometry(r, 24, 16);
-    if (SHAPEABLE.includes(p.type)) {
-      const [w, h, d] = { body: [1.2, 1.2, 0.96], head: [0.8, 0.8, 0.64], eye: [0.24, 0.24, 0.24], arm: [0.25, 1.1, 0.25], leg: [0.3, 0.9, 0.3], wing: [1.6, 0.08, 0.7], sensor: [0.6, 0.25, 0.2], light: [0.28, 0.28, 0.28] }[p.type];
-      const unit = { box: () => box(1, 1, 1), ball: () => ball(0.5), cylinder: () => cyl(0.5, 0.5, 1), cone: () => cyl(0.07, 0.55, 1) }[p.shape] ?? (() => box(1, 1, 1));
-      return unit().scale(w, h, d);
-    }
-    if (p.type === 'wheel') return cyl(0.4, 0.4, 0.25).rotateZ(Math.PI / 2);
-    if (p.type === 'motor') return cyl(0.18, 0.18, 0.4).rotateZ(Math.PI / 2);
-    return { propeller: () => box(1.3, 0.06, 0.18), battery: () => box(0.8, 0.45, 0.35), board: () => box(0.7, 0.5, 0.08) }[p.type]();
-  };
-  const deck=projectionDeck(T,-1.47,3.35);
+  const geometry = p => partGeometry(T,p);
+  const deck=projectionDeck(T,-1.47,2.8);
   scene.add(deck);
   const renderStage = stageEffects(T,renderer,scene,sun);
   const draw = () => {
@@ -78,7 +71,7 @@ export async function startStudio() {
   }
   $('#leftTurn').onclick = () => turn(-1);
   $('#rightTurn').onclick = () => turn(1);
-  $('#frontBot').onclick = () => { stopSpin(); yaw = 0; pitch = .24; dist = 9; draw(); };
+  $('#frontBot').onclick = () => { stopSpin(); yaw = 0; pitch = .24; dist = 6.35; draw(); };
   spin.onclick = () => {
     if (frame) return stopSpin();
     if ($('#calm').checked) return turn(1);
@@ -152,13 +145,15 @@ export async function startStudio() {
       const plain = p.pattern === 'plain';
       const mat = new T.MeshStandardMaterial({ color: plain ? p.color : '#ffffff', map: plain ? null : texture(p.color, p.pattern), metalness: p.material === 'metal' ? 0.7 : 0, roughness: p.material === 'metal' ? 0.3 : 0.6, transparent: p.material === 'glass', opacity: p.material === 'glass' ? 0.45 : 1, emissive: p.material === 'glow' ? p.color : i === sel ? '#7c4a03' : '#000000' });
       const m = new T.Mesh(geometry(p), mat); m.position.set(p.x, p.y, p.z); m.scale.set(p.sx, p.sy, p.sz); m.rotation.set(...[p.rx, p.ry, p.rz].map(T.MathUtils.degToRad)); m.userData.i = i;
-      if (i === sel) m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 20), new T.LineBasicMaterial({ color: 0xb45309 })));
+      if($('#showDetails').checked)finishPart(T,m,p,parts,i===sel);
+      else if(i===sel)m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry,20),new T.LineBasicMaterial({color:0xffdd54})));
       if (p.material === 'plastic') mat.onBeforeCompile = scatter;
       m.castShadow = m.receiveShadow = true;
       robot.add(m);
     });
     draw();
   };
+  $('#showDetails').onchange=()=>{demo.cancel();rebuild();};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ name: $('#rname').value, purpose: $('#rpurpose').value, personality: $('#persona').value, parts })); } catch {} };
   const refresh = () => {
     demo.cancel();
@@ -202,7 +197,8 @@ export async function startStudio() {
     if (drag.i < 0) { yaw -= dx / 120; pitch = Math.max(0.05, Math.min(1.4, pitch + dy / 150)); drag.x = e.clientX; drag.y = e.clientY; drag.moved = true; draw(); return; }
     const p = parts[drag.i], at = onPlane(e, p.y); if (!at || !drag.off) return;
     if (!drag.moved) snap(); drag.moved = true;
-    Object.assign(p, part(p.type, [at.x + drag.off[0], p.y, at.z + drag.off[1]], { ...p, x: at.x + drag.off[0], z: at.z + drag.off[1] })); rebuild();
+    Object.assign(p, part(p.type, [at.x + drag.off[0], p.y, at.z + drag.off[1]], { ...p, x: at.x + drag.off[0], z: at.z + drag.off[1] }));
+    robot.children[drag.i].position.set(p.x,p.y,p.z);draw();
   };
   canvas.onpointerup = canvas.onpointercancel = () => { const moved = drag?.moved && drag.i >= 0; drag = null; if (moved) refresh(); };
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); dist = Math.max(4, Math.min(16, dist + e.deltaY / 150)); draw(); }, { passive: false });
@@ -222,6 +218,7 @@ export async function startStudio() {
   for (const [id, list] of [['#e-material', MATERIALS], ['#e-pattern', PATTERNS], ['#e-shape', SHAPES]]) $(id).replaceChildren(...list.map((v) => new Option(v, v)));
   $('#template').replaceChildren(new Option('Choose a robot…', ''), ...Object.keys(TEMPLATES).map((k) => new Option(k, k)));
   $('#template').onchange = (e) => { if (!e.target.value) return; snap(); guide = null; parts = TEMPLATES[e.target.value]();
+    dist=parts.some(p=>p.type==='wing'||p.type==='propeller') ? 7.3 : 6.35;
     $('#guide').hidden = !parts.length;
     $('#guide').textContent = 'Guide me · ' + e.target.value;
     sel = -1;

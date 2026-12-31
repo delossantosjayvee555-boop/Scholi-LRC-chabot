@@ -1,3 +1,4 @@
+import {partGeometry,finishPart} from './robot-style.mjs';
 import {powerLeds} from './led.mjs';
 import {ratio} from './graphics.mjs';
 // Phase 7: draws the physics result with the pupil's own parts.
@@ -9,7 +10,6 @@ export function startView(canvas) {
   let scene = new T.Scene(), robot = new T.Group(), top = false;
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, ...o });
   const mesh = (g, m, x, y, z) => { const n = new T.Mesh(g, m); n.position.set(x, y, z); return n; };
-  const geo = { box: () => new T.BoxGeometry(1, 1, 1), ball: () => new T.SphereGeometry(0.5, 16, 12), cylinder: () => new T.CylinderGeometry(0.5, 0.5, 1, 20), cone: () => new T.ConeGeometry(0.5, 1, 20) };
   function draw() {
     const p = robot.position, mid = SIZE - 1;
     if (top) { cam.position.set(mid, 18, mid + 0.1); cam.lookAt(mid, 0, mid); } else { cam.position.set(p.x - 3, p.y + 6, p.z + 8); cam.lookAt(p); }
@@ -38,12 +38,10 @@ export function startView(canvas) {
       for (const w of mission.walls) { const [x, z] = w.split(',').map(Number); scene.add(mesh(new T.BoxGeometry(1.8, 2, 1.8), mat(0x64748b), x * 2, 1, z * 2)); }
       const model = new T.Group();
       for (const q of parts) {
-        const kind = q.type === 'wheel' ? 'cylinder' : q.type === 'propeller' ? 'box' : q.shape;
-        const n = mesh((geo[kind] ?? geo.box)(), mat(q.color, q.material === 'metal' ? { metalness: 0.7 } : q.material === 'glass' ? { transparent: true, opacity: 0.5 } : {}), q.x, q.y, q.z);
-        const base = { wheel: [0.7, 0.25, 0.7], propeller: [1.2, 0.08, 0.2], eye: [0.25, 0.25, 0.25], body: [1.2, 1.2, 1] }[q.type] ?? [0.5, 0.5, 0.5];
-        n.scale.set(base[0] * q.sx, base[1] * q.sy, base[2] * q.sz);
+        const n = mesh(partGeometry(T,q), mat(q.color, q.material === 'metal' ? { metalness: 0.7 } : q.material === 'glass' ? { transparent: true, opacity: 0.5 } : {}), q.x, q.y, q.z);
+        n.scale.set(q.sx,q.sy,q.sz);
         n.rotation.set(...[q.rx, q.ry, q.rz].map((d) => d * Math.PI / 180));
-        if (q.type === 'wheel') n.rotation.z += Math.PI / 2;
+        finishPart(T,n,q,parts);
         model.add(n);
       }
       if (running && parts.some(p => p.type === 'light') && parts.some(p => p.type === 'battery')) {

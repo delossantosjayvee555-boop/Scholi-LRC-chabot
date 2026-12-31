@@ -109,7 +109,7 @@ export function installRun({T, scene, robot, canvas, draw, stopSpin, design}) {
     center.y = box.min.y;
     carrier.scale.setScalar(Math.min(1,2.45/Math.max(...box.getSize(new T.Vector3()).toArray())));
     pose = robot.children.map((mesh,i) => {
-      const clone = mesh.clone(false);
+      const clone = mesh.clone(true);
       clone.position.sub(center);
       carrier.add(clone);
       return {type:parts[i].type,rotation:mesh.quaternion.clone(),side:mesh.position.x<0?-1:1};

@@ -47,12 +47,18 @@ export async function startHologram(canvas, opts) {
   for(const side of [-1,1]){
     accent('sensor',new T.CircleGeometry(.079,24),glow,side*.18,0,.223);
     const wheel=side===-1?'wheelL':'wheelR';
-    accent(wheel,new T.TorusGeometry(.29,.012,6,32),glow,side*.13,0,0).rotation.y=side*Math.PI/2;
-    accent(wheel,new T.CircleGeometry(.095,24),glow,side*.131,0,0).rotation.y=side*Math.PI/2;
+    accent(wheel,new T.TorusGeometry(.29,.016,6,32),glow,side*.13,0,0).rotation.y=side*Math.PI/2;
+
   }
   accent('sensor',new T.BoxGeometry(.14,.27,.13),support,0,-.27,0,true);
   accent('propeller',new T.CylinderGeometry(.054,.054,.86,12),support,0,-.62,0,true);
   accent('arm',new T.BoxGeometry(.37,.13,.13),support,-.19,0,0,true);
+  for(const side of [-1,1]){
+    const wheel=side<0?'wheelL':'wheelR';
+    accent(wheel,new T.CircleGeometry(.205,24),support,side*.136,0,0).rotation.y=side*Math.PI/2;
+    accent(wheel,new T.CircleGeometry(.092,24),glow,side*.142,0,0).rotation.y=side*Math.PI/2;
+    accent('chassis',new T.BoxGeometry(.16,.045,.042),glow,side*.52,-.37,.46);
+  }
   const animate = () => {
     t += 0.04; const s = moves.get(demo);
     if (demo === 'gears') { s.children[0].rotation.z += 0.03; s.children[1].rotation.z += gearSpeed(0.03, 16, 8); }
@@ -73,11 +79,13 @@ export async function startHologram(canvas, opts) {
       g.scale.setScalar(solo ? 2 : 1);
       if(neon){
         const sensor=p.id==='sensor', wheel=p.id.startsWith('wheel');
-        skin.opacity=on ? .8 : p.id==='chassis' ? .42 : wheel ? .68 : .58;
-        skin.color.set(on?0xf59e0b:sensor?0x189ede:wheel?0x362486:0x6552c4);
-        line.color.set(on?0xffeb92:sensor||p.id==='board'?0x71faff:0xc1b7ff);
+        skin.opacity=on ? .96 : chosen ? .25 : p.id==='chassis' ? .88 : .95;
+        skin.depthWrite=!chosen||on;
+        skin.color.set(on?0xf59e0b:sensor?0x189ede:wheel?0x241b55:0x5643ae);
+        line.color.set(on?0xffeb92:sensor||p.id==='board'?0x71faff:0xd0caff);
         continue;
       }
+      skin.depthWrite=false;
       skin.opacity = on ? 0.5 : 0.14; skin.color.set(on ? 0xfbbf24 : 0x38bdf8); line.color.set(on ? 0xb45309 : 0x0369a1);
     }
     draw();
