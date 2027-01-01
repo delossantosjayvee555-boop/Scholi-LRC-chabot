@@ -20,7 +20,7 @@ test('personal limits, live plan changes and checkout are account-bound',async t
   if(b.action==='chatEntitlement')return Response.json({ok:true,entitlement:resolveEntitlement({plan})});
   if(b.action==='schools')return Response.json({schools:[{account_kind:'individual',enabled:true,slug:'p-verified'}]});
   if(b.action==='billing')return Response.json({enabled:true,mode,plans:{plus_month:{amount_minor:amount}}});
-  orders.push(b);return Response.json({checkoutUrl:'https://checkout.paymongo.com/session'});
+  orders.push(b);return Response.json({checkoutUrl:'https://script.google.com/macros/s/ABCDEFGHIJKLMNOPQRSTUVW/exec#ticket=abc.'+'a'.repeat(64)+''});
  });
  assert.equal(await guardChat(req()),null);
  assert.equal((await guardChat(req(),'deep_research')).status,403);
@@ -38,5 +38,5 @@ test('personal limits, live plan changes and checkout are account-bound',async t
  assert.equal(await authorizeRoute(req({action:'matrix'},'/api/tools')),null);
  assert.deepEqual(debit,[[30,3],[30,3],[100,15],[100,6]]);
  school='school-a';assert.equal((await buy()).status,403);
- assert.deepEqual(orders,[{action:'checkout',school:'p-verified',product:'plus_month',expectedAmount:29900,returnToChat:true}]);
+ assert.deepEqual(orders,[{action:'checkout',school:'p-verified',product:'plus_month',expectedAmount:29900,provider:'qrph'}]);
 });
