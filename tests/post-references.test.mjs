@@ -74,3 +74,12 @@ test('institutional sources use retrieved date and site without inventing an aut
  const r=await checkAnswer(input,{library:async()=>[],web:async()=>[{...record(1),publisher:'Example Museum',year:2021,publishedDay:'2021-03-07'}],match:()=>[citation]});
  assert.equal(r.references[0].text,'Penicillin discovery 1. (2021, March 7). Example Museum. https://example.org/1');
 });
+
+test('a relevant article can reach the checker alongside many general pages',async()=>{
+ const article={...record(12),provider:'OpenAlex',type:'article',journal:'Fixture Journal',year:2020};
+ const response=await checkAnswer(input,{library:async()=>[],web:async()=>[...Array.from({length:10},(_,i)=>record(i)),article],
+   match:rows=>rows.filter(r=>r.type==='article').map(r=>({...citation,source:r.id}))});
+ assert.equal(response.references.length,1);
+ assert.equal(response.references[0].url,article.url);
+ assert.equal(response.references[0].kind,'scholarly');
+});

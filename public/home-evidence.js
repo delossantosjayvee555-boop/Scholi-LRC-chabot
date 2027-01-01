@@ -58,6 +58,7 @@
  // Enrich a completed answer without holding up the next turn or storing
  // search results in the model's conversation. Use the existing gated API.
  async function support(row,j,text,previous=''){
+  if(/\b(?:without|no|skip|omit|do not include)\s+(?:an?\s+)?(?:rrl|literature review|related studies|sources?|citations?|references?)\b/i.test(text))return;
   const box=row.querySelector('.bub');
   if(!box||!can('citation_export')||!j.reply)return;
   const sensitive=/@|https?:|www\.|\d{5}|\b(?:i|my|our|student id|account|phone|address|password|email|borrower|private|login|personal|ako|aking|ko|namin)\b/i;
@@ -69,7 +70,7 @@
   if(sensitive.test(text+' '+previous)){panel.append(empty());return}
   const sentences=j.reply.slice(0,6000).replace(/^General knowledge:\s*/i,'').replace(/^#{1,4} .*$/gm,'')
    .split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+|\n+/).map(s=>s.replace(/[*_]/g,'').replace(/^\s*(?:[-•]|\d+[.)])\s+/,'').trim())
-   .filter(s=>s.length>=16&&s.length<=380&&s.split(/\s+/).length>=3&&!/[?:]$/.test(s)&&!sensitive.test(s)&&!/^you\b/i.test(s));
+   .filter(s=>s.length>=16&&s.length<=380&&s.split(/\s+/).length>=3&&!s.includes('|')&&!/[?:]$/.test(s)&&!sensitive.test(s)&&!/^you\b/i.test(s));
   const statements=[...new Set(sentences)].slice(0,3);
   if(!statements.length){panel.append(empty());return}
   panel.append(el('small','Checking sources…'));
@@ -116,14 +117,14 @@
    return card;
   }
   try{
-   const question=[previous.slice(0,140),text.slice(0,300)].filter(Boolean).join(' — ');
+   const question=[previous.slice(0,140),(j.evidenceTopic||text).slice(0,300)].filter(Boolean).join(' — ');
    const response=await fetch('/api/references',{method:'POST',headers:{'content-type':'application/json',...(window.scholiOwnerView?{'x-scholi-view':'owner'}:{})},
     body:JSON.stringify({mode:'after-answer',question,statements}),signal:AbortSignal.timeout(35000)});
    if(!response.ok)throw Error();
    const data=await response.json();
    if(!panel.isConnected||!can('citation_export')){panel.remove();return}
    if(!data.ok)throw Error();
-   const items=[],missing=[],entries=new Map();
+   const items=[],studies=[],missing=[],entries=new Map();
    for(const [i,claim] of statements.entries()){
     const match=data.citations?.[i]?.[0];
     const r=match?.quote&&data.references?.find(x=>x.id===match.source);
@@ -132,15 +133,19 @@
     const checked=match.claim||claim;
     if(!claim.startsWith(checked)){missing.push(claim);continue}
     entries.set(r.id,entry);
-    items.push(el('p',r.intext?checked.replace(/[.]$/,'')+' '+r.intext+'.':checked),el('blockquote','“'+match.quote+'”'));
+    const detail=el('details');
+    detail.append(el('summary','View supporting passage'),el('blockquote','“'+match.quote+'”'));
+    const group=r.kind==='scholarly'?studies:items;
+    group.push(el('p',r.intext?checked.replace(/[.]$/,'')+' '+r.intext+'.':checked),detail);
     if(checked!==claim)missing.push('Remaining details in this sentence: '+claim.slice(checked.length).replace(/^[, —–]+/,''));
    }
    panel.replaceChildren();
-   if(items.length)panel.append(el('h3','Supporting sources'),...items,...data.references.filter(r=>entries.has(r.id)).map(r=>entries.get(r.id)));
-   if(missing.length){
-    panel.append(empty());
-    if(items.length)for(const claim of missing)panel.append(el('p',claim));
-   }
+   if(entries.size)panel.append(el('h3','Supporting sources'));
+   if(studies.length)panel.append(el('h4','Supplementary RRL'),...studies);
+   if(items.length)panel.append(...items);
+   if(entries.size)panel.append(el('h3','References (APA 7)'),...data.references.filter(r=>entries.has(r.id)).map(r=>entries.get(r.id)));
+   if(!entries.size)panel.append(empty());
+   else if(missing.length)panel.append(el('small','These references support only the statements cited above.'));
    const further=(data.further||[]).map(r=>source(r)).filter(Boolean);
    if(further.length)panel.append(el('h3','Further reading'),el('small','Related by topic. These sources have not been checked against the answer.'),...further);
   }catch{

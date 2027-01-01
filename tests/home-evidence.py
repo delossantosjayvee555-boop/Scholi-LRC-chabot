@@ -71,6 +71,9 @@ with sync_playwright() as pw:
    t.wait_for_function("async()=>await navigator.clipboard.readText()==='(Smith, 2020)'")
    assert 'the father of economics' in checks[-1]['question']
    assert t.get_by_text('Supporting sources',exact=True).count()==1
+   assert t.get_by_text('Supplementary RRL',exact=True).count()==1
+   assert t.get_by_text('References (APA 7)',exact=True).count()==1
+   assert not t.locator('.home-evidence blockquote').first.is_visible()
   else:assert not checks
   calls.clear()
   if paid:t.check('#scholarFocus')
