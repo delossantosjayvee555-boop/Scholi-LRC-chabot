@@ -117,6 +117,14 @@
  }
  window.addEventListener('scholi-quota',()=>plans('This action needs more points or a higher plan.'));
  window.addEventListener('focus',()=>{if(snapshot?.points)check()});
+ let lastBeat=0;
+ function heartbeat(){
+  if(!active||window.scholiOwnerView||document.hidden||Date.now()-lastBeat<40000)return;
+  lastBeat=Date.now();
+  api({action:'presence'}).catch(()=>{});
+ }
+ setInterval(heartbeat,45000);
+ document.addEventListener('visibilitychange',heartbeat);
  function open(j){
   if(window.scholiOwnerView){
    if(!j.privateView){if(active)location.reload();else el('ownerWaiting').querySelector('p').textContent='Your owner session is inactive.';return}
@@ -140,6 +148,7 @@
   expiry=setTimeout(()=>location.reload(),Math.max(1,j.ttl??3600)*1000);
   if(active)return;
   active=j.email;
+  heartbeat();
   const hit=el('chatSubmit').getBoundingClientRect();
   const reveal=()=>{
    if(gate.open)gate.close();
@@ -169,7 +178,7 @@
   el('chatForgotPassword').hidden=legacy;
   el('chatResend').hidden=!nextCode;
   el('chatTitle').textContent=registration?'Register your SCHOLI account':'Sign in to SCHOLI';
-  el('chatIntro').textContent=registration?(nextCode?'Enter your email verification code and choose a password. You will use that password for future sign-ins.':'Verify your email once to create an account or set up your existing email-only account. Free users receive 30 questions daily.'):(login?'Welcome back. Sign in with your email and password. Free users receive 30 questions daily.':'Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 questions daily, resetting at midnight in Manila.');
+  el('chatIntro').textContent=registration?(nextCode?'Enter your email verification code and choose a password. You will use that password for future sign-ins.':'Verify your email once to create an account or set up your existing email-only account. Free users receive 30 points daily (10 standard questions), resetting at midnight in Manila.'):(login?'Welcome back. Sign in with your email and password. Free users receive 30 points daily (10 standard questions), resetting at midnight in Manila.':'Use your email to open a personal SCHOLI account. We’ll send a one-time code. The standard allowance is 30 points daily (10 standard questions), resetting at midnight in Manila.');
   el('chatSubmit').textContent=login?'Sign in':nextCode?(registration?'Verify email and register':'Verify and start chatting'):'Email me a code';
   el('chatSwitch').textContent=login?'Register account':registration?(nextCode?'Change email':'Already registered? Sign in'):(nextCode?'Change email':'I already have a code');
   el('chatSubmit').disabled=false;
