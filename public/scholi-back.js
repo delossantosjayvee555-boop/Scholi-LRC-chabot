@@ -144,3 +144,29 @@
     }
   });
 })();
+
+// Share quota notices across standalone tools without discarding their work.
+(()=>{
+ if(typeof window.fetch!=='function')return;
+ const original=window.fetch;
+ window.fetch=async function(...args){
+  const r=await original.apply(this,args);
+  if(!r.url||new URL(r.url).origin!==location.origin)return r;
+  const path=new URL(r.url).pathname;
+  if(!path.startsWith('/api/'))return r;
+  const reason=r.headers.get('x-scholi-quota');
+  if(document.getElementById('personalPlan')){
+   if(reason)window.dispatchEvent(new Event('scholi-quota'));
+   if(reason||['/api/ask','/api/chat','/api/deep-research','/api/study','/api/visuals','/api/images','/api/vision'].includes(path))
+    window.dispatchEvent(new Event('chat-request'));
+  }else if(reason&&!document.getElementById('pointNotice')){
+   const box=document.createElement('dialog'),link=document.createElement('a'),close=document.createElement('button');
+   box.id='pointNotice';
+   box.textContent=reason==='upgrade'?'Need more access? Daily points reset at midnight in Manila. ':'Daily points reset at midnight in Manila. ';
+   link.href='/#individual-plans';link.target='_blank';link.rel='noopener';link.textContent=reason==='upgrade'?'View Plus · ₱299 for 30 days':'View point costs';
+   close.textContent='Close';close.onclick=()=>box.close();box.onclose=()=>box.remove();
+   box.append(link,' ',close);document.body.append(box);box.showModal();
+  }
+  return r;
+ };
+})();

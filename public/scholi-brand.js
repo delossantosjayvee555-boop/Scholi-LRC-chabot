@@ -16,7 +16,7 @@
   const raw = window.fetch.bind(window);
   window.fetch = async (url, opt) => {
     let r = await raw(url, opt);
-    for (let i = 0; url === '/api/ask' && (r.status === 429 || r.status === 503) && i < 2; i++) {
+    for (let i = 0; url === '/api/ask' && !r.headers.get('x-scholi-quota') && (r.status === 429 || r.status === 503) && i < 2; i++) {
       await new Promise((done) => setTimeout(done, Math.min(+r.headers.get('retry-after') || 5, 12) * 1000 + Math.random() * 3000));
       if (opt?.signal?.aborted) break;
       r = await raw(url, opt);

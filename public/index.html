@@ -326,7 +326,22 @@ if (!window.scholiOwnerView) {
   <div class="tools"><a class="pill-btn" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer" title="Open Microsoft Teams">Teams</a><button id="fxBtn" type="button" aria-pressed="false" title="Change the background scenery">✨<span>Display</span></button><button id="tv" type="button" aria-pressed="false" title="Bigger text for a TV or projector"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Big text</span></button><button id="reset" type="button" title="Start a new chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button></div>
   <div id="clock" aria-label="Current time in the Philippines"><time id="clockTime">--:--</time><span id="clockDate"></span></div>
 </header>
-<div id="chatBar" hidden><span id="chatIdentity"></span><span id="chatPlan" data-plan="free"></span><a id="chatUpgrade" hidden href="https://scholinexus.com/#loginSection">Subscribe</a><button id="chatUsage" hidden>Chat usage</button><button id="chatExit">Sign out</button></div>
+<dialog id="personalPlan" aria-labelledby="planHeading">
+<form method="dialog"><button aria-label="Close plan details">Close</button></form>
+<h2 id="planHeading">Individual Plus</h2>
+<p id="planStatus" role="status"></p>
+<section id="planOffer">
+<strong>₱299 for 30 days · One-time payment</strong>
+<p>Move from 30 to 100 points per day. Explore sources with Deep Research, build a literature review matrix and turn documents into study materials.</p>
+<button id="buyPlus" type="button">Continue to PayMongo · ₱299</button>
+<p>Return to chat after paying. Your plan updates after payment confirmation. School subscriptions stay separate.</p>
+</section>
+<strong>Daily point costs</strong>
+<p>3 per chat question or robotics tutor request · 6 for Study Studio · 15 for Deep Research. Other metered tools use 3–6 points per request. Tools depend on your plan.</p>
+<p>Points reset at midnight in Manila. Unused points don’t roll over.</p>
+<a href="https://scholinexus.com/#support" target="_blank" rel="noopener">Contact support</a>
+</dialog>
+<div id="chatBar" hidden><span id="chatIdentity"></span><span id="chatPlan" data-plan="free"></span><a id="chatUpgrade" hidden href="#individual-plans">Subscribe</a><button id="chatUsage" hidden>Chat usage</button><button id="chatExit">Sign out</button></div>
 <nav class="desk-access" aria-label="Library help and staff">
   <button type="button" id="patronLive" disabled>Live chat with a librarian</button>
   <button type="button" id="staffDesk" aria-haspopup="dialog">Librarian dashboard</button>

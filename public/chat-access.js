@@ -53,6 +53,44 @@
   if(!r.ok)throw Error(j.error||'Please try again.');
   return j;
  }
+ let snapshot,midnight,shown=false;
+ function plans(message=''){
+  if(!snapshot?.points)return;
+  const free=snapshot.plan==='free',box=el('personalPlan');
+  el('planHeading').textContent=free?'Individual Plus':'Your daily allowance';
+  el('planStatus').textContent=message;
+  el('planOffer').hidden=!free;
+  el('buyPlus').disabled=false;
+  if(!box.open)box.showModal();
+ }
+ el('buyPlus').onclick=async e=>{
+  e.currentTarget.disabled=true;
+  el('planStatus').textContent='Checking plan and payment availability…';
+  try{
+   const result=await api({action:'individualCheckout',expectedAmount:29900});
+   location.assign(result.checkoutUrl);
+  }catch(err){el('planStatus').textContent=err.message;el('buyPlus').disabled=false}
+ };
+ function meter(j,plan,upgrade){
+  snapshot=j;
+  clearTimeout(midnight);
+  if(!j.points){if(upgrade){upgrade.onclick=null;upgrade.hidden=true}return;}
+  const left=Math.max(0,j.limit-j.used),free=j.plan==='free';
+  plan.textContent=(free?'Free':'Plus')+' · '+left+'/'+j.limit+' pts';
+  plan.title='Daily points refresh at midnight in Manila';
+  upgrade.hidden=false;
+  upgrade.textContent=free?'See Plus':'Point costs';
+  upgrade.onclick=e=>{e.preventDefault();plans()};
+  midnight=setTimeout(check,86401000-(Date.now()+28800000)%86400000);
+  if(left>=3)shown=false;
+  if(!shown&&(left<3||location.hash==='#individual-plans')){
+   shown=true;
+   if(location.hash==='#individual-plans')history.replaceState(null,'',location.pathname+location.search);
+   plans(left<3?'You have fewer than 3 points left today.':'');
+  }
+ }
+ window.addEventListener('scholi-quota',()=>plans('This action needs more points or a higher plan.'));
+ window.addEventListener('focus',()=>{if(snapshot?.points)check()});
  function open(j){
   if(window.scholiOwnerView){
    if(!j.privateView){if(active)location.reload();else el('ownerWaiting').querySelector('p').textContent='Your owner session is inactive.';return}
@@ -68,6 +106,7 @@
   const plan=el('chatPlan'),upgrade=el('chatUpgrade');
   if(plan){plan.textContent=j.planLabel||'Free';plan.dataset.plan=j.plan||'free'}
   if(upgrade)upgrade.hidden=!(j.plan==='free'&&!j.owner);
+  meter(j,plan,upgrade);
   window.scholiAccess={plan:j.plan||'free',features:j.features||[],enforced:j.phase9===true,can:f=>j.phase9!==true||(j.features||[]).includes(f)};
   schoolTools(j);
   window.dispatchEvent(new CustomEvent('scholi-access',{detail:window.scholiAccess}));
@@ -155,7 +194,7 @@
   const a=e.target.closest?.('a[href]');if(!a||!window.scholiAccess?.enforced)return;
   const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;
   const feature=pages[u.pathname];
-  if(feature&&!window.scholiAccess.can(feature)){e.preventDefault();alert('This feature is not included in your access plan. Use Subscribe or ask your school administrator.');}
+  if(feature&&!window.scholiAccess.can(feature)){e.preventDefault();if(snapshot?.points&&snapshot.plan==='free'&&!['library_catalog','librarian_dashboard','reservation','reading_list','showcase_films'].includes(feature))return plans('This tool requires a higher plan.');alert('This feature is not included in your access plan. Use Subscribe or ask your school administrator.');}
  });
  window.addEventListener('storage',e=>{if(e.key==='scholi-signout'&&active)location.reload()});
  let records=[],visible=[],defaultCap=null;

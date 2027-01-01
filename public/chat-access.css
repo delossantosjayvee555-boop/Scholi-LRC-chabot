@@ -151,3 +151,12 @@
 @media(prefers-reduced-motion:reduce){
  #chatGate[open],#chatGate[open].out,#chatLogin.busy #chatSubmit::after{animation:none}
 }
+#personalPlan{margin:auto;width:min(92vw,450px);max-height:85dvh;overflow:auto;box-sizing:border-box;background:#0c1932;color:#eef6ff;border:1px solid #53729c;border-radius:22px;padding:24px;font:15px/1.55 system-ui;text-align:left}
+#personalPlan::backdrop{background:#020918bf}
+#personalPlan p{margin:12px 0;color:#d5e2f7}
+#personalPlan h2{font:700 23px system-ui;margin:0 0 16px}
+#personalPlan button{cursor:pointer;color:#fff;background:#24395b;border:0;padding:10px 15px;border-radius:12px;font-weight:700}
+#personalPlan form{float:right}
+#personalPlan #buyPlus{background:#ffd475;color:#13213a;width:100%;padding:14px}
+#personalPlan a,#personalPlan #planStatus{color:#85e6fc}
+#personalPlan section{border-bottom:1px solid #38516c;margin-bottom:16px}

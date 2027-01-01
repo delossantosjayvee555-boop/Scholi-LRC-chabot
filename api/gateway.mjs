@@ -9,7 +9,7 @@ import {authorizeRoute} from '../lib/feature-routes.mjs';
  * Vercel (without Next.js) does not send two-part addresses such as /api/catalog/search to api/[...path].mjs.
  * vercel.json rewrites them here, and this file restores the original address for the main handler.
  */
-import {account,guardChat} from '../lib/chat-access.mjs';
+import {account,guardChat,personalEnabled,requireFeature} from '../lib/chat-access.mjs';
 import * as main from './[...path].mjs';
 import visuals from '../lib/pilot/visuals.mjs';
 import visualAdmin from '../lib/pilot/visual-admin.mjs';
@@ -55,6 +55,10 @@ async function adapt(request, handler) {
 const run = (method) => async (request) => withScope(async()=>{
  const r=restore(request),p=new URL(r.url).pathname;
  if(p==='/api/school-platform')return schoolPlatform(r);
+ if(p==='/api/robotics/tutor'&&method==='POST'&&personalEnabled()){
+  const denied=await requireFeature(r,'chat',{tool:true});
+  if(denied)return denied;
+ }
  if(p==='/api/robotics/tutor')return (await import('../lib/robotics/tutor.mjs')).tutor(r,aiText);
  if(p.startsWith('/api/robotics/'))return (await import('../lib/robotics/classroom.mjs')).classroom(r);
  if(p==='/api/chat/account')return account(r);
@@ -63,7 +67,7 @@ const run = (method) => async (request) => withScope(async()=>{
    if(denied)return denied;
  }
  if(p==='/api/study')return study(r);
- if(!(method==='POST'&&p==='/api/deep-research')){const denied=await authorizeRoute(r,p);if(denied)return denied;}
+ if(p!=='/api/images'&&!(method==='POST'&&p==='/api/deep-research')){const denied=await authorizeRoute(r,p);if(denied)return denied;}
  if(p==='/api/library/discover')return discover(r);
  if(p==='/api/read/cover-admin'){const {coverAdmin}=await import('../lib/read/cover-admin.mjs');return coverAdmin(r);}
  if(p.startsWith('/api/read/')){const x=readApi(r);if(x)return x;}
