@@ -11,6 +11,7 @@ test('personal limits, live plan changes and checkout are account-bound',async t
  let plan='free',school='',amount=29900,mode='test',debit=[],orders=[],result=1;
  const req=(body={},path='/api/chat/account')=>new Request('https://chat.scholinexus.com'+path,{method:'POST',headers:{cookie:'__Host-scholi-chat='+'a'.repeat(64),'content-type':'application/json'},body:JSON.stringify(body)});
  t.mock.method(globalThis,'fetch',async(url,o)=>{
+  if(String(url).startsWith('https://script.google.com/'))return Response.json({open:true});
   const b=JSON.parse(o.body);
   if(url==='https://redis.invalid/multi-exec')return Response.json(b.map(c=>{
    if(c[0]==='GET')return {result:c[1].endsWith(':platform')?JSON.stringify({token:'personal_'+'e'.repeat(64),school}):'reader@example.org'};

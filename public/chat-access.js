@@ -86,6 +86,16 @@
   el('planStatus').textContent=message;
   el('planOffer').hidden=!free;
   el('buyPlus').disabled=billing==='return';
+  if(free&&billing!=='return'){
+   const buy=el('buyPlus'),help=el('paymentHelp');
+   buy.hidden=true;buy.disabled=true;
+   help.textContent='Checking payment availability…';
+   api({action:'individualAvailability'}).catch(()=>({open:false})).then(({open})=>{
+    if(snapshot?.plan!=='free'||billing==='return')return;
+    buy.hidden=buy.disabled=!open;
+    help.textContent=open?'Scan the QR code and submit your payment reference. Plus unlocks after verification.':'Checkout is paused. You can keep using Free when your points reset at midnight in Manila.';
+   });
+  }
   if(!box.open)box.showModal();
  }
  el('buyPlus').onclick=async e=>{
