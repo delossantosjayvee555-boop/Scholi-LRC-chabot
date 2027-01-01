@@ -38,5 +38,5 @@ test('personal limits, live plan changes and checkout are account-bound',async t
  assert.equal(await authorizeRoute(req({action:'matrix'},'/api/tools')),null);
  assert.deepEqual(debit,[[30,3],[30,3],[100,15],[100,6]]);
  school='school-a';assert.equal((await buy()).status,403);
- assert.deepEqual(orders,[{action:'checkout',school:'p-verified',product:'plus_month',expectedAmount:29900}]);
+ assert.deepEqual(orders,[{action:'checkout',school:'p-verified',product:'plus_month',expectedAmount:29900,returnToChat:true}]);
 });

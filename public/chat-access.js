@@ -54,13 +54,38 @@
   return j;
  }
  let snapshot,midnight,shown=false;
+ let billing=new URLSearchParams(location.search).get('billing'),paymentTimer,attempts=0;
+ function paymentStatus(j){
+  if(!['return','cancel'].includes(billing))return;
+  clearTimeout(paymentTimer);
+  const activePlus=j.plan==='individual';
+  const waiting=billing==='return'&&!activePlus;
+  const message=activePlus?'Individual Plus is active. Your personal tools are unlocked.':
+   !waiting?'Checkout closed. Your account still shows Free.':
+   attempts>=12?'Confirmation is taking longer than usual. If you paid, please avoid another purchase. Access updates automatically after verification.':
+   'Checking payment confirmation… Your tools will unlock automatically once payment is verified.';
+  if(!attempts||el('personalPlan').open||activePlus)plans(message);
+  el('buyPlus').disabled=waiting;
+  if(waiting&&attempts++<12){
+   paymentTimer=setTimeout(async()=>{
+    await check();
+    if(billing==='return'&&snapshot===j)paymentStatus(j);
+   },5000);
+   return;
+  }
+  billing=null;
+  const url=new URL(location.href);
+  url.searchParams.delete('billing');
+  history.replaceState(null,'',url);
+ }
+
  function plans(message=''){
   if(!snapshot?.points)return;
   const free=snapshot.plan==='free',box=el('personalPlan');
   el('planHeading').textContent=free?'Individual Plus':'Your daily allowance';
   el('planStatus').textContent=message;
   el('planOffer').hidden=!free;
-  el('buyPlus').disabled=false;
+  el('buyPlus').disabled=billing==='return';
   if(!box.open)box.showModal();
  }
  el('buyPlus').onclick=async e=>{
@@ -83,6 +108,7 @@
   upgrade.onclick=e=>{e.preventDefault();plans()};
   midnight=setTimeout(check,86401000-(Date.now()+28800000)%86400000);
   if(left>=3)shown=false;
+  if(billing==='return'||billing==='cancel'){shown=true;paymentStatus(j);return}
   if(!shown&&(left<3||location.hash==='#individual-plans')){
    shown=true;
    if(location.hash==='#individual-plans')history.replaceState(null,'',location.pathname+location.search);
