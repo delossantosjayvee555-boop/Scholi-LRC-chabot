@@ -96,7 +96,10 @@ export function fieldRig(T,parts,texture,full){
  }));
  shadow.rotation.x=-Math.PI/2;shadow.scale.set(.98,.74,1);root.add(shadow);
  let previous=0,velocity=0,sway=0;
- return {root,kind,update(v,t,dt,calm,anticipation=0){
+ const bounds=box.getSize(new T.Vector3()).multiplyScalar(body.scale.x);
+ const radius=Math.max(.32,Math.hypot(bounds.x,bounds.z)*.39);
+ const mass=Math.max(.35,bounds.x*bounds.z*bounds.y);
+ return {root,kind,radius,mass,height:bounds.y,update(v,t,dt,calm,anticipation=0){
   const y=surface(kind,v.x,v.z),dx=Math.sin(v.yaw),dz=Math.cos(v.yaw);
   const speed=Math.min(1,Math.abs(v.travel-previous)/Math.max(.001,dt*3));
   previous=v.travel;

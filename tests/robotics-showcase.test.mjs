@@ -76,16 +76,45 @@ test('room creation honors the multiplayer entitlement without charging AI point
   return Response.json(b.map(c=>{
    if(c[0]==='GET')return {result:c[1].endsWith(':platform')?JSON.stringify({token:'personal_'+'d'.repeat(64)}):'student@example.org'};
    if(c[0]==='EVAL'){
-    assert.match(c[3],/^robot:v1:/);writes++;
+    assert.match(c[3],/^robot:v[12]:/);writes++;
     return {result:'{"slot":1,"peers":[]}'};
    }
    return {result:['0','',null,'0',null,'0']};
   }));
  });
- const call=()=>account(new Request('https://chat.scholinexus.com/api/chat/account',{method:'POST',headers:{'content-type':'application/json',cookie:'__Host-scholi-chat='+'f'.repeat(64)},body:JSON.stringify({action:'robotRoom',op:'create',pose:[0,0,0,0,0,0],parts:TEMPLATES.Watership()})}));
+ const call=(op='create')=>account(new Request('https://chat.scholinexus.com/api/chat/account',{method:'POST',headers:{'content-type':'application/json',cookie:'__Host-scholi-chat='+'f'.repeat(64)},body:JSON.stringify({action:'robotRoom',op,auto:op==='match',pilot:'a'.repeat(32),pose:[0,0,0,0,0,0],parts:TEMPLATES.Watership()})}));
  assert.equal((await call()).status,403);
+ assert.equal((await call('match')).status,403);
  assert.equal(writes,0);
  plan='individual';
  const r=await call();assert.equal(r.status,200);assert.equal((await r.json()).slot,1);
- assert.equal(writes,1);
+ assert.equal((await call('match')).status,200);
+ assert.equal(writes,2);
+});
+
+import {velocity,predict,contact} from '../public/robotics/contact.mjs';
+test('swept robot contact stops tunneling, slides, distinguishes altitude and separates coincident pilots',()=>{
+ const body={kind:'land',height:1.3,radius:1,mass:2},origin={x:-9,z:0,height:0};
+ const old={...origin,z:4},p={...origin,z:-4};
+ assert.ok(contact(p,old,body,origin,origin,body,1,2).normalSpeed>0);
+ assert.ok(p.z>=2);
+ const side={...origin,x:-8,z:1.55};
+ contact(side,old,body,origin,origin,body,1,2);
+ assert.ok(side.x>-9&&Math.hypot(side.x+9,side.z)>=2);
+ assert.equal(contact({...origin,height:4},old,body,origin,origin,body,1,2),null);
+ const first={...origin},second={...origin};
+ contact(first,origin,body,origin,origin,body,1,2);
+ contact(second,origin,body,origin,origin,body,2,1);
+ assert.ok(first.x<origin.x&&second.x>origin.x);
+});
+test('motion prediction wraps angles, limits stalls and ignores teleports',()=>{
+ const old=startPose(false),next={...old,yaw:-Math.PI+.1,x:.5};
+ const speed=velocity(next,old,.1);
+ assert.deepEqual(speed,[5,0,1,0,0,0]);
+ const peer={pose:{...old},target:next,velocity:speed,at:0,rig:{kind:'air'}};
+ predict(peer,150,.2);
+ assert.ok(peer.pose.x>1&&peer.pose.yaw>Math.PI);
+ predict(peer,10000,.2);
+ assert.ok(peer.pose.x<=2.1);
+ assert.equal(velocity({...next,x:50},old,.1)[0],0);
 });

@@ -89,7 +89,7 @@ export function installController({T,renderer,canvas,robot,design,stop,resize,te
     moving=thrust;anticipation=Math.max(0,anticipation-dt);
     stepPose(pose,input,dt*(team?(anticipation?.3:1.65):1),flying,team?'coast':!!world);
     if(team){
-      constrain(pose,team.kind);
+      team.physics(pose,{x:oldX,z:oldZ},dt,calm.checked);
       pose.travel=old+Math.sign(pose.travel-old)*Math.hypot(pose.x-oldX,pose.z-oldZ);
     }
     sound?.update(pose,pose.travel!==old||input.has('left')||input.has('right'),world?weather(get('climate').value,time).rain:0);
@@ -144,7 +144,7 @@ export function installController({T,renderer,canvas,robot,design,stop,resize,te
     const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.08,elapsed);last=now;
     if(!calm.checked)time+=elapsed;
     advance(new Set(held.values()),dt);draw();
-    if(sound||(!calm.checked&&world)||held.size||pose.target!==pose.height||(!calm.checked&&pose.height>0))frame=requestAnimationFrame(tick);
+    if(team?.online||sound||(!calm.checked&&world)||held.size||pose.target!==pose.height||(!calm.checked&&pose.height>0))frame=requestAnimationFrame(tick);
   }
   function wake(){
     if(!frame){last=performance.now();frame=requestAnimationFrame(tick);}

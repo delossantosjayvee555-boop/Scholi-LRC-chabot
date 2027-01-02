@@ -240,12 +240,10 @@ body:has(#controller[open]){overflow:hidden}
 @media(max-width:950px){#driveTitle{display:none}.driveHead{justify-content:center;padding:6px;gap:5px}#climate,#terrain{font-size:13px;min-height:34px}}
 @media(max-height:470px){#driveStats,.driveControls small{display:none}#controller[open]{grid-template-rows:auto minmax(100px,1fr) auto}}
 #controller{width:99vw;height:98dvh}
-#controller #openCoast,#controller #wormCam[aria-pressed=true],#controller #createCrew{color:#082039;background:#7de5cf}
+#controller #openCoast,#controller #wormCam[aria-pressed=true],#controller #joinCrew{color:#082039;background:#7de5cf}
 #controller [hidden]{display:none!important}
 #crewBar,#coastReadout,#coastMap{position:absolute;z-index:2;border:1px solid #95ddff60;box-shadow:0 5px 20px #00153330;background:#07162be8;color:#eefbff;border-radius:14px}
 #crewBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;top:12px;left:12px;max-width:calc(100% - 24px);padding:7px;font:600 13px system-ui}
-#crewBar input{margin:0;width:135px;min-height:35px;border-radius:8px;border:1px solid #547a9b;color:white;background:#122840;text-transform:uppercase;font:600 14px monospace;padding:6px}
-#crewBar input::placeholder{color:#c2daea}
 #controller #crewBar button{padding:5px 10px;min-height:35px;font-size:13px}
 #crewStatus{padding:0 7px;max-width:320px}
 #coastMap{right:14px;bottom:14px;width:clamp(92px,17vh,160px);height:auto;pointer-events:none}
@@ -256,10 +254,10 @@ body:has(#controller[open]){overflow:hidden}
  #controller .driveActions{grid-template-columns:1fr;gap:2px}
  #controller .driveActions button{min-height:31px}
  #crewBar{left:5px;top:5px;max-width:calc(100% - 10px);gap:3px;padding:4px}
- #crewBar input{width:106px;font-size:13px}
  #controller #crewBar button{font-size:12px;padding:3px 7px}
  #crewStatus,#coastReadout{font-size:11px}
  #coastReadout{bottom:6px;left:6px}
  #coastMap{right:6px;bottom:6px;width:88px}
 }
 @media(max-height:510px){#coastReadout{display:none}#coastMap{width:72px}#controller .driveActions{display:flex;flex-wrap:wrap}#controller{overflow:auto}}
+#bumpNotice{color:#ffdb6e;padding:3px 8px;border-left:1px solid #ffdb6e}

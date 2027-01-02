@@ -13,8 +13,8 @@
 
 ### Shared coast
 
-Finish a valid design in Construct, choose Shared coast. Explore alone or use Create room. Give the ten-character code privately to classmates with multiplayer access. Each classmate opens their own design, selects Shared coast, enters the code and clicks Join. Use a separate signed-in session per pilot. Six pilots fit in a room. School sessions must belong to the same school. Rooms do not upload your project name, code blocks or personal details.
+Finish a valid design in Construct and choose **Play together**. With multiplayer access you automatically join up to five other pilots. School pilots meet others from their school. Personal accounts share a separate pool. Only your build, pilot number and movement appear to others. Choose **Play solo** to leave the group without leaving the coast.
 
 Use the arrows or WASD. Aircraft use E/Q for altitude. Try the mountain west of the beach and follow the orange buoys offshore. A wheeled robot with a single propeller can cross the shoreline. The white marker is yours. Colored numbers identify peers. Fleet view frames the group, Follow robot tracks you, and Worm’s eye looks up from near the surface. Each pilot chooses their own weather and sound.
 
-Drive independently. Positions synchronize periodically, so other pilots may appear about a second behind. Vehicles can pass through each other. Leave before editing a design. If everyone leaves or stops sending updates for 20 seconds, create a fresh room.
+Robots can bump and slide past each other. Fly above a robot to clear it. Movement is estimated between updates, so a slow connection can cause position corrections. Stop to return to your design.

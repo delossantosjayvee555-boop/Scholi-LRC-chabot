@@ -51,8 +51,9 @@
 <button id="spinBot" aria-pressed="false">Showcase 360°</button>
 <button id="rightTurn" aria-label="Rotate right 45 degrees">↷</button>
 <button id="frontBot">Front</button></div>
-<div class="runBar"><button id="pilotRobot" disabled aria-describedby="runMessage">Control robot</button><button id="pilotTogether" disabled aria-describedby="runMessage">Shared coast</button><button id="runRobot" disabled aria-describedby="runMessage">▶ Run my robot</button>
+<div class="runBar"><button id="pilotRobot" disabled aria-describedby="runMessage">Control robot</button><button id="pilotTogether" disabled aria-describedby="runMessage matchingHint">Play together</button><button id="runRobot" disabled aria-describedby="runMessage">▶ Run my robot</button>
 <label><input type="checkbox" id="robotSound"> Sound</label><button id="stopRobot" hidden>Stop</button><span id="runMessage" role="status"></span></div>
+<small id="matchingHint">Play together shares your robot with up to five pilots from your school. Personal accounts join a separate group of personal users.</small>
 <div id="steps" hidden><div id="buildHint" role="status"></div><button id="carryPart" title="Drag to the matching blue outline">Drag part</button>
 <button id="place">Add parts</button> <button id="finish">Build freely</button></div>
 </div><div class="panel"><h2>Invention studio</h2>
@@ -84,7 +85,7 @@
 <dialog id="controller" aria-labelledby="driveTitle">
 <div class="driveHead"><strong id="driveTitle">Robot controller</strong><select id="terrain" aria-label="Test environment"><option value="coast">Shared coast · Free roam</option><option value="land">Land · Forest trail</option><option value="air">Air · Mountain lakes</option><option value="sea">Sea · Island passage</option><option value="grid">Classic grid</option></select><select id="climate" aria-label="Expedition lighting and weather"><option value="auto">Auto sky</option><option value="day">Day</option><option value="rain">Rain</option><option value="night">Night</option><option value="storm">Night rain</option></select><button id="expSound" aria-pressed="false">Sound off</button><button id="openCoast">Shared coast</button><span id="driveStats"></span><button id="exitDrive" autofocus>Back to Construct</button></div>
 <div id="driveView"><div id="fieldUI" hidden>
-<div id="crewBar"><button id="createCrew">Create room</button><input id="crewCode" maxlength="10" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="joinCrew">Join</button><button id="copyCrew" hidden>Copy code</button><button id="leaveCrew" hidden>Leave</button><span id="crewStatus" role="status">Solo · Up to 6 pilots</span></div>
+<div id="crewBar"><span id="crewStatus" role="status">Finding pilots…</span><button id="joinCrew" hidden>Play together</button><button id="leaveCrew">Play solo</button><span id="bumpNotice" hidden>Contact!</span></div>
 <canvas width="300" height="300" id="coastMap" aria-label="Map with north up. Mountain trail west, sea east. Your robot is white."></canvas>
 <div id="coastReadout"></div></div><output id="routeInfo"></output></div>
 <div class="driveControls">
