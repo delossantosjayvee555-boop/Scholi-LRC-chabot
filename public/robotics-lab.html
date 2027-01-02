@@ -51,7 +51,7 @@
 <button id="spinBot" aria-pressed="false">Showcase 360°</button>
 <button id="rightTurn" aria-label="Rotate right 45 degrees">↷</button>
 <button id="frontBot">Front</button></div>
-<div class="runBar"><button id="pilotRobot" disabled aria-describedby="runMessage">Control robot</button><button id="runRobot" disabled aria-describedby="runMessage">▶ Run my robot</button>
+<div class="runBar"><button id="pilotRobot" disabled aria-describedby="runMessage">Control robot</button><button id="pilotTogether" disabled aria-describedby="runMessage">Shared coast</button><button id="runRobot" disabled aria-describedby="runMessage">▶ Run my robot</button>
 <label><input type="checkbox" id="robotSound"> Sound</label><button id="stopRobot" hidden>Stop</button><span id="runMessage" role="status"></span></div>
 <div id="steps" hidden><div id="buildHint" role="status"></div><button id="carryPart" title="Drag to the matching blue outline">Drag part</button>
 <button id="place">Add parts</button> <button id="finish">Build freely</button></div>
@@ -82,8 +82,11 @@
 <p class="small">This lab uses <a href="/vendor/three/LICENSE">Three.js (MIT)</a>, Blockly 12.5.1 and Rapier 0.19.3 (<a href="/robotics/Apache-2.0.txt">Apache License 2.0</a>).</p>
 </main>
 <dialog id="controller" aria-labelledby="driveTitle">
-<div class="driveHead"><strong id="driveTitle">Robot controller</strong><select id="terrain" aria-label="Test environment"><option value="land">Land · Forest trail</option><option value="air">Air · Mountain lakes</option><option value="sea">Sea · Island passage</option><option value="grid">Classic grid</option></select><select id="climate" aria-label="Expedition lighting and weather"><option value="auto">Auto sky</option><option value="day">Day</option><option value="rain">Rain</option><option value="night">Night</option><option value="storm">Night rain</option></select><button id="expSound" aria-pressed="false">Sound off</button><span id="driveStats"></span><button id="exitDrive" autofocus>Back to Construct</button></div>
-<div id="driveView"><output id="routeInfo"></output></div>
+<div class="driveHead"><strong id="driveTitle">Robot controller</strong><select id="terrain" aria-label="Test environment"><option value="coast">Shared coast · Free roam</option><option value="land">Land · Forest trail</option><option value="air">Air · Mountain lakes</option><option value="sea">Sea · Island passage</option><option value="grid">Classic grid</option></select><select id="climate" aria-label="Expedition lighting and weather"><option value="auto">Auto sky</option><option value="day">Day</option><option value="rain">Rain</option><option value="night">Night</option><option value="storm">Night rain</option></select><button id="expSound" aria-pressed="false">Sound off</button><button id="openCoast">Shared coast</button><span id="driveStats"></span><button id="exitDrive" autofocus>Back to Construct</button></div>
+<div id="driveView"><div id="fieldUI" hidden>
+<div id="crewBar"><button id="createCrew">Create room</button><input id="crewCode" maxlength="10" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="joinCrew">Join</button><button id="copyCrew" hidden>Copy code</button><button id="leaveCrew" hidden>Leave</button><span id="crewStatus" role="status">Solo · Up to 6 pilots</span></div>
+<canvas width="300" height="300" id="coastMap" aria-label="Map with north up. Mountain trail west, sea east. Your robot is white."></canvas>
+<div id="coastReadout"></div></div><output id="routeInfo"></output></div>
 <div class="driveControls">
 <div><small>STEER · WASD / ARROWS</small><div class="steer">
 <button id="forwardKey" data-drive="forward" aria-label="Move forward">↑</button>
@@ -91,5 +94,5 @@
 <button id="backKey" data-drive="back" aria-label="Reverse">↓</button>
 <button id="rightKey" data-drive="right" aria-label="Turn right">↷</button></div></div>
 <div id="altitudeKeys"><small>ALTITUDE · E / Q</small><div><button id="upKey" data-drive="up">Rise</button> <button id="downKey" data-drive="down">Lower</button></div><button id="landRobot">Take off / Land</button></div>
-<div class="driveActions"><button id="driveCamera">Follow robot</button><button id="homeRobot">Reset position</button></div>
+<div class="driveActions"><button id="driveCamera">Follow robot</button><button id="wormCam" aria-pressed="false">Worm’s eye</button><button id="homeRobot">Reset position</button></div>
 </div></dialog></body></html>

@@ -2,10 +2,12 @@ import {expeditionFX} from './expedition-fx.mjs';
 import {landscape,gates,elevation,reached,weather} from './expedition.mjs';
 import {soundscape} from './expedition-audio.mjs';
 import {airworthy,startPose,stepPose} from './inventor.mjs';
+import {island,surface,constrain} from './coast.mjs';
+import {crew} from './crew.mjs';
 import {powerLeds} from './led.mjs';
 
 // Reuse the studio WebGL context, but never move the editable originals.
-export function installController({T,renderer,canvas,robot,design,stop,resize}){
+export function installController({T,renderer,canvas,robot,design,stop,resize,texture}){
   const get=id=>document.getElementById(id);
   const dialog=get('controller'), viewport=get('driveView'), calm=get('calm');
   const scene=new T.Scene(), cam=new T.PerspectiveCamera(43,1,.1,90);
@@ -36,11 +38,19 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
   let pose,flying,parts,leds,frame=0,last=0,follow=false,home;
   const terrain=get('terrain'),audioButton=get('expSound');
   let fx,world,mode,types,next,time,sound,enabled=false;
+  let team,worm=false,anticipation=0,moving=false;
+  const coastMode=()=>mode==='coast';
+  function spawn(slot=1,joining=false){
+    if(joining){follow=false;worm=false;get('wormCam').setAttribute('aria-pressed','false');get('driveCamera').textContent='Follow robot'}
+    pose.x=team.kind==='sea'?10:team.kind==='air'?-4:1;
+    pose.z=[0,-3,3,-6,6,-9][slot-1];
+    constrain(pose,team.kind);
+  }
   function audio(){
     enabled=get('robotSound').checked;
     sound?.close();sound=null;
     if(enabled){
-      try{sound=soundscape(design(),mode);}
+      try{sound=soundscape(design(),team?.kind||mode);}
       catch{enabled=false;audioButton.disabled=true;}
     }
     audioButton.textContent=enabled?'Sound on':'Sound off';
@@ -49,31 +59,45 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
   }
   audioButton.onclick=()=>{get('robotSound').checked=!enabled;audio();};
   function change(){
+    team?.dispose();team=null;
     mode=terrain.value;
+    worm=false;get('wormCam').setAttribute('aria-pressed','false');
+    rig.visible=pad.visible=!coastMode();
+    get('fieldUI').hidden=!coastMode();get('openCoast').hidden=coastMode();
+    cam.far=coastMode()?155:90;cam.near=.06;
+    if(coastMode())team=crew(T,scene,design(),texture,()=>pose,wake,spawn);
     fx?.dispose();fx=null;world?.dispose();world=null;
     arena.visible=mode==='grid';
     get('climate').hidden=arena.visible;
     if(!arena.visible){
-      world=landscape(T,mode,get('quality').value);scene.add(world.root);
+      world=team?island(T,get("quality").value):landscape(T,mode,get('quality').value);scene.add(world.root);
       fx=expeditionFX(T,renderer,scene,cam,world,sun,rig,get('quality').value);
     }
     scene.background=world?new T.Color(0x9edfff):null;
     scene.fog=world?new T.Fog(0xbbeaff,17,65):null;
     follow=!!world||matchMedia('(max-width:700px)').matches;
-    get('driveCamera').textContent=follow?'Wide view':'Follow robot';
+    get('driveCamera').textContent=follow?(team?'Fleet view':'Wide view'):'Follow robot';
     reset();audio();fit();
   }
   get('climate').onchange=()=>{get('exitDrive').focus();draw();};
+  get('openCoast').onclick=()=>{terrain.value='coast';change();get('exitDrive').focus()};
   terrain.onchange=()=>{change();get('exitDrive').focus();};
   function advance(input,dt){
-    const old=pose.travel;
-    stepPose(pose,input,dt,flying,!!world);
+    const old=pose.travel,oldX=pose.x,oldZ=pose.z;
+    const thrust=input.has('forward')||input.has('back');
+    if(team&&thrust&&!moving&&!calm.checked)anticipation=.14;
+    moving=thrust;anticipation=Math.max(0,anticipation-dt);
+    stepPose(pose,input,dt*(team?(anticipation?.3:1.65):1),flying,team?'coast':!!world);
+    if(team){
+      constrain(pose,team.kind);
+      pose.travel=old+Math.sign(pose.travel-old)*Math.hypot(pose.x-oldX,pose.z-oldZ);
+    }
     sound?.update(pose,pose.travel!==old||input.has('left')||input.has('right'),world?weather(get('climate').value,time).rain:0);
   }
   function draw(){
     const {x,z,yaw,height,phase,travel}=pose;
-    const base=elevation(mode,x,z);
-    if(world){
+    const base=team?surface(team.kind,x,z):elevation(mode,x,z);
+    if(team){world.update(time,0);team.update(time,calm.checked,anticipation)}else if(world){
       if(reached(mode,pose,next))next++;
       world.update(time,next);
       const gate=gates[next];
@@ -93,10 +117,20 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
       if(type==='leg'||type==='arm')m.rotateX(side*Math.sin(travel*5)*.48);
       if(type==='wing')m.rotateZ(side*Math.sin(phase*6)*.25);
     });
-    const distance=Math.max(13,12/cam.aspect);
-    if(follow){
-      cam.position.set(x-6*Math.sin(yaw),base+height+(world?2.8:3.5),z-6*Math.cos(yaw));
-      cam.lookAt(x,base+height+(world?1.61:.8),z);
+    const distance=Math.max(team?25:13,12/cam.aspect);
+    if(worm){
+      const dist=Math.max(4.8,4/cam.aspect);
+      const cx=x+dist*Math.sin(yaw+.42),cz=z+dist*Math.cos(yaw+.42);
+      const floor=team?Math.max(0,surface('land',cx,cz)):elevation(mode,cx,cz);
+      cam.position.set(cx,floor+.23,cz);
+      cam.lookAt(x,base+height+1.14,z);
+    }else if(follow){
+      const dist=team?Math.max(7.4,6/cam.aspect):6;
+      cam.position.set(x-dist*Math.sin(yaw),base+height+(team?3.8:world?2.8:3.5),z-dist*Math.cos(yaw));
+      if(team)cam.position.y=Math.max(cam.position.y,surface('land',cam.position.x,cam.position.z)+1.5);
+      cam.lookAt(x,base+height+(team?1.13:world?1.61:.8),z);
+    }else if(team){
+      team.frame(cam);
     }else{
       cam.position.set(world?x:0,base+distance*.65,(world?z:0)+distance*.82);
       cam.lookAt(world?x:0,base+1.25,world?z:0);
@@ -130,7 +164,7 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>release(e.pointerId);
     b.onclick=e=>{if(e.detail===0){press('tap',b.dataset.drive);release('tap');}};
   }
-  dialog.onkeydown=e=>{if((e.target.tagName!=='SELECT'||!e.code.startsWith('Arrow'))&&keys[e.code]&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();press(e.code,keys[e.code]);}};
+  dialog.onkeydown=e=>{if(e.target.tagName==='INPUT')return;if((e.target.tagName!=='SELECT'||!e.code.startsWith('Arrow'))&&keys[e.code]&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();press(e.code,keys[e.code]);}};
   dialog.onkeyup=e=>release(e.code);
   window.addEventListener('blur',clear);
   document.addEventListener('visibilitychange',()=>{
@@ -144,13 +178,14 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
   };
   new ResizeObserver(fit).observe(viewport);
   function reset(){
-    clear();next=0;time=0;get("routeInfo").textContent="";pose=startPose(flying);if(calm.checked)pose.height=pose.target;
+    clear();moving=false;anticipation=0;next=0;time=0;get("routeInfo").textContent="";pose=startPose(flying);if(team)spawn(team.slot||1);if(calm.checked)pose.height=pose.target;
     draw();wake();
   }
-  get('driveCamera').onclick=()=>{follow=!follow;get('driveCamera').textContent=follow?'Wide view':'Follow robot';draw();};
+  get('wormCam').onclick=()=>{worm=!worm;get('wormCam').setAttribute('aria-pressed',String(worm));draw()};
+  get('driveCamera').onclick=()=>{worm=false;get('wormCam').setAttribute('aria-pressed','false');follow=!follow;get('driveCamera').textContent=follow?(team?'Fleet view':'Wide view'):'Follow robot';draw();};
   get('homeRobot').onclick=reset;
   get('landRobot').onclick=()=>{pose.target=pose.height>.02?0:1.6;if(calm.checked)pose.height=pose.target;draw();wake();};
-  get('pilotRobot').onclick=()=>{
+  function launch(shared){
     stop();
     const data=design();
     flying=airworthy(data);
@@ -171,12 +206,15 @@ export function installController({T,renderer,canvas,robot,design,stop,resize}){
     terrain.querySelector('[value="air"]').disabled=!flying;
     terrain.querySelector('[value="sea"]').disabled=!sea;
     terrain.querySelector('[value="land"]').disabled=sea&&!types.has('wheel');
-    terrain.value=flying?'air':sea?'sea':'land';
+    terrain.value=shared?'coast':flying?'air':sea?'sea':'land';
     change();
   };
+  get('pilotRobot').onclick=()=>launch(false);
+  get('pilotTogether').onclick=()=>launch(true);
   function exit(){
     if(!home)return;
     clear();cancelAnimationFrame(frame);frame=0;
+    team?.dispose();team=null;cancelAnimationFrame(frame);frame=0;
     sound?.close();sound=null;fx?.dispose();fx=null;world?.dispose();world=null;
     leds.dispose();rig.clear();home.before(canvas);home=null;canvas.inert=false;resize();
   }

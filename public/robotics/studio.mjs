@@ -111,7 +111,7 @@ export async function startStudio() {
     return thumb.toDataURL('image/jpeg',0.8);
   };
   const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; renderer.setPixelRatio(ratio()); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); };
-  controller=installController({T,renderer,canvas,robot,resize,design:()=>parts,stop:()=>{stopSpin();demo.cancel();}});
+  controller=installController({T,renderer,canvas,robot,resize,texture,design:()=>parts,stop:()=>{stopSpin();demo.cancel();}});
   const ghost = new T.Group();
   scene.add(ghost);
   function showStep() {
@@ -181,7 +181,7 @@ export async function startStudio() {
     $('#checks').textContent = guide?.groups[guide.index] ? 'Follow the blue outline. You can change any part as you go.' : problems.length ? problems.join(' ') : 'All build checks pass.';
     $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length;
     $('#runRobot').disabled = !!guide?.groups[guide.index] || problems.length > 0;
-    $('#pilotRobot').disabled=$('#runRobot').disabled;
+    $('#pilotTogether').disabled=$('#pilotRobot').disabled=$('#runRobot').disabled;
     $('#runMessage').textContent = guide?.groups[guide.index] ? 'Finish your guide first.' : problems[0] || '';
     showStep(); rebuild(); save();
   };

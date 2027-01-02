@@ -52,12 +52,12 @@ export function stepPose(p,input,dt,flying,expedition=false){
   p.yaw+=axis('left','right')*dt*2;
   if(flying){
     const lift=axis('up','down');
-    if(lift)p.target=Math.max(0,Math.min(3.6,p.height+lift*dt*2));
+    if(lift)p.target=Math.max(0,Math.min(expedition==='coast'?10:3.6,p.height+lift*dt*2));
     p.height+=clamp(p.target-p.height,dt*2);
   }
   const delta=axis('forward','back')*dt*3.4;
-  const x=clamp(p.x+Math.sin(p.yaw)*delta,expedition?8:5.8);
-  const z=Math.max(expedition?-58:-4,Math.min(4,p.z+Math.cos(p.yaw)*delta));
+  const x=clamp(p.x+Math.sin(p.yaw)*delta,expedition==='coast'?72:expedition?8:5.8);
+  const z=Math.max(expedition==='coast'?-104:expedition?-58:-4,Math.min(expedition==='coast'?40:4,p.z+Math.cos(p.yaw)*delta));
   p.travel+=Math.sign(delta)*Math.hypot(x-p.x,z-p.z);
   p.x=x;p.z=z;
   if(p.height>0||delta)p.phase+=dt;

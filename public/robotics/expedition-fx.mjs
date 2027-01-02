@@ -60,8 +60,8 @@ export function expeditionFX(T,renderer,scene,cam,world,sun,rig,quality){
   const env=hdr?panorama(T):null;
   scene.environment=env;
   let mirror;
-  if(hdr){
-    mirror=new Reflector(new T.PlaneGeometry(105,130),{textureWidth:high?768:320,textureHeight:high?512:224,color:0x8ccedc,clipBias:.002});
+  if(hdr||world.shared){
+    mirror=new Reflector(water.geometry.clone(),{textureWidth:high?768:320,textureHeight:high?512:224,color:0x8ccedc,clipBias:.002});
     mirror.rotation.copy(water.rotation);mirror.position.copy(water.position);mirror.position.y-=.035;
     water.material.transparent=true;water.material.opacity=.56;
     const reflect=mirror.onBeforeRender;
@@ -100,7 +100,7 @@ export function expeditionFX(T,renderer,scene,cam,world,sun,rig,quality){
     scene.background.copy(dark).lerp(blue,day).lerp(gray,rain*day*.67);
     scene.fog.color.copy(scene.background);
     if(dome)dome.material.color.setScalar(.014+day*(1.12-.54*rain));
-    scene.fog.far=66-24*rain;
+    scene.fog.far=world.shared?102-48*rain:66-24*rain;
     stars.material.opacity=(1-day)*(1-rain*.65);
     moon.material.color.setScalar((1-day)*2.4+.15);
     moon.visible=day<.9;
